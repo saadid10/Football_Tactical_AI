@@ -1,0 +1,26 @@
+# Environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.ipynb_checkpoints/
+
+# Data (Ne jamais commit les gros dossiers de données)
+open-data/
+open-data-master/
+sample-data/
+sample-data-master/
+wyscout_data/
+data/processed/
+models/*.pkl
+models/*.joblib
+models/*.json
+
+# Secrets & Config
+.env
+.streamlit/secrets.toml
