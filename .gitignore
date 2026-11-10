@@ -24,3 +24,7 @@ models/*.json
 # Secrets & Config
 .env
 .streamlit/secrets.toml
+
+# Other course TPs
+tp2_fastapi/
+
