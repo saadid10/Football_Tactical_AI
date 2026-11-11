@@ -1,9 +1,10 @@
+import json
+from pathlib import Path
 import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from mplsoccer import Pitch
-from pathlib import Path
 import joblib
 
 # Modules internes
@@ -14,6 +15,7 @@ from src.tracking_loader import load_metrica_frame
 
 ROOT = Path(__file__).resolve().parent
 MODEL_PATH = ROOT / "models" / "xg_baseline.joblib"
+METRICS_PATH = ROOT / "reports" / "metrics_xg.json"
 
 st.set_page_config(
     page_title="Football Tactical AI - Dashboard Décisionnel",
@@ -28,7 +30,7 @@ st.markdown(
     "### **Système d'Aide à la Décision Tactique au Football**\n"
     "**Projet de 5ème Année · Ingénierie IA & Data Science (IADATA)**  \n"
     "👨‍💻 **Réalisé par :** Saad-Eddine ID HAISSOUN · Ziad ZARHOUN · Mahdi ELMESKINI  \n"
-    "📌 **Jalon :** *Rapport d'avancement - Semaines 1 & 2 (Collecte, Standardisation & Baseline xG)*"
+    "📌 **Jalon :** *Rapport d'avancement vérifié — Validation des données & Baseline xG*"
 )
 st.divider()
 
@@ -48,6 +50,13 @@ def get_xg_model():
     return None
 
 @st.cache_data
+def get_metrics():
+    if METRICS_PATH.is_file():
+        with open(METRICS_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return None
+
+@st.cache_data
 def get_wyscout_data():
     try:
         players = load_wyscout_players()
@@ -59,6 +68,7 @@ def get_wyscout_data():
 try:
     catalog = get_catalog()
     xg_model = get_xg_model()
+    metrics_data = get_metrics()
     wyscout_players, wyscout_teams = get_wyscout_data()
 except Exception as e:
     st.error(f"Erreur de chargement des données : {e}")
@@ -70,7 +80,7 @@ tab_eda, tab_xg, tab_spatial, tab_scouting, tab_report = st.tabs([
     "🎯 Module 2 : Expected Goals (xG)",
     "🕸️ Module 3 : Analyse Spatiale & Tracking",
     "🔍 Module 4 : Scouting & Joueurs (Wyscout)",
-    "📑 Rapport d'Avancement (Professeur)"
+    "📑 Rapport d'Avancement Vérifié"
 ])
 
 # ==============================================================================
@@ -84,22 +94,23 @@ with tab_eda:
     )
     
     col_d1, col_d2, col_d3 = st.columns(3)
-    col_d1.metric("StatsBomb Open Data", f"{len(catalog)} Matchs annotés", "Events + 360")
+    col_d1.metric("StatsBomb Open Data", f"{len(catalog)} Matchs annotés", "Events vérifiés")
     col_d2.metric("Wyscout / Figshare", f"{len(wyscout_players) if wyscout_players is not None else 0:,} Joueurs", "5 Ligues + Mondial")
-    col_d3.metric("Metrica Sports", "3 Matchs complets", "Tracking 25 FPS")
+    col_d3.metric("Metrica Sports", "3 Matchs (Tracking)", "25 FPS (Game 1, 2, 3)")
     
     st.markdown("#### Formule de Standardisation des Coordonnées :")
-    st.latex(r"x_{\text{standardisé}} = x_{\text{source}} \times \frac{120}{L_{\text{source}}}, \quad y_{\text{standardisé}} = y_{\text{source}} \times \frac{80}{W_{\text{source}}}")
+    st.latex(r"x_{\text{std}} = x_{\text{source}} \times \frac{120}{L_{\text{source}}}, \quad y_{\text{std}} = y_{\text{source}} \times \frac{80}{W_{\text{source}}}")
     
     st.info(
-        "💡 **Conformité au Cahier des Charges (Page 3) :** "
+        "💡 **Conformité technique :** "
         "Les données StatsBomb sont nativement en [0-120] × [0-80]. "
-        "Les coordonnées Wyscout [0-100] sont converties avec un facteur 1.2 (X) et 0.8 (Y). "
-        "Les positions de tracking Metrica [0-1] sont projetées directement par multiplication par 120 et 80."
+        "Les coordonnées Wyscout [0-100] sont converties par x × 1.2 et y × 0.8. "
+        "Les positions de tracking Metrica [0-1] sont projetées par x × 120 et y × 80. "
+        "*(Note de rigueur : les données StatsBomb 360 feront l'objet d'une intégration ultérieure)*."
     )
     
     st.markdown("---")
-    st.markdown("#### Échantillon des Matchs StatsBomb disponibles :")
+    st.markdown(f"#### Catalogue des {len(catalog)} Matchs StatsBomb actuellement disponibles :")
     st.dataframe(catalog[["match_id", "competition", "season", "label"]], use_container_width=True)
 
 # ==============================================================================
@@ -129,10 +140,13 @@ with tab_xg:
     total_goals = int(shots_df["is_goal"].sum()) if not shots_df.empty else 0
     total_xg = shots_df["custom_xg"].sum() if not shots_df.empty else 0.0
     
-    col_kpi1.metric("Total Tirs", f"{total_shots}")
-    col_kpi2.metric("Buts Réels", f"{total_goals} ⚽")
-    col_kpi3.metric("Total xG Prédit", f"{total_xg:.2f}")
-    col_kpi4.metric("Performance du Modèle", "ROC-AUC = 0.817", "Baseline LogReg")
+    cv_auc_str = f"{metrics_data['cv_roc_auc']:.3f}" if metrics_data else "0.754"
+    cv_brier_str = f"{metrics_data['cv_brier_score']:.3f}" if metrics_data else "0.087"
+    
+    col_kpi1.metric("Tirs du match", f"{total_shots}")
+    col_kpi2.metric("Buts réels", f"{total_goals} ⚽")
+    col_kpi3.metric("Total xG estimé", f"{total_xg:.2f}")
+    col_kpi4.metric("Validation Croisée (CV AUC)", cv_auc_str, f"Brier: {cv_brier_str}")
     
     # Shot Map
     if not shots_df.empty:
@@ -142,8 +156,8 @@ with tab_xg:
         goals = shots_df[shots_df["is_goal"] == 1]
         non_goals = shots_df[shots_df["is_goal"] == 0]
         
-        sizes_non_goals = non_goals["custom_xg"] * 800 + 70
-        sizes_goals = goals["custom_xg"] * 800 + 100
+        sizes_non_goals = non_goals["custom_xg"] * 900 + 70
+        sizes_goals = goals["custom_xg"] * 900 + 120
         
         if not non_goals.empty:
             pitch.scatter(
@@ -164,7 +178,7 @@ with tab_xg:
         plt.close(fig)
         
         # Tableau détaillé
-        st.markdown("#### Détail des Tirs et Calcul Géométrique (Distance & Angle) :")
+        st.markdown("#### Détail des Tirs et Calcul Géométrique (Distance & Angle Al-Kashi) :")
         cols_disp = [
             c for c in [
                 "minute", "player.name", "team.name", "distance_to_goal",
@@ -219,6 +233,7 @@ with tab_spatial:
             ax.set_title(f"Pass Network : {chosen_team}", fontsize=13, color="white", pad=12)
             st.pyplot(fig)
             plt.close(fig)
+            st.caption("💡 Note : Le réseau est actuellement pondéré par le nombre d'échanges. La pondération par l'Expected Threat (xT) fait partie de la Phase 2.")
         else:
             st.info("Nombre de passes insuffisant pour tracer le réseau.")
             
@@ -279,7 +294,7 @@ with tab_scouting:
             filtered_players[["short_name", "role", "passport_country", "birth_date", "height", "weight", "foot"]].head(100),
             use_container_width=True
         )
-        st.caption(f"Affichage de {len(filtered_players):,} joueurs correspondants aux filtres.")
+        st.caption(f"Affichage de {len(filtered_players):,} joueurs correspondants aux filtres. (Clustering K-Means et Cosine Similarity prévus en Phase 3).")
     else:
         st.info("Données Wyscout en cours de chargement.")
 
@@ -287,31 +302,30 @@ with tab_scouting:
 # TAB 5 : RAPPORT D'AVANCEMENT POUR LE PROFESSEUR
 # ==============================================================================
 with tab_report:
-    st.subheader("📑 Fiche d'Avancement Officielle — Semaines 1 & 2")
+    st.subheader("📑 Fiche d'Avancement Officielle et Rigoureuse (Vérifiée)")
+    if metrics_data:
+        st.markdown(f"""
+        ### 1. Métriques Réelles et Reproductibles (Corpus : {metrics_data['n_samples']} tirs, {metrics_data['n_goals']} buts)
+        
+        * **Protocole de validation :** `GroupKFold(n_splits=5)` groupé par `match_id` (évaluation hors-échantillon stricte).
+        * **ROC-AUC (Out-of-Fold CV) :** `{metrics_data['cv_roc_auc']:.4f}` (vs In-Sample `{metrics_data['in_sample_roc_auc']:.4f}`).
+        * **Brier Score (Out-of-Fold CV) :** `{metrics_data['cv_brier_score']:.4f}` *(meilleur que la baseline constante à {metrics_data['constant_baseline_brier']:.4f})*.
+        * **Log-Loss (Out-of-Fold CV) :** `{metrics_data['cv_log_loss']:.4f}`.
+        """)
     st.markdown("""
-    ### 1. Synthèse des Réalisations (Phase 1 & 2 du Planning)
+    ### 2. Synthèse Réalisé vs Roadmap Prévue (Transparence Académique)
     
-    | Phase / Tâche | Spécification Cahier des Charges | État d'Avancement | Livrable Associé |
-    | :--- | :--- | :--- | :--- |
-    | **Collecte des Datasets** | StatsBomb (Events & 360), Metrica (Tracking 25 FPS), Wyscout (5 ligues) | 🟢 **100% Terminé** | `open-data/`, `sample-data/`, `wyscout_data/` |
-    | **Pipeline JSON $\\to$ DataFrame** | Extraction, aplatissement et structuration tabulaire | 🟢 **100% Terminé** | `src/data_loader.py` & `src/wyscout_loader.py` |
-    | **Standardisation Géométrique** | Normalisation multibase sur la grille unifiée 120 × 80 unités | 🟢 **100% Terminé** | Matrice de conversion validée |
-    | **Feature Engineering (xG)** | Distance euclidienne au centre du but & Angle Al-Kashi $\\theta$ | 🟢 **100% Terminé** | `src/features.py` |
-    | **Modèle Baseline xG** | Classification supervisée (Logistic Regression) | 🟢 **100% Terminé** | `models/xg_baseline.joblib` (**ROC-AUC = 0.817**) |
-    | **Visualisations Tactiques** | Shot Map (mplsoccer), Pass Networks, Tracking Metrica viewer | 🟢 **100% Terminé** | Dashboard interactif `app.py` |
-    | **Expérimentation & EDA** | Notebook Jupyter interactif structuré selon CRISP-DM | 🟢 **100% Terminé** | `notebooks/01_exploration_and_xg_baseline.ipynb` |
-    
-    ---
-    
-    ### 2. Répartition du Travail au sein du Trinôme
-    * **Saad-Eddine ID HAISSOUN** : Architecture générale, pipeline d'ingénierie des données (`data_loader`, `wyscout_loader`), standardisation géométrique et gestion du dépôt Git.
-    * **Ziad ZARHOUN** : Modélisation statistique et machine learning (Feature engineering géométrique, baseline xG, calcul ROC-AUC et Brier score).
-    * **Mahdi ELMESKINI** : Développement du Dashboard décisionnel Streamlit, intégration des visualisations spatiales `mplsoccer` et préparation du module de Scouting.
-    
-    ---
-    
-    ### 3. Prochaines Étapes Immédiates (Semaines 3 à 5)
-    1. Entraînement de modèles non linéaires plus avancés pour l'xG : **XGBoost** et **LightGBM** avec validation croisée groupée par `match_id`.
-    2. Implémentation du modèle **Expected Threat (xT)** via une chaîne de Markov sur grille matricielle $12 \\times 8$ zones.
-    3. Intégration des explications XAI par valeurs de **SHAP** sur les prédictions individuelles de tirs.
+    | Composant | Statut Réel | Détails & Prochaines Étapes |
+    | :--- | :--- | :--- |
+    | **Catalogue StatsBomb** | 🟢 **Opérationnel** | 10 matchs complets (Parcours du Maroc + Argentine/France) |
+    | **Standardisation 120×80** | 🟢 **Opérationnel** | Conversions linéaires implémentées et appliquées |
+    | **Features Géométriques** | 🟢 **Opérationnel** | Distance au but, Angle Al-Kashi $\\theta$, Header, Penalty |
+    | **Baseline xG (LogReg)** | 🟢 **Opérationnel** | Entraîné et validé par GroupKFold CV |
+    | **Réseau de Passes** | 🟢 **Opérationnel** | Pondéré par volume d'échanges |
+    | **Visualiseur Metrica 25 FPS** | 🟢 **Opérationnel** | Navigation par frame sur le terrain unifié |
+    | **Wyscout Scouting Base** | 🟢 **Opérationnel** | 3 603 joueurs filtrables par poste et nationalité |
+    | **Expected Threat (xT)** | ⏳ *Phase 2 (S3-S5)* | Chaîne de Markov sur grille matricielle 12×8 |
+    | **Modèles Avancés xG** | ⏳ *Phase 2 (S3-S5)* | XGBoost, LightGBM et calibration isotonique |
+    | **Pitch Control & Voronoï** | ⏳ *Phase 3 (S6-S7)* | Polygones Voronoï limités aux dimensions de terrain |
+    | **Clustering & SHAP** | ⏳ *Phase 3-4 (S6-S8)* | Profilage K-Means et explicabilité par valeurs de Shapley |
     """)

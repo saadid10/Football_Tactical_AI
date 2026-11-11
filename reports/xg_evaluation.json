@@ -1,0 +1,269 @@
+{
+  "protocol": "LeaveOneGroupOut by match_id (one match held out per fold)",
+  "aggregation": "Pooled out-of-fold predictions, each shot predicted exactly once",
+  "features": [
+    "distance_to_goal",
+    "shot_angle_deg",
+    "is_header",
+    "is_penalty"
+  ],
+  "folds": [
+    {
+      "train_match_ids": [
+        3869151,
+        3869321,
+        3869519,
+        3869685
+      ],
+      "test_match_ids": [
+        3857276
+      ],
+      "train_shots": 91,
+      "test_shots": 12,
+      "train_goals": 15,
+      "test_goals": 2,
+      "metrics": {
+        "logistic": {
+          "roc_auc": 0.15000000000000002,
+          "brier_score": 0.31186133306946906,
+          "log_loss": 1.6183517789152748
+        },
+        "logistic_balanced": {
+          "roc_auc": 0.15000000000000002,
+          "brier_score": 0.43827080505003585,
+          "log_loss": 1.9348128503863287
+        },
+        "constant_train_prevalence": {
+          "roc_auc": 0.5,
+          "brier_score": 0.1388922432878477,
+          "log_loss": 0.450573356094539
+        }
+      }
+    },
+    {
+      "train_match_ids": [
+        3857276,
+        3869321,
+        3869519,
+        3869685
+      ],
+      "test_match_ids": [
+        3869151
+      ],
+      "train_shots": 84,
+      "test_shots": 19,
+      "train_goals": 15,
+      "test_goals": 2,
+      "metrics": {
+        "logistic": {
+          "roc_auc": 0.6176470588235294,
+          "brier_score": 0.0968254650382939,
+          "log_loss": 0.3334779504115306
+        },
+        "logistic_balanced": {
+          "roc_auc": 0.5882352941176471,
+          "brier_score": 0.1780566413003613,
+          "log_loss": 0.5369064481919118
+        },
+        "constant_train_prevalence": {
+          "roc_auc": 0.5,
+          "brier_score": 0.09955692803437165,
+          "log_loss": 0.3573477998771121
+        }
+      }
+    },
+    {
+      "train_match_ids": [
+        3857276,
+        3869151,
+        3869519,
+        3869685
+      ],
+      "test_match_ids": [
+        3869321
+      ],
+      "train_shots": 82,
+      "test_shots": 21,
+      "train_goals": 13,
+      "test_goals": 4,
+      "metrics": {
+        "logistic": {
+          "roc_auc": 0.7794117647058824,
+          "brier_score": 0.1054253143053651,
+          "log_loss": 0.3560855375957428
+        },
+        "logistic_balanced": {
+          "roc_auc": 0.75,
+          "brier_score": 0.1536663511565725,
+          "log_loss": 0.49439518074299177
+        },
+        "constant_train_prevalence": {
+          "roc_auc": 0.5,
+          "brier_score": 0.15521514971247277,
+          "log_loss": 0.4905474373595124
+        }
+      }
+    },
+    {
+      "train_match_ids": [
+        3857276,
+        3869151,
+        3869321,
+        3869685
+      ],
+      "test_match_ids": [
+        3869519
+      ],
+      "train_shots": 82,
+      "test_shots": 21,
+      "train_goals": 14,
+      "test_goals": 3,
+      "metrics": {
+        "logistic": {
+          "roc_auc": 0.9629629629629629,
+          "brier_score": 0.06767773654909914,
+          "log_loss": 0.23547239330934217
+        },
+        "logistic_balanced": {
+          "roc_auc": 1.0,
+          "brier_score": 0.1293549653674021,
+          "log_loss": 0.42541715601595903
+        },
+        "constant_train_prevalence": {
+          "roc_auc": 0.5,
+          "brier_score": 0.12322597093566759,
+          "log_loss": 0.4129901671682676
+        }
+      }
+    },
+    {
+      "train_match_ids": [
+        3857276,
+        3869151,
+        3869321,
+        3869519
+      ],
+      "test_match_ids": [
+        3869685
+      ],
+      "train_shots": 73,
+      "test_shots": 30,
+      "train_goals": 11,
+      "test_goals": 6,
+      "metrics": {
+        "logistic": {
+          "roc_auc": 0.9375,
+          "brier_score": 0.09620065970750097,
+          "log_loss": 0.3189140168434584
+        },
+        "logistic_balanced": {
+          "roc_auc": 0.9236111111111112,
+          "brier_score": 0.15645646340741418,
+          "log_loss": 0.49078405794913404
+        },
+        "constant_train_prevalence": {
+          "roc_auc": 0.5,
+          "brier_score": 0.16243197598048417,
+          "log_loss": 0.5091728785526438
+        }
+      }
+    }
+  ],
+  "metrics": {
+    "logistic": {
+      "roc_auc": 0.7653898768809849,
+      "brier_score": 0.1175068319585436,
+      "log_loss": 0.46355766465158177
+    },
+    "logistic_balanced": {
+      "roc_auc": 0.7448700410396716,
+      "brier_score": 0.18717929509255524,
+      "log_loss": 0.6549374517543131
+    },
+    "constant_train_prevalence": {
+      "roc_auc": 0.43023255813953487,
+      "brier_score": 0.13862632393332727,
+      "log_loss": 0.4509316943928376
+    }
+  },
+  "deployment_variant": "logistic",
+  "deployment_rationale": "Unweighted logistic regression preserves observed class prevalence; no hyperparameter search.",
+  "limitations": "Only five matches in the current corpus; exploratory cross-validation, not an external final test.",
+  "created_at_utc": "2026-11-11T10:57:38.103980+00:00",
+  "inventory": {
+    "matches": 5,
+    "events": 20459,
+    "shots_extracted": 103,
+    "shots_evaluated": 103,
+    "shots_dropped": 0,
+    "goals": 17,
+    "players": 3603,
+    "teams": 142,
+    "statsbomb_360_files": 0
+  },
+  "matches": [
+    {
+      "match_id": 3857276,
+      "label": "2022-12-01 | Canada 1 - 2 Morocco"
+    },
+    {
+      "match_id": 3869151,
+      "label": "2022-12-03 | Argentina 2 - 1 Australia"
+    },
+    {
+      "match_id": 3869321,
+      "label": "2022-12-09 | Netherlands 2 - 2 Argentina"
+    },
+    {
+      "match_id": 3869519,
+      "label": "2022-12-13 | Argentina 3 - 0 Croatia"
+    },
+    {
+      "match_id": 3869685,
+      "label": "2022-12-18 | Argentina 3 - 3 France"
+    }
+  ],
+  "event_files_sha256": {
+    "3857276": "8320cf567b912bac1ff9f5a49deb1263ba5aa2610cf6f3dcf6db60f065bf1e99",
+    "3869151": "0157c399b6ff7ec46b265024b5a98ee878d73a8a1a0d5966de3a3d1cfb56a414",
+    "3869321": "dd0472e758207eea4dc1726c778f506e91c1f630b3020b101cf111267c2621ed",
+    "3869519": "4ee7a0a1484045f49d42e74b7ca1881446ca7245087c6b6d47e536d47d58da6d",
+    "3869685": "a0b0036d50c10a4c8879d1ee9f24a7502ec2cfb264a61951c8d500dfc897ec35"
+  },
+  "deployment_model": {
+    "path": "models\\xg_baseline.joblib",
+    "sha256": "50a69b770fe3f7d5b1986b1540e458ec15a69043e3b1365acbbd5b7e5d564a37",
+    "training_shots": 103,
+    "evaluation_is_out_of_fold": true
+  },
+  "calibration_bins": {
+    "logistic": {
+      "mean_predicted": [
+        0.04355347021449601,
+        0.09232229770850171,
+        0.16482061483093946,
+        0.38025084774025814
+      ],
+      "fraction_positive": [
+        0.07692307692307693,
+        0.038461538461538464,
+        0.08,
+        0.46153846153846156
+      ]
+    },
+    "logistic_balanced": {
+      "mean_predicted": [
+        0.199604995794419,
+        0.3418824188878855,
+        0.4496741000340483,
+        0.6899412687377281
+      ],
+      "fraction_positive": [
+        0.11538461538461539,
+        0.0,
+        0.12,
+        0.4230769230769231
+      ]
+    }
+  }
+}

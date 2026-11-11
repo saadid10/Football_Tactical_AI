@@ -3,7 +3,7 @@ import json
 import urllib.request
 from pathlib import Path
 
-# Fix Windows console UTF-8 output
+# Force UTF-8 on Windows console
 sys.stdout.reconfigure(encoding='utf-8')
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +23,7 @@ def download_file(rel_path: str):
     return dest
 
 def main():
-    print("[*] Telechargement d'un starter pack StatsBomb (Coupe du Monde 2022)...")
+    print("[*] Telechargement du Starter Pack StatsBomb (Coupe du Monde 2022)...")
     
     # 1. Competitions
     download_file("competitions.json")
@@ -31,23 +31,26 @@ def main():
     # 2. Matchs Coupe du Monde 2022 (competition 43, season 106)
     download_file("matches/43/106.json")
     
-    # 3. Matchs phares Coupe du Monde 2022 (Maroc + Finale)
-    key_matches = [
-        3857276, # Canada vs Maroc
-        3869151, # Maroc vs Espagne
-        3869321, # Maroc vs Portugal
-        3869519, # France vs Maroc
-        3869685  # Argentine vs France (Finale)
-    ]
+    # 3. Matchs cles avec correspondances exactes verifiees :
+    key_matches = {
+        3857276: "Canada 1 - 2 Maroc (Phase de groupes)",
+        3869220: "Maroc 0 - 0 Espagne (8e de finale, tab 3-0)",
+        3869486: "Maroc 1 - 0 Portugal (Quart de finale)",
+        3869552: "France 2 - 0 Maroc (Demi-finale)",
+        3869685: "Argentine 3 - 3 France (Finale, tab 4-2)",
+        3869151: "Argentine 2 - 1 Australie (8e de finale)",
+        3869321: "Pays-Bas 2 - 2 Argentine (Quart de finale)",
+        3869519: "Argentine 3 - 0 Croatie (Demi-finale)"
+    }
     
-    for mid in key_matches:
+    for mid, label in key_matches.items():
         try:
+            print(f"Match {mid} : {label}")
             download_file(f"events/{mid}.json")
-            download_file(f"three-sixty/{mid}.json")
         except Exception as e:
-            print(f"Note: pas pu charger pour {mid} ({e})")
+            print(f"Erreur pour {mid} : {e}")
             
-    print("\n[+] Starter pack StatsBomb pret dans open-data/data !")
+    print("\n[+] Starter pack StatsBomb verifie et pret dans open-data/data !")
 
 if __name__ == "__main__":
     main()

@@ -1,214 +1,94 @@
+"""Build a reproducible xG notebook; --execute records real cell outputs."""
+import argparse
+import contextlib
+import io
 import json
+import os
+import sys
 from pathlib import Path
 
-notebook_data = {
- "cells": [
-  {
-   "cell_type": "markdown",
-   "metadata": {},
-   "source": [
-    "# ⚽ Football Tactical AI — Module 2 : Expected Goals (xG) Baseline\n",
-    "**Projet 5ème Année IADATA** | *Auteurs : Saad-Eddine ID HAISSOUN, Ziad ZARHOUN, Mahdi ELMESKINI*\n",
-    "\n",
-    "Ce notebook implémente la première version (baseline) du modèle **Expected Goals (xG)** selon la méthodologie **CRISP-DM** décrite dans le cahier des charges :\n",
-    "1. **Acquisition & Exploration (EDA)** des événements StatsBomb.\n",
-    "2. **Feature Engineering Géométrique** : calcul de la distance au but et de l'angle d'ouverture du tir sur le référentiel $120 \\times 80$.\n",
-    "3. **Entraînement supervisé** : Modèle de régression logistique.\n",
-    "4. **Évaluation probabiliste** : ROC-AUC, Brier Score, Log-Loss et courbe de calibration.\n",
-    "5. **Benchmark** : comparaison avec le xG officiel de StatsBomb."
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "# Configuration pour Google Colab (optionnel) ou Exécution Locale\n",
-    "import sys\n",
-    "from pathlib import Path\n",
-    "\n",
-    "# Si exécuté sous Colab, cloner le projet ou installer les dépendances\n",
-    "try:\n",
-    "    import google.colab\n",
-    "    IN_COLAB = True\n",
-    "    print(\"💻 Exécution détectée sous Google Colab.\")\n",
-    "    !pip install -q mplsoccer pandas numpy matplotlib scikit-learn seaborn\n",
-    "except ImportError:\n",
-    "    IN_COLAB = False\n",
-    "    print(\"🖥️ Exécution en local (VS Code / JupyterLab).\")\n",
-    "\n",
-    "# Ajouter la racine du projet au sys.path\n",
-    "ROOT = Path.cwd().resolve()\n",
-    "if ROOT.name == \"notebooks\":\n",
-    "    ROOT = ROOT.parent\n",
-    "if str(ROOT) not in sys.path:\n",
-    "    sys.path.append(str(ROOT))\n",
-    "\n",
-    "print(f\"Racine du projet : {ROOT}\")"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "import pandas as pd\n",
-    "import numpy as np\n",
-    "import matplotlib.pyplot as plt\n",
-    "import seaborn as sns\n",
-    "from mplsoccer import Pitch\n",
-    "\n",
-    "from src.data_loader import load_match_catalog, load_events\n",
-    "from src.features import extract_shots_features\n",
-    "from src.models_xg import prepare_xg_dataset, train_baseline_xg, evaluate_xg_model, save_model\n",
-    "\n",
-    "print(\"✅ Tous les modules importés avec succès !\")"
-   ]
-  },
-  {
-   "cell_type": "markdown",
-   "metadata": {},
-   "source": [
-    "## 1. Chargement et Agrégation des Tirs de plusieurs matchs"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "# Charger le catalogue des matchs disponibles\n",
-    "catalog = load_match_catalog()\n",
-    "print(f\"Nombre de matchs avec événements : {len(catalog)}\")\n",
-    "display(catalog[[\"match_id\", \"competition\", \"season\", \"label\"]])\n",
-    "\n",
-    "# Collecter les tirs pour tous les matchs disponibles\n",
-    "all_shots_list = []\n",
-    "for mid in catalog[\"match_id\"]:\n",
-    "    events_df = load_events(mid)\n",
-    "    shots_df = extract_shots_features(events_df)\n",
-    "    if not shots_df.empty:\n",
-    "        all_shots_list.append(shots_df)\n",
-    "\n",
-    "dataset_shots = pd.concat(all_shots_list, ignore_index=True)\n",
-    "print(f\"Total des tirs extraits : {len(dataset_shots)}\")\n",
-    "print(f\"Total des buts marqués : {dataset_shots['is_goal'].sum()} (Taux de conversion : {dataset_shots['is_goal'].mean()*100:.1f}%)\")\n",
-    "dataset_shots.head()"
-   ]
-  },
-  {
-   "cell_type": "markdown",
-   "metadata": {},
-   "source": [
-    "## 2. Analyse Exploratoire : Distance et Angle vs Probabilité de But"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "fig, axes = plt.subplots(1, 2, figsize=(14, 5))\n",
-    "\n",
-    "# Distance au but\n",
-    "sns.boxplot(data=dataset_shots, x=\"is_goal\", y=\"distance_to_goal\", ax=axes[0], palette=[\"#3b82f6\", \"#eab308\"])\n",
-    "axes[0].set_title(\"Distribution de la Distance au But\")\n",
-    "axes[0].set_xticklabels([\"Non But (0)\", \"But (1)\"])\n",
-    "axes[0].set_ylabel(\"Distance (Unités StatsBomb)\")\n",
-    "\n",
-    "# Angle de tir\n",
-    "sns.boxplot(data=dataset_shots, x=\"is_goal\", y=\"shot_angle_deg\", ax=axes[1], palette=[\"#3b82f6\", \"#eab308\"])\n",
-    "axes[1].set_title(\"Distribution de l'Angle d'Ouverture du Tir\")\n",
-    "axes[1].set_xticklabels([\"Non But (0)\", \"But (1)\"])\n",
-    "axes[1].set_ylabel(\"Angle (Degrés)\")\n",
-    "\n",
-    "plt.tight_layout()\n",
-    "plt.show()"
-   ]
-  },
-  {
-   "cell_type": "markdown",
-   "metadata": {},
-   "source": [
-    "## 3. Entraînement du Modèle Baseline (Régression Logistique)"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "# Préparation des données (X et y)\n",
-    "X, y, clean_df = prepare_xg_dataset(dataset_shots)\n",
-    "print(\"Variables utilisées :\", list(X.columns))\n",
-    "\n",
-    "# Entraînement de la baseline\n",
-    "model = train_baseline_xg(X, y)\n",
-    "\n",
-    "# Coefficients appris par le modèle\n",
-    "coeffs = pd.DataFrame({\n",
-    "    \"Feature\": X.columns,\n",
-    "    \"Coefficient\": model.coef_[0]\n",
-    "}).sort_values(by=\"Coefficient\", ascending=False)\n",
-    "print(\"\\n--- Poids des variables dans le modèle ---\")\n",
-    "display(coeffs)\n",
-    "\n",
-    "# Sauvegarder le modèle entraîné\n",
-    "saved_path = save_model(model, \"xg_baseline.joblib\")\n",
-    "print(f\"\\nModèle sauvegardé dans : {saved_path}\")"
-   ]
-  },
-  {
-   "cell_type": "markdown",
-   "metadata": {},
-   "source": [
-    "## 4. Évaluation et Métriques du Modèle"
-   ]
-  },
-  {
-   "cell_type": "code",
-   "execution_count": None,
-   "metadata": {},
-   "outputs": [],
-   "source": [
-    "metrics, predicted_probs = evaluate_xg_model(model, X, y)\n",
-    "\n",
-    "print(\"=== Métriques d'Évaluation du Modèle xG ===\")\n",
-    "print(f\"ROC-AUC     : {metrics['roc_auc']:.4f}\")\n",
-    "print(f\"Brier Score : {metrics['brier_score']:.4f}\")\n",
-    "print(f\"Log-Loss    : {metrics['log_loss']:.4f}\")\n",
-    "\n",
-    "# Ajouter les prédictions au DataFrame pour comparaison\n",
-    "clean_df[\"custom_xg\"] = predicted_probs\n",
-    "\n",
-    "if \"shot.statsbomb_xg\" in clean_df.columns:\n",
-    "    comparison_df = clean_df[[\"player.name\", \"distance_to_goal\", \"shot_angle_deg\", \"is_goal\", \"custom_xg\", \"shot.statsbomb_xg\"]]\n",
-    "    print(\"\\n--- Comparaison : Notre Modèle xG vs StatsBomb xG ---\")\n",
-    "    display(comparison_df.head(10))\n",
-    "    \n",
-    "    # Corrélation entre notre modèle et StatsBomb\n",
-    "    corr = comparison_df[\"custom_xg\"].corr(comparison_df[\"shot.statsbomb_xg\"])\n",
-    "    print(f\"\\nCorrélation de Pearson avec StatsBomb xG : {corr:.4f}\")"
-   ]
-  }
- ],
- "metadata": {
-  "language_info": {
-   "name": "python"
-  }
- },
- "nbformat": 4,
- "nbformat_minor": 2
-}
-
 ROOT = Path(__file__).resolve().parents[1]
-notebook_path = ROOT / "notebooks" / "01_exploration_and_xg_baseline.ipynb"
-with open(notebook_path, "w", encoding="utf-8") as f:
-    json.dump(notebook_data, f, indent=1)
 
-print(f"Jupyter Notebook créé avec succès dans : {notebook_path}")
+
+def markdown(text):
+    return {"cell_type": "markdown", "metadata": {}, "source": text.splitlines(keepends=True)}
+
+
+def code(text):
+    return {"cell_type": "code", "metadata": {}, "execution_count": None,
+            "source": text.splitlines(keepends=True), "outputs": []}
+
+
+def generate(execute=False):
+    cells = [
+        markdown("# Football Tactical AI — xG et validation par match\n"
+                 "Baseline reproductible : les tirs d'un même match restent dans le même pli.\n"
+                 "Comparaison prédéfinie : logistique sans pondération, ancienne variante équilibrée et constante d'entraînement."),
+        code('''from pathlib import Path
+import sys
+import pandas as pd
+ROOT = Path.cwd().resolve()
+if ROOT.name == "notebooks":
+    ROOT = ROOT.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from src.data_loader import load_match_catalog, load_events
+from src.features import extract_shots_features
+from scripts.evaluate_xg import run_pipeline
+print("Racine :", ROOT)
+'''),
+        markdown("## 1. Catalogue et exploration des tirs"),
+        code('''catalog = load_match_catalog().sort_values("match_id")
+print(catalog[["match_id", "label"]].to_string(index=False))
+shots = pd.concat([extract_shots_features(load_events(int(mid))) for mid in catalog.match_id], ignore_index=True)
+print(f"Tirs : {len(shots)} | Buts : {shots.is_goal.sum()} | Matchs : {shots.match_id.nunique()}")
+print(shots.groupby("is_goal")[["distance_to_goal", "shot_angle_deg"]].agg(["count", "mean"]).round(3).to_string())
+'''),
+        markdown("## 2. Validation leave-one-match-out\n"
+                 "Chaque pli apprend sur tous les autres matchs et prédit les tirs du match retiré. "
+                 "La constante utilise exclusivement le taux de buts des matchs d'entraînement. "
+                 "Le modèle exporté est ensuite réentraîné sur tout le corpus et reste distinct des modèles de validation."),
+        code('''report = run_pipeline()
+print(pd.DataFrame(report["metrics"]).T.round(4).to_string())
+for fold in report["folds"]:
+    assert not set(fold["train_match_ids"]) & set(fold["test_match_ids"])
+    print("Apprentissage :", fold["train_match_ids"], "| Evaluation :", fold["test_match_ids"], "| Tirs test :", fold["test_shots"])
+print("Inventaire :", report["inventory"])
+'''),
+        markdown("## 3. Prédictions traçables et limites\n"
+                 "La calibration est descriptive (quatre groupes de probabilités). "
+                 "Le corpus est trop petit pour affirmer une calibration ou une généralisation robustes. "
+                 "Cette validation croisée ne constitue pas un test externe final."),
+        code('''predictions = pd.read_csv(ROOT / "reports/xg_oof_predictions.csv")
+print(predictions.head(10).round(4).to_string(index=False))
+print("Métriques et empreintes : reports/xg_evaluation.json")
+print("Graphique : reports/xg_calibration.png")
+print("Modèle déployé :", report["deployment_model"]["path"])
+'''),
+        markdown("![Calibration hors match](../reports/xg_calibration.png)\n\n"
+                 "Suite du projet : élargir le corpus, confirmer les résultats, puis développer xT, profilage et explicabilité."),
+    ]
+    if execute:
+        namespace = {"__name__": "__main__"}
+        old_cwd = Path.cwd()
+        try:
+            os.chdir(ROOT)
+            for count, cell in enumerate((c for c in cells if c["cell_type"] == "code"), 1):
+                buffer = io.StringIO()
+                with contextlib.redirect_stdout(buffer):
+                    exec(compile("".join(cell["source"]), f"notebook-cell-{count}", "exec"), namespace)
+                cell["execution_count"] = count
+                cell["outputs"] = [{"output_type": "stream", "name": "stdout", "text": buffer.getvalue().splitlines(keepends=True)}]
+        finally:
+            os.chdir(old_cwd)
+    notebook = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
+                "language_info": {"name": "python", "version": sys.version.split()[0]}}, "nbformat": 4, "nbformat_minor": 2}
+    target = ROOT / "notebooks/01_exploration_and_xg_baseline.ipynb"
+    target.write_text(json.dumps(notebook, indent=1, ensure_ascii=False), encoding="utf-8")
+    print(f"Notebook {'executed and ' if execute else ''}saved: {target}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--execute", action="store_true")
+    generate(parser.parse_args().execute)

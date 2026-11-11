@@ -6,22 +6,40 @@ ROOT = Path(__file__).resolve().parents[1]
 METRICA = ROOT / "sample-data" / "data"
 
 
+def available_metrica_games():
+    """List games with the two CSV files supported by this loader."""
+    games = []
+    for folder in METRICA.glob("Sample_Game_*"):
+        suffix = folder.name.removeprefix("Sample_Game_")
+        if suffix.isdigit() and all(
+            (folder / f"Sample_Game_{suffix}_RawTrackingData_{team}_Team.csv").is_file()
+            for team in ("Home", "Away")
+        ):
+            games.append(int(suffix))
+    return sorted(games)
+
+
 def load_metrica_frame(game_id: int = 1, frame_idx: int = 100):
     """
     Charge les positions des joueurs et du ballon pour une frame donnee
     depuis le dataset Metrica Sports Sample Game.
     Retourne deux DataFrames (home_players, away_players) et la position du ballon.
     """
+    if frame_idx < 0:
+        raise ValueError("frame_idx doit être positif ou nul.")
     game_dir = METRICA / f"Sample_Game_{game_id}"
     home_file = game_dir / f"Sample_Game_{game_id}_RawTrackingData_Home_Team.csv"
     away_file = game_dir / f"Sample_Game_{game_id}_RawTrackingData_Away_Team.csv"
     
-    if not home_file.is_file():
-        raise FileNotFoundError(f"Fichier tracking introuvable : {home_file}")
+    for tracking_file in (home_file, away_file):
+        if not tracking_file.is_file():
+            raise FileNotFoundError(f"Fichier tracking introuvable : {tracking_file}")
         
     # Lire l'entête
     df_home_raw = pd.read_csv(home_file, skiprows=2, nrows=frame_idx + 1)
     df_away_raw = pd.read_csv(away_file, skiprows=2, nrows=frame_idx + 1)
+    if frame_idx >= min(len(df_home_raw), len(df_away_raw)):
+        raise ValueError(f"Frame {frame_idx} indisponible dans le match {game_id}.")
     
     row_h = df_home_raw.iloc[frame_idx]
     row_a = df_away_raw.iloc[frame_idx]
@@ -57,7 +75,8 @@ def load_metrica_frame(game_id: int = 1, frame_idx: int = 100):
             })
             
     # Ballon (deux dernières colonnes)
-    bx = float(row_h.iloc[-2]) * 120.0 if not np.isnan(row_h.iloc[-2]) else 60.0
-    by = float(row_h.iloc[-1]) * 80.0 if not np.isnan(row_h.iloc[-1]) else 40.0
+    bx = float(row_h.iloc[-2]) * 120.0
+    by = float(row_h.iloc[-1]) * 80.0
     
-    return pd.DataFrame(home_positions), pd.DataFrame(away_positions), (bx, by)
+    columns = ["team", "player", "x", "y"]
+    return pd.DataFrame(home_positions, columns=columns), pd.DataFrame(away_positions, columns=columns), (bx, by)

@@ -72,6 +72,7 @@ def load_events(match_id: int) -> pd.DataFrame:
 
     raw_events = read_json(events_path)
     df = pd.json_normalize(raw_events)
+    df["match_id"] = int(match_id)
 
     # Extraction securisee des coordonnees de depart (location: [x, y])
     if "location" in df.columns:

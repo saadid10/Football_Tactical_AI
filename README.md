@@ -16,7 +16,7 @@
 ```text
 Football_Tactical_AI/
 │
-├── open-data/              # Dataset StatsBomb (Events & 360) - [Ignoré par Git]
+├── open-data/              # Dataset StatsBomb (Events ; 360 non disponible localement) - [Ignoré par Git]
 ├── sample-data/            # Dataset Metrica Sports (Tracking 25 FPS) - [Ignoré par Git]
 ├── wyscout_data/           # Dataset Wyscout / FBref (Scouting) - [Ignoré par Git]
 │
@@ -27,7 +27,7 @@ Football_Tactical_AI/
 ├── data/
 │   └── processed/          # Tables nettoyées et CSV exportés
 │
-├── models/                 # Modèles entraînés (xG, xT, Clustering)
+├── models/                 # Modèle xG entraîné (xT et clustering à développer)
 ├── notebooks/              # Expérimentations EDA et prototypage
 ├── reports/                # Rapports et métriques
 ├── docs/                   # Documentation technique
@@ -61,7 +61,17 @@ python -m pip install -r requirements.txt
 python -m src.data_loader
 ```
 
-### 4. Lancer le Dashboard Streamlit
+### 4. Reproduire l’évaluation xG (sans téléchargement)
+```powershell
+python -m scripts.evaluate_xg
+python -m scripts.generate_notebook --execute
+python -m unittest discover -s tests -v
+```
+Le premier script produit `reports/xg_evaluation.json`, les prédictions hors match en CSV,
+un graphique de calibration et le modèle local. Le second exécute les cellules du notebook
+et conserve leurs sorties. La validation retire un match entier de l’entraînement à chaque pli.
+
+### 5. Lancer le Dashboard Streamlit
 ```cmd
 python -m streamlit run app.py
 ```
@@ -74,3 +84,31 @@ Le tableau de bord s'ouvrira automatiquement à l'adresse : `http://localhost:85
 2. **Module 2 : Modélisation prédictive des actions** (xG supervisé, xT chaîne de Markov grille 12×8).
 3. **Module 3 : Analyse spatiale & collective** (Réseaux de passes xT, Pitch Control Voronoï via Tracking Metrica).
 4. **Module 4 : Profilage & explicabilité** (Clustering tactique non supervisé, similarité cosinus, explicabilité locale/globale SHAP).
+
+
+## État réel du prototype — 11 novembre 2026
+
+- Corpus local : **5 matchs, 20 459 événements, 103 tirs hors séances de tirs au but, 17 buts**.
+- Wyscout : **3 603 joueurs et 142 équipes**, consultation des fiches et filtres.
+- Metrica : **2 matchs CSV pris en charge**, match 3 présent dans un autre format.
+- Aucun fichier StatsBomb 360 dans le dossier local attendu ; module non intégré.
+- Développés : loaders, conversions, variables géométriques, baseline xG, shot maps,
+  réseaux de passes par volume, visualiseur de tracking et filtres joueurs.
+- À développer : xT, Pitch Control/Voronoï, clustering, similarité et SHAP.
+
+### Évaluation hors match (5 plis, leave-one-match-out)
+
+| Variante | ROC-AUC | Brier | Log-Loss |
+|---|---:|---:|---:|
+| Logistique sans pondération | 0,7654 | 0,1175 | 0,4636 |
+| Ancienne logistique équilibrée | 0,7449 | 0,1872 | 0,6549 |
+| Constante calculée sur l’entraînement | 0,4302 | 0,1386 | 0,4509 |
+
+Le modèle sans pondération améliore le Brier face à la constante, mais sa Log-Loss reste
+supérieure. Les résultats sont exploratoires sur un très petit corpus, sans test externe.
+Le modèle de l’interface est réentraîné sur tout le corpus après la validation ; ses prédictions
+sur les matchs déjà présents ne sont pas des prédictions hors échantillon.
+Les métriques affichées sont lues depuis le JSON et associées aux empreintes du modèle et des événements.
+
+Les quatre modules fonctionnels ci-dessus décrivent le périmètre cible, pas des fonctionnalités toutes terminées.
+Le rapport actualisé est dans `reports/rapport_avancement_capstone_2026_11_11.tex`.
