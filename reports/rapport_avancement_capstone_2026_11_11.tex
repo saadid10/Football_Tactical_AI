@@ -1,0 +1,286 @@
+% Rapport complet issu de la revue locale du 11 novembre 2026.
+% Compilation conseillee : pdfLaTeX, deux passes (par exemple sur Overleaf).
+% Aucun fichier externe, image ou bibliographie requis.
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{array,longtable,booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\definecolor{reportblue}{HTML}{174A6E}
+\hypersetup{colorlinks=true,linkcolor=reportblue,urlcolor=reportblue,
+  pdftitle={Rapport d'avancement -- Football Tactical AI},
+  pdfauthor={Equipe Football Tactical AI}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{3em}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.2}
+\setlist{nosep,leftmargin=*}
+\title{\textcolor{reportblue}{Football Tactical AI}\\[0.4em]
+\Large Rapport d'avancement Capstone\\[0.3em]
+\large Systeme d'aide a la decision tactique au football}
+\author{Saad-Eddine ID HAISSOUN\\Ziad ZARHOUN\\Mahdi ELMESKINI}
+\date{11 novembre 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+Ce rapport decrit un premier prototype d'analyse du football : ingestion de donnees,
+construction de variables geometriques, baseline Expected Goals et interface Streamlit.
+Il distingue les fonctionnalites presentes, les controles executes et les extensions prevues.
+Les metriques disponibles concernent le corpus utilise pour l'apprentissage dans le notebook ;
+elles ne constituent pas une validation sur de nouveaux matchs.
+\end{abstract}
+\tableofcontents
+\newpage
+
+\section{Présentation et problématique}
+
+Football Tactical AI vise à transformer des données de football en indicateurs et en visualisations utiles à l'analyse des matchs. Le projet associe ingénierie des données, apprentissage automatique et dashboard interactif.
+
+La problématique est la suivante : \textbf{comment exploiter des données hétérogènes de matchs pour quantifier la qualité des occasions, visualiser l'organisation collective et, à terme, faciliter le profilage des joueurs ?}
+
+Le système est destiné à assister un analyste ou un entraîneur. La version actuelle permet surtout l'exploration des données et l'analyse descriptive, avec un premier modèle prédictif de la réussite des tirs. Les recommandations tactiques automatisées restent une perspective.
+
+\section{Objectifs et périmètre}
+
+Les objectifs annoncés dans le README sont :
+
+\begin{enumerate}
+\item Centraliser et standardiser les données de plusieurs fournisseurs.
+\item Estimer les Expected Goals, ou xG : la probabilité qu'un tir aboutisse à un but.
+\item Développer les Expected Threat, ou xT : une mesure de la valeur offensive des zones et des déplacements du ballon.
+\item Visualiser les tirs, les échanges entre joueurs et les positions sur le terrain.
+\item Construire ensuite des profils de joueurs et expliquer les prédictions.
+\end{enumerate}
+
+Le présent état d'avancement repose sur les fichiers du dépôt et sur des vérifications exécutées localement. Le cahier des charges original n'a pas été trouvé parmi les fichiers examinés ; sa conformité détaillée ne peut donc pas être attestée.
+
+\section{Données effectivement disponibles}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}}
+\toprule
+\textbf{Source} & \textbf{Contenu constaté} & \textbf{Utilisation actuelle} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Source} & \textbf{Contenu constaté} & \textbf{Utilisation actuelle} \\
+\midrule\endhead
+\midrule\multicolumn{3}{r}{\small Suite a la page suivante}\endfoot
+\bottomrule\endlastfoot
+StatsBomb & 5 matchs, 20 459 événements & Catalogue, passes, tirs et données d'entraînement xG \\
+Tirs StatsBomb hors séances de tirs au but & 103 tirs, dont 17 buts & Modélisation binaire but / non-but \\
+Wyscout & 3 603 joueurs et 142 équipes & Consultation des fiches et filtrage des joueurs \\
+Metrica & Fichiers de tracking des matchs 1 et 2 en CSV ; match 3 dans un autre format & Lecture d'une frame du match 1 dans le dashboard \\
+StatsBomb 360 & Aucun fichier JSON trouvé dans le dossier local attendu & Non exploité dans la version actuelle \\
+\end{longtable}
+
+Le taux de conversion des tirs du corpus est d'environ \textbf{16,5 \%}. Il décrit ce petit échantillon et ne doit pas être présenté comme une moyenne générale du football.
+
+Les cinq matchs réellement chargés sont :
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}}
+\toprule
+\textbf{Identifiant} & \textbf{Rencontre} & \textbf{Date} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Identifiant} & \textbf{Rencontre} & \textbf{Date} \\
+\midrule\endhead
+\midrule\multicolumn{3}{r}{\small Suite a la page suivante}\endfoot
+\bottomrule\endlastfoot
+3857276 & Canada -- Maroc & 1 décembre 2022 \\
+3869151 & Argentine -- Australie & 3 décembre 2022 \\
+3869321 & Pays-Bas -- Argentine & 9 décembre 2022 \\
+3869519 & Argentine -- Croatie & 13 décembre 2022 \\
+3869685 & Argentine -- France & 18 décembre 2022 \\
+\end{longtable}
+
+Ces correspondances proviennent du catalogue local. Plusieurs commentaires du script de téléchargement et du rapport précédent associent des identifiants à des rencontres différentes ; ils doivent être corrigés avant une présentation officielle.
+
+\section{Architecture et réalisations techniques}
+
+Le traitement suit le parcours suivant : \textbf{données JSON/CSV \ensuremath{\rightarrow} chargement dans Pandas \ensuremath{\rightarrow} extraction des coordonnées et des caractéristiques \ensuremath{\rightarrow} modèle xG \ensuremath{\rightarrow} visualisations Streamlit}.
+
+\subsection{Ingénierie des données}
+
+\texttt{src/data\_loader.py} construit un catalogue des matchs dont les événements sont disponibles, aplatit les JSON StatsBomb et extrait les positions de départ, les fins de passes et les fins de tirs. Un export CSV d'exemple est prévu lors de l'exécution directe du module.
+
+\texttt{src/wyscout\_loader.py} charge les joueurs et les équipes. Une fonction de conversion des coordonnées Wyscout est également présente. En revanche, le chargement et l'exploitation complète des événements Wyscout ne sont pas implémentés dans ce module.
+
+\texttt{src/tracking\_loader.py} lit les positions des deux équipes et du ballon pour une frame Metrica. Le contrôle local de la frame 50 du match 1 a retourné \textbf{11 joueurs à domicile, 11 joueurs à l'extérieur et une position du ballon}.
+
+\subsection{Standardisation spatiale}
+
+Le référentiel choisi est celui de StatsBomb : \textbf{120 \ensuremath{\times} 80 unités}. Les coordonnées Wyscout sont converties par \texttt{x \ensuremath{\times} 1,2} et \texttt{y \ensuremath{\times} 0,8} ; celles de Metrica par \texttt{x \ensuremath{\times} 120} et \texttt{y \ensuremath{\times} 80}.
+
+Ces transformations harmonisent l'échelle des coordonnées. Elles ne constituent pas, à elles seules, une validation complète des conventions d'axes, du sens d'attaque ou de l'alignement temporel entre fournisseurs. Le référentiel en unités normalisées ne doit pas non plus être assimilé directement à des mètres.
+
+\subsection{Construction des variables xG}
+
+\texttt{src/features.py} sélectionne les tirs et exclut la période 5, correspondant aux séances de tirs au but. Il calcule :
+
+\begin{itemize}
+\item la distance au centre du but adverse situé en \texttt{(120, 40)} ;
+\item l'angle d'ouverture entre les deux poteaux ;
+\item un indicateur de tir de la tête ;
+\item un indicateur de penalty ;
+\item la cible \texttt{is\_goal}, égale à 1 pour un but et à 0 sinon.
+\end{itemize}
+
+Le contexte de jeu est également extrait, mais il n'entre pas dans les quatre variables utilisées par le modèle actuel.
+
+\subsection{Modèle prédictif initial}
+
+\texttt{src/models\_xg.py} implémente une \textbf{régression logistique avec pondération équilibrée des classes}. Ce choix fournit une première référence simple à entraîner et à interpréter avant d'étudier des modèles plus complexes.
+
+Le modèle sauvegardé existe dans \texttt{models/xg\_baseline.joblib} et peut produire une probabilité pour chaque tir. Un xG de 0,20 représente une probabilité estimée de 20 \% selon le modèle ; ce n'est pas une garantie de but.
+
+\subsection{Dashboard}
+
+\texttt{app.py} contient cinq onglets :
+
+\begin{enumerate}
+\item Catalogue et présentation de la standardisation.
+\item Carte des tirs, buts réels, xG cumulés et tableau des caractéristiques.
+\item Réseau de passes par volume d'échanges et visualisation des positions Metrica.
+\item Recherche Wyscout par poste, pays et nom.
+\item Synthèse d'avancement.
+\end{enumerate}
+
+Le réseau de passes est actuellement pondéré par le \textbf{nombre de passes}, pas par l'xT. Le visualiseur de tracking utilise le match 1 et un sélecteur limité aux premières frames proposées dans l'interface. Le scouting actuel correspond à une consultation de fiches ; le clustering tactique n'est pas encore réalisé.
+
+\section{Résultats mesurés et interprétation}
+
+La réévaluation locale du modèle sauvegardé sur les 103 tirs disponibles donne :
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}}
+\toprule
+\textbf{Indicateur} & \textbf{Valeur} & \textbf{Interprétation} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Indicateur} & \textbf{Valeur} & \textbf{Interprétation} \\
+\midrule\endhead
+\midrule\multicolumn{3}{r}{\small Suite a la page suivante}\endfoot
+\bottomrule\endlastfoot
+ROC-AUC & 0,8174 & Capacité à classer les tirs marqués devant les tirs non marqués dans cet échantillon \\
+Brier Score & 0,1585 & Erreur quadratique des probabilités ; une valeur plus faible est préférable \\
+Log-Loss & 0,5029 & Erreur probabiliste pénalisant les prédictions très confiantes et erronées \\
+\end{longtable}
+
+\textbf{Ces résultats sont des mesures sur les données d'entraînement.} Le notebook entraîne et évalue le modèle sur les mêmes \texttt{X} et \texttt{y}. Il n'y a actuellement ni séparation entraînement/test effective ni validation croisée groupée par match dans ce parcours. Les valeurs ne démontrent donc pas la performance sur de nouveaux matchs.
+
+Le score de Brier \textbf{0,089} annoncé dans l'ancien rapport n'a pas été reproduit. La valeur obtenue avec le modèle sauvegardé est \textbf{0,1585}. À titre de repère descriptif, une probabilité constante égale au taux de buts du corpus donne un Brier d'environ \textbf{0,1378} sur ce même corpus. Le modèle actuel ne fait donc pas mieux que ce repère pour cette mesure, malgré son AUC supérieure à 0,5.
+
+La calibration des probabilités reste à étudier, notamment parce que la pondération des classes modifie l'objectif d'apprentissage. Il faut distinguer la capacité à ordonner les occasions de la qualité des probabilités produites.
+
+\section{État d'avancement par composant}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}}
+\toprule
+\textbf{Composant} & \textbf{État constaté} & \textbf{Travail restant} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Composant} & \textbf{État constaté} & \textbf{Travail restant} \\
+\midrule\endhead
+\midrule\multicolumn{3}{r}{\small Suite a la page suivante}\endfoot
+\bottomrule\endlastfoot
+Chargement StatsBomb & Implémenté et exécuté sur 5 matchs & Étendre le corpus et contrôler sa qualité \\
+Chargement joueurs/équipes Wyscout & Implémenté et exécuté & Exploiter les événements pour des statistiques de performance \\
+Standardisation & Conversions codées & Vérifier les conventions spatiales et les cas limites \\
+Variables géométriques & Implémentées et exécutées & Enrichir le contexte et documenter les limites \\
+Baseline xG & Modèle sauvegardé et prédictions vérifiées & Évaluation indépendante et calibration \\
+Dashboard & Cinq onglets implémentés & Vérification visuelle et parcours complet de démonstration \\
+Tracking & Lecture d'une frame du match 1 vérifiée & Étendre la navigation et adapter le format du match 3 \\
+Notebook & Présent, sans compteurs d'exécution enregistrés & Exécuter et conserver les résultats reproductibles \\
+Expected Threat & Non trouvé dans le code examiné & Implémenter et évaluer le modèle xT \\
+Pitch Control / Voronoï & Non trouvé dans le code examiné & Développer l'analyse spatiale avancée \\
+Clustering, similarité et SHAP & Non trouvés dans le code examiné & Construire les profils et les explications \\
+\end{longtable}
+
+Le projet se situe au stade d'un \textbf{premier prototype analytique avec baseline ML}. Un pourcentage global précis serait arbitraire sans pondération des tâches et sans validation des critères du cahier des charges.
+
+\section{Limites et points à corriger}
+
+\begin{itemize}
+\item \textbf{Corpus réduit :} 5 matchs et 17 buts ne permettent pas une conclusion robuste sur la généralisation du modèle.
+\item \textbf{Validation :} l'évaluation sur les données d'entraînement doit être remplacée par un protocole indépendant, en séparant les matchs entre apprentissage et évaluation.
+\item \textbf{Traçabilité :} les métriques affichées dans le dashboard sont en partie écrites en dur et ne sont pas reliées à un fichier de résultats versionné.
+\item \textbf{Cohérence documentaire :} corriger les noms des matchs, le Brier Score et les affirmations sur la disponibilité des données 360.
+\item \textbf{Origine du xG :} en l'absence du modèle local, l'interface utilise le xG StatsBomb, ou une constante si cette colonne est absente. Cette source doit être indiquée explicitement à l'utilisateur.
+\item \textbf{Couverture fonctionnelle :} le xT, le Pitch Control, le clustering et SHAP restent à développer.
+\end{itemize}
+
+Les vérifications de cette revue portent sur les loaders, les caractéristiques, le modèle sauvegardé et une frame de tracking. Le dashboard n'a pas fait l'objet d'une validation visuelle complète pendant cette revue.
+
+\section{Plan de travail proposé}
+
+Les étapes suivantes constituent une proposition de planning, à adapter au calendrier réel du Capstone.
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{0.22\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}}
+\toprule
+\textbf{Priorité} & \textbf{Actions} & \textbf{Livrable attendu} \\
+\midrule\endfirsthead
+\toprule
+\textbf{Priorité} & \textbf{Actions} & \textbf{Livrable attendu} \\
+\midrule\endhead
+\midrule\multicolumn{3}{r}{\small Suite a la page suivante}\endfoot
+\bottomrule\endlastfoot
+1 --- Fiabiliser & Corriger les incohérences, augmenter le nombre de matchs, conserver \texttt{match\_id} dans le jeu ML & Corpus documenté et synthèse des contrôles qualité \\
+2 --- Valider le xG & Séparer les matchs, comparer à un modèle constant, mesurer AUC/Brier/Log-Loss et examiner la calibration & Rapport d'évaluation reproductible hors entraînement \\
+3 --- Comparer & Étudier des variables contextuelles et comparer la baseline à des modèles plus riches & Tableau comparatif sur le même protocole \\
+4 --- Étendre l'analyse & Implémenter le xT sur une grille 12 \ensuremath{\times} 8 et l'intégrer aux passes & Carte xT et valorisation des actions \\
+5 --- Profiler et expliquer & Construire les statistiques par joueur, le clustering, la similarité et SHAP & Profils interprétables et exemples d'explication \\
+6 --- Finaliser & Vérifier le dashboard, documenter l'installation et préparer la démonstration & Prototype démontrable et rapport final cohérent \\
+\end{longtable}
+
+\section{Répartition des rôles annoncée}
+
+Selon le README, Saad-Eddine ID HAISSOUN prend en charge l'ingénierie des données et l'architecture ; Ziad ZARHOUN, la modélisation prédictive et les métriques ; Mahdi ELMESKINI, le dashboard et les visualisations. Cette répartition décrit l'organisation annoncée et ne constitue pas une vérification individuelle des contributions.
+
+\section{Texte court pour la présentation orale}
+
+« Notre projet Capstone, Football Tactical AI, est un système d'aide à la décision pour l'analyse du football. Nous cherchons à transformer des données de matchs en indicateurs compréhensibles pour un analyste ou un entraîneur.
+
+À ce stade, nous avons développé le chargement de données StatsBomb, Wyscout et Metrica, ainsi que des conversions vers un référentiel de terrain commun. Notre corpus StatsBomb contient actuellement cinq matchs, plus de vingt mille événements et cent trois tirs hors séances de tirs au but.
+
+Nous avons construit un premier modèle xG par régression logistique. Il utilise la distance au but, l'angle de tir et deux variables contextuelles : la tête et le penalty. Son AUC est d'environ 0,817 sur les données d'entraînement. Ce résultat est préliminaire : notre prochaine priorité est l'évaluation sur des matchs indépendants et l'étude de la calibration.
+
+Nous avons également développé un dashboard permettant de consulter les matchs, les cartes de tirs, les réseaux de passes, les positions des joueurs et les fiches Wyscout. Les prochaines étapes concernent la fiabilisation du xG, le développement du xT et l'intégration du profilage et de l'explicabilité. »
+
+\section{Questions à préparer pour l'encadrant}
+
+\textbf{Pourquoi une régression logistique ?} Pour disposer d'une référence simple et interprétable avant de mesurer l'apport de modèles plus complexes.
+
+\textbf{Quelle différence entre xG et xT ?} Le xG estime la probabilité de but d'un tir. Le xT cherche à valoriser une position du ballon et la progression offensive, y compris sans tir immédiat.
+
+\textbf{Le modèle est-il déjà validé ?} Il est implémenté et ses prédictions sont vérifiées, mais sa généralisation n'est pas encore établie. Les métriques actuelles sont calculées sur l'entraînement.
+
+\textbf{Quel est l'apport du projet ?} L'intégration de données hétérogènes, la construction d'indicateurs et leur restitution dans une interface d'analyse. Le projet applique des méthodes connues ; il ne revendique pas encore une nouvelle méthode scientifique.
+
+\textbf{Que montrerez-vous pendant la démonstration ?} Un match et son catalogue, sa carte des tirs et ses xG, le réseau de passes d'une équipe, une frame Metrica et les filtres de joueurs Wyscout. Il faut préciser que les données Metrica proviennent d'un autre jeu de matchs.
+
+\appendix
+\section{Sources internes et niveau de verification}
+La presentation du projet et la repartition annoncee des roles proviennent du
+\texttt{README.md}. Les fonctionnalites ont ete examinees dans \texttt{app.py},
+\texttt{src/data\_loader.py}, \texttt{src/features.py}, \texttt{src/models\_xg.py},
+\texttt{src/wyscout\_loader.py} et \texttt{src/tracking\_loader.py}.
+Le parcours d'apprentissage et d'evaluation a ete lu dans
+\texttt{notebooks/01\_exploration\_and\_xg\_baseline.ipynb} et son script generateur.
+
+Les nombres de matchs, d'evenements, de tirs, de buts, de joueurs et d'equipes
+ont ete verifies par execution des modules locaux. Le modele sauvegarde a ete
+charge et reevalue ; un reentrainement avec la fonction actuelle a produit les
+memes metriques sur ce corpus. Une frame Metrica a ete chargee. Les fichiers
+360 ont ete recherches dans le dossier attendu par le projet.
+
+La proposition de planning et les formulations pour la soutenance sont des
+recommandations redigees pour ce rapport. Elles ne prouvent pas la realisation
+des fonctionnalites futures. La revue n'inclut ni une validation visuelle complete
+du dashboard ni un audit exhaustif de toutes les donnees brutes.
+\end{document}
