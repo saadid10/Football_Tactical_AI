@@ -6,7 +6,7 @@ Le rapport détaillé actualisé est `rapport_avancement_capstone_2026_11_11.tex
 
 ## Réalisations
 
-- Chargement StatsBomb : 5 matchs, 20 459 événements, 103 tirs, 17 buts.
+- Chargement StatsBomb : 10 matchs, 38 998 événements, 221 tirs, 27 buts.
 - Chargement de 3 603 joueurs et 142 équipes Wyscout.
 - Variables géométriques et conversions vers le référentiel 120 × 80.
 - Baseline xG, validation leave-one-match-out et comparaison de trois références.
@@ -15,9 +15,9 @@ Le rapport détaillé actualisé est `rapport_avancement_capstone_2026_11_11.tex
 
 ## Résultats hors match
 
-Logistique sans pondération : AUC 0,7654 ; Brier 0,1175 ; Log-Loss 0,4636.
-Constante basée sur l’entraînement : Brier 0,1386 ; Log-Loss 0,4509.
-Ces résultats ne constituent pas un test externe final.
+Logistique sans pondération : AUC 0,7565 ; Brier 0,0889 ; Log-Loss 0,3194.
+Constante basée sur l’entraînement : Brier 0,1081 ; Log-Loss 0,3752.
+Ces résultats proviennent de 10 plis leave-one-match-out et ne constituent pas un test externe final.
 
 ## Périmètre restant
 

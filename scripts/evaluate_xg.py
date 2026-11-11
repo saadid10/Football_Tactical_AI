@@ -17,7 +17,7 @@ from sklearn.model_selection import LeaveOneGroupOut
 
 from src.data_loader import ROOT, load_events, load_match_catalog
 from src.features import extract_shots_features
-from src.models_xg import FEATURE_COLUMNS, prepare_xg_dataset, train_baseline_xg, save_model
+from src.models_xg import FEATURE_COLUMNS, prepare_xg_dataset, train_baseline_xg, save_model, evaluate_xg_model
 from src.wyscout_loader import load_wyscout_players, load_wyscout_teams
 
 
@@ -34,7 +34,7 @@ def file_sha256(path):
 
 
 def evaluate_grouped(shots):
-    X, y, clean = prepare_xg_dataset(shots)
+    X, y, groups, clean = prepare_xg_dataset(shots)
     X, y, clean = X.reset_index(drop=True), y.reset_index(drop=True), clean.reset_index(drop=True)
     if clean["match_id"].nunique() < 2:
         raise ValueError("At least two different matches are required for grouped evaluation.")
@@ -118,6 +118,18 @@ def run_pipeline():
     fig.savefig(reports / "xg_calibration.png", dpi=160)
     plt.close(fig)
     (reports / "xg_evaluation.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+    # Keep the earlier filename usable, with the same protocol and no stale scores.
+    in_sample, _ = evaluate_xg_model(model, X, y)
+    primary = result["metrics"]["logistic"]
+    constant = result["metrics"]["constant_train_prevalence"]
+    compatible = {**{f"in_sample_{k}": v for k, v in in_sample.items()},
+                  **{f"cv_{k}": v for k, v in primary.items()},
+                  "constant_baseline_brier": constant["brier_score"],
+                  "constant_baseline_log_loss": constant["log_loss"],
+                  "protocol": result["protocol"], "n_samples": len(y), "n_goals": int(y.sum()),
+                  "goal_rate": float(y.mean()), "source": "xg_evaluation.json",
+                  "model_sha256": result["deployment_model"]["sha256"]}
+    (reports / "metrics_xg.json").write_text(json.dumps(compatible, indent=2, allow_nan=False), encoding="utf-8")
     return result
 
 

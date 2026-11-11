@@ -66,6 +66,8 @@ python -m src.data_loader
 python -m scripts.evaluate_xg
 python -m scripts.generate_notebook --execute
 python -m unittest discover -s tests -v
+python scripts/check_dashboard.py
+python -m scripts.generate_progress_report
 ```
 Le premier script produit `reports/xg_evaluation.json`, les prédictions hors match en CSV,
 un graphique de calibration et le modèle local. Le second exécute les cellules du notebook
@@ -88,7 +90,7 @@ Le tableau de bord s'ouvrira automatiquement à l'adresse : `http://localhost:85
 
 ## État réel du prototype — 11 novembre 2026
 
-- Corpus local : **5 matchs, 20 459 événements, 103 tirs hors séances de tirs au but, 17 buts**.
+- Corpus local : **10 matchs, 38 998 événements, 221 tirs hors séances de tirs au but, 27 buts**.
 - Wyscout : **3 603 joueurs et 142 équipes**, consultation des fiches et filtres.
 - Metrica : **2 matchs CSV pris en charge**, match 3 présent dans un autre format.
 - Aucun fichier StatsBomb 360 dans le dossier local attendu ; module non intégré.
@@ -96,19 +98,22 @@ Le tableau de bord s'ouvrira automatiquement à l'adresse : `http://localhost:85
   réseaux de passes par volume, visualiseur de tracking et filtres joueurs.
 - À développer : xT, Pitch Control/Voronoï, clustering, similarité et SHAP.
 
-### Évaluation hors match (5 plis, leave-one-match-out)
+### Évaluation hors match (10 plis, leave-one-match-out)
 
 | Variante | ROC-AUC | Brier | Log-Loss |
 |---|---:|---:|---:|
-| Logistique sans pondération | 0,7654 | 0,1175 | 0,4636 |
-| Ancienne logistique équilibrée | 0,7449 | 0,1872 | 0,6549 |
-| Constante calculée sur l’entraînement | 0,4302 | 0,1386 | 0,4509 |
+| Logistique sans pondération | 0,7565 | 0,0889 | 0,3194 |
+| Ancienne logistique équilibrée | 0,7481 | 0,1749 | 0,5514 |
+| Constante calculée sur l’entraînement | 0,3464 | 0,1081 | 0,3752 |
 
-Le modèle sans pondération améliore le Brier face à la constante, mais sa Log-Loss reste
-supérieure. Les résultats sont exploratoires sur un très petit corpus, sans test externe.
+Le modèle sans pondération améliore le Brier et la Log-Loss face à la constante sur ce corpus.
+Les résultats sont exploratoires sur un petit corpus, sans test externe final.
 Le modèle de l’interface est réentraîné sur tout le corpus après la validation ; ses prédictions
 sur les matchs déjà présents ne sont pas des prédictions hors échantillon.
 Les métriques affichées sont lues depuis le JSON et associées aux empreintes du modèle et des événements.
+L’API GroupKFold reste disponible pour des expériences complémentaires ; son export est séparé
+(`metrics_xg_groupkfold.json`). Les chiffres de ce README viennent du protocole principal Leave-One-Match-Out.
+La commande de démonstration est détaillée dans `docs/demo_professeur.md`.
 
 Les quatre modules fonctionnels ci-dessus décrivent le périmètre cible, pas des fonctionnalités toutes terminées.
 Le rapport actualisé est dans `reports/rapport_avancement_capstone_2026_11_11.tex`.

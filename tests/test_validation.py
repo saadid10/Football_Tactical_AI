@@ -6,7 +6,7 @@ import pandas as pd
 
 from scripts.evaluate_xg import evaluate_grouped, file_sha256, probability_metrics
 from src.data_loader import ROOT
-from src.models_xg import evaluate_xg_model, train_baseline_xg
+from src.models_xg import evaluate_xg_model, train_baseline_xg, prepare_xg_dataset, evaluate_with_group_kfold
 
 
 class GroupedValidationTests(unittest.TestCase):
@@ -34,6 +34,19 @@ class GroupedValidationTests(unittest.TestCase):
         model = train_baseline_xg(X, pd.Series([0, 0, 1, 1]))
         metrics, _ = evaluate_xg_model(model, X.iloc[:2], pd.Series([0, 0]))
         self.assertTrue(np.isfinite(metrics["log_loss"]))
+
+    def test_missing_match_identity_is_rejected(self):
+        shots = pd.DataFrame([dict(distance_to_goal=10, shot_angle_deg=30, is_header=0, is_penalty=0, is_goal=1)])
+        with self.assertRaisesRegex(ValueError, "match_id"):
+            prepare_xg_dataset(shots)
+
+    def test_optional_groupkfold_reference_is_trained_per_fold(self):
+        X = pd.DataFrame({"x": list(range(12))})
+        y = pd.Series([1, 0, 0, 0, 1, 1, 0, 0, 1, 1, 1, 0])
+        groups = pd.Series([10] * 4 + [20] * 4 + [30] * 4)
+        metrics, _ = evaluate_with_group_kfold(X, y, groups, n_splits=3)
+        constants = np.array([5 / 8] * 4 + [4 / 8] * 4 + [3 / 8] * 4)
+        self.assertAlmostEqual(metrics["constant_baseline_brier"], probability_metrics(y, constants)["brier_score"])
 
     def test_exported_predictions_reproduce_published_metrics(self):
         report = json.loads((ROOT / "reports/xg_evaluation.json").read_text(encoding="utf-8"))

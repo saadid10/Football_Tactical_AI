@@ -40,7 +40,9 @@ def main():
         3869685: "Argentine 3 - 3 France (Finale, tab 4-2)",
         3869151: "Argentine 2 - 1 Australie (8e de finale)",
         3869321: "Pays-Bas 2 - 2 Argentine (Quart de finale)",
-        3869519: "Argentine 3 - 0 Croatie (Demi-finale)"
+        3869519: "Argentine 3 - 0 Croatie (Demi-finale)",
+        3869152: "France 3 - 1 Pologne (8e de finale)",
+        3869354: "Angleterre 1 - 2 France (Quart de finale)"
     }
     
     for mid, label in key_matches.items():

@@ -1,12 +1,16 @@
 {
   "in_sample_roc_auc": 0.7897098129056891,
-  "in_sample_brier_score": 0.08152694741036319,
-  "in_sample_log_loss": 0.29226665900612964,
-  "cv_roc_auc": 0.7543909889270715,
-  "cv_brier_score": 0.0874170716974384,
-  "cv_log_loss": 0.31444430735019824,
-  "constant_baseline_brier": 0.107245961384902,
+  "in_sample_log_loss": 0.2922666590061298,
+  "in_sample_brier_score": 0.08152694741036286,
+  "cv_roc_auc": 0.7564910271095837,
+  "cv_brier_score": 0.08891631070017636,
+  "cv_log_loss": 0.3194163594936762,
+  "constant_baseline_brier": 0.10809217951716833,
+  "constant_baseline_log_loss": 0.3751888210694001,
+  "protocol": "LeaveOneGroupOut by match_id (one match held out per fold)",
   "n_samples": 221,
   "n_goals": 27,
-  "goal_rate": 0.12217194570135746
+  "goal_rate": 0.12217194570135746,
+  "source": "xg_evaluation.json",
+  "model_sha256": "6cfc15b11e8287f1a9b509fa08a0a38b03dcdbbd1d165b817c7bd2f0fdfd3b30"
 }
