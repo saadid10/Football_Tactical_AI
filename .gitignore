@@ -1,0 +1,41 @@
+# Environments
+venv/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.ipynb_checkpoints/
+
+# Data (Ne jamais commit les gros dossiers de données)
+open-data/
+open-data-master/
+sample-data/
+sample-data-master/
+wyscout_data/
+data/processed/
+models/*.pkl
+models/*.joblib
+models/*.json
+
+# Secrets & Config
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# Other course TPs
+tp2_fastapi/
+
+# Local build files and personal interview preparation (not part of Capstone)
+/tmp/
+/output/pdf/Capgemini_*.pdf
+/output/pdf/Preparation_Capgemini_*.pdf
+/output/pdf/Apercu_Guide_Depuis_Zero.png
+/output/pdf/Football_Tactical_AI_Cours_Video.zip
+

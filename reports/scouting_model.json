@@ -1,0 +1,179 @@
+{
+  "features": [
+    "pass_share",
+    "pass_accuracy",
+    "forward_pass_share",
+    "progressive_pass_share",
+    "cross_share",
+    "shot_share",
+    "defensive_duel_share",
+    "aerial_duel_share",
+    "acceleration_share",
+    "mean_start_x",
+    "wide_share",
+    "final_third_share"
+  ],
+  "mean": [
+    0.5346976518964726,
+    0.8105835877284823,
+    0.5951961006212336,
+    0.3171543939468812,
+    0.02200818055920241,
+    0.0163048470053366,
+    0.1382778944441968,
+    0.057602903489142286,
+    0.009224119414074188,
+    0.5068831079689564,
+    0.43546263422421616,
+    0.28895001749240734
+  ],
+  "scale": [
+    0.11486828981460773,
+    0.06594652816048058,
+    0.1116339662678005,
+    0.09937323919480684,
+    0.020078439926341247,
+    0.014633113651573354,
+    0.03569991270012983,
+    0.04519763673417754,
+    0.008354607514480385,
+    0.10922271715551819,
+    0.20301466777234387,
+    0.17827528087230896
+  ],
+  "cluster_centers_standardized": [
+    [
+      -0.1597371930455955,
+      -0.3648912912129311,
+      -0.3610153656495475,
+      -0.2420819100057208,
+      0.8135420786443937,
+      -0.008480396629976638,
+      -0.2089460455401637,
+      -0.4901779562320874,
+      0.6295505003735743,
+      0.3970764644509858,
+      0.8569279176777421,
+      0.4470544816468592
+    ],
+    [
+      0.7353201385393898,
+      0.7074613753857704,
+      0.8118513592993761,
+      0.7014701017037072,
+      -0.7698063180647056,
+      -0.5795710228720007,
+      0.011945397775912085,
+      -0.0608409412122462,
+      -0.651082592590549,
+      -0.8659490599147476,
+      -0.7309356061222978,
+      -0.9342895110627258
+    ],
+    [
+      -1.5340168467231317,
+      -0.8981663401904026,
+      -1.1885767326339334,
+      -1.2180394466128472,
+      -0.1619607096579626,
+      1.5766865757993878,
+      0.5395314157551869,
+      1.5039092347295322,
+      0.02310042585313823,
+      1.2349395224416413,
+      -0.3848276621858771,
+      1.2814104853540433
+    ]
+  ],
+  "selected_k": 3,
+  "silhouette": 0.28919174960708605,
+  "candidates": [
+    {
+      "k": 3,
+      "silhouette": 0.28919174960708605
+    },
+    {
+      "k": 4,
+      "silhouette": 0.26888735186010515
+    },
+    {
+      "k": 5,
+      "silhouette": 0.2572131466527774
+    },
+    {
+      "k": 6,
+      "silhouette": 0.24910479576770367
+    },
+    {
+      "k": 7,
+      "silhouette": 0.2390019149023727
+    },
+    {
+      "k": 8,
+      "silhouette": 0.22656095020988257
+    }
+  ],
+  "min_events": 300,
+  "min_matches": 5,
+  "eligible_profiles": 1867,
+  "limitations": "Exploratory style groups, not validated tactical roles; no minutes/per90; competitions not strength-adjusted; SHAP not implemented.",
+  "created_at_utc": "2026-11-23T13:27:58.124985+00:00",
+  "unique_players": 2568,
+  "total_profiles": 2618,
+  "eligible_unique_players": 1854,
+  "competitions": [
+    {
+      "events_read": 643150,
+      "events_ignored": 48031,
+      "competition": "England",
+      "player_profiles": 514
+    },
+    {
+      "events_read": 632807,
+      "events_ignored": 47295,
+      "competition": "France",
+      "player_profiles": 541
+    },
+    {
+      "events_read": 519407,
+      "events_ignored": 37244,
+      "competition": "Germany",
+      "player_profiles": 473
+    },
+    {
+      "events_read": 647372,
+      "events_ignored": 46787,
+      "competition": "Italy",
+      "player_profiles": 533
+    },
+    {
+      "events_read": 628659,
+      "events_ignored": 46681,
+      "competition": "Spain",
+      "player_profiles": 557
+    }
+  ],
+  "events_processed": 3071395,
+  "source_files_sha256": {
+    "wyscout_data/events.zip": "877e015b716ffdeea18f04418e3f24fed307ed03c37ff305cabe1f47c4822a45",
+    "wyscout_data/players.json": "877a111cb1005b73df5645e9338bd74fb4b496bace2fbc545a72abb3b73efa2e",
+    "wyscout_data/teams.json": "9f7a4a3b3d92c0be33f40613ad6e6eb4316c3b9771ec74c61a22c9b8ece23a4d"
+  },
+  "output_files_sha256": {
+    "reports/player_season_profiles.csv": "8d722ec794d416c974fc4a2022b8f55131c40c5f4c91148ff2ca0718f99a5de0",
+    "reports/scouting_profiles.csv": "76f78eeb0889a6e9dfda2104d9e85616e491e7c6120f71c240668412283be4ab",
+    "models/scouting_style.joblib": "0b1b9c156237ecaa13b4b48f88ccde8240c2e6a19d8332c9fb561ee9301dcd58"
+  },
+  "feature_definitions": {
+    "denominators": "Event shares divide by all recorded player events; spatial shares divide by events with valid starting locations.",
+    "pass_accuracy": "Completed / explicitly tagged pass outcomes (1801 accurate; 1802 inaccurate).",
+    "forward_pass_share": "Positive change in attacking x among passes with endpoints.",
+    "progressive_pass_share": "Change in attacking x >=10 percentage points, not a physical-distance definition.",
+    "shots": "Wyscout eventName=Shot; free-kick shots/penalties are not counted as Shot events.",
+    "rate_limits": "No reconstructed minutes, no per90, no league-strength adjustment, no validated tactical role labels."
+  },
+  "references": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6817871/",
+    "https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html"
+  ]
+}

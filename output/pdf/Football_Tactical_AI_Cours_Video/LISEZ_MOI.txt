@@ -1,0 +1,34 @@
+﻿FOOTBALL TACTICAL AI - COURS VIDEO
+
+1. Faites clic droit sur le ZIP, puis Extraire tout. Ne chargez pas le ZIP dans Gemini.
+2. Ouvrez https://notebook.google.com/ avec votre compte Google AI Pro.
+3. Creez un notebook, puis Ajouter des sources et importez les 9 PDF.
+4. Pour le premier cours, selectionnez uniquement le PDF 01 dans Sources.
+5. Dans le chat, demandez le plan complet des titres et sous-titres de ce PDF, sans explication ni omission. Comparez avec Checklist_couverture.txt.
+6. Studio > Resume video. Choisissez Explicatif, Arabe et Tableau blanc.
+7. Copiez PROMPT_VIDEO.txt dans les instructions de la video. Activez Examiner les notes du producteur si disponible.
+8. Examinez les notes. Demandez tous les ajouts necessaires, puis Continuer.
+9. Regardez la video et cochez les sujets reellement expliques. Demandez un complement sur les sujets manquants.
+10. Recommencez avec le PDF 02, puis 03, jusqu'au 09. Une seule source PDF selectionnee par cours.
+
+REMARQUES
+- Les 9 lecons contiennent les 58 pages de contenu. Seules les pages 3 et 4 du livre original, qui sont le sommaire general, ne sont pas repetees. La pagination originale est conservee.
+- Le chapitre 06 explique aussi SHAP comme fonctionnalite prevue, pas comme fonctionnalite deja livree.
+- Une video de synthese peut omettre des details. Le decoupage, la liste de couverture et la revue des notes servent a reperer et completer ces omissions.
+- L'arabe est une langue disponible. La darija marocaine n'est pas garantie pour la narration.
+- Si le PDF arabe est mal lu, importez seulement le TXT de meme numero dans Sources_texte_secours. Il reprend le texte logique du livre; les illustrations restent dans le PDF.
+- Les PDF sont destines a la lecture et a l'import. Les annotations de liens ont ete retirees pour eviter des liens internes vers des pages absentes du chapitre. Le livre complet conserve les liens.
+
+AIDE OFFICIELLE
+https://support.google.com/gemininotebook/answer/16454555?hl=fr
+https://support.google.com/gemininotebook/answer/16215270?hl=fr
+
+MISE A JOUR - LANGUE A PARTIR DE LA VIDEO 03
+
+Pour les videos 03 a 09, choisissez Arabe dans les parametres et demandez
+une narration en darija marocaine dans les instructions. Les termes du
+football et les termes techniques restent en francais. Les explications
+restent en darija. Affichez les questions et reponses modeles en francais
+et expliquez-les en darija.
+Utilisez REGLE_DARIJA_TERMES_FR.txt pour tous les cours suivants,
+et PROMPT_03_Darija_Termes_FR.txt pour le troisieme cours.

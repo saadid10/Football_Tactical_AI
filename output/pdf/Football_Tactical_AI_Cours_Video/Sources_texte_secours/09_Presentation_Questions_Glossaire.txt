@@ -1,0 +1,166 @@
+﻿الصفحة الأصلية 55 / 60
+التقديم
+نص قصير تقدر تقدمو للأستاذ
+
+قرا هاد النص بالفهم، وبدل الصياغة حسب طريقتك. استعمل نحن ملي كتهضر على المشروع، وحدد مساهمتك الفردية حسب اللي درتي فعلاً.
+
+Notre projet Football Tactical AI transforme des données de football en indicateurs utiles à l’analyse. Nous avons développé un pipeline de données, une baseline Expected Goals évaluée par matchs exclus de l’entraînement, et un modèle positionnel Expected Threat sur une grille de 12 par 8.
+
+Le dashboard permet de consulter les tirs, les réseaux de passes, le tracking et des cellules de Voronoï. Nous avons aussi calculé des statistiques de saison pour 2 568 joueurs à partir des cinq championnats Wyscout. Les profils éligibles sont standardisés, regroupés par KMeans et comparés par similarité cosinus.
+
+L’avancement est estimé autour de 60 à 65 pour cent selon une grille interne. Les principales suites sont l’élargissement des données, un test final réservé, la calibration, un benchmark externe et SHAP. Les groupes de style et les recommandations restent exploratoires.
+
+شنو كتعني هاد الهدرة
+
+كنقولو شنو المشكل، شنو بنينا، كيفاش قسنا، وشنو باقي. ما كنقولوش أن مشابه إحصائياً هو بديل مثالي، ولا أن tests البرمجية هي validation خارجية لكل المشروع.
+
+فالعرض العملي
+خلي كل جملة يتبعها مثال فالواجهة أو ملف نتيجة يقدر الأستاذ يشوفو.
+
+
+الصفحة الأصلية 56 / 60
+التقديم
+أسئلة متوقعة وكيفاش تجاوب عليها
+
+علاش logistique وماشي مباشرة موديل معقد
+بغينا baseline بسيطة قابلة للفهم والمقارنة. التعقيد خاصو يبرهن الفائدة بنفس بروتوكول التقييم.
+
+شنو الفرق بين xG وxT
+xG احتمال تسجيل تسديدة؛ xT قيمة منطقة وحركة الكرة بين المناطق.
+
+واش xG ديال 0.80 كيضمن هدفاً
+لا. كيعني احتمالاً عالياً حسب المعلومات اللي دخلات للموديل، وماشي وعداً بالنتيجة.
+
+علاش فصلتو الماتشات
+باش تسديدات نفس الماتش ما يتخلطوش بين تدريب واختبار نفس الدورة؛ كيتشاركو ظروفاً متشابهة.
+
+واش AUC ديال 0.7565 هي accuracy
+لا. كتقيس الترتيب بين الحالات المسجلة وغير المسجلة. خطأ الاحتمالات كنراجعوه بمؤشرات أخرى.
+
+علاش عندكم أكثر من profile لنفس اللاعب
+حيت profile مربوط باللاعب والبطولة؛ انتقال بين بطولات يقدر يعطي جوج profils.
+
+علاش الحراس ما داخلينش فالتجميع
+المتغيرات والشروط الحالية موجهة للاعبي الميدان؛ خلط الحراس كيعطي مقارنة بأساليب مختلفة جداً.
+
+واش Similarité كتختار شكون نشري
+كتقترح profils قريبة إحصائياً للمراجعة. الثمن والإصابة والدور الحقيقي ومستوى البطولة ما داخلينش كاملين.
+
+طريقة جواب قوية
+تعريف قصير ثم مثال ثم حالة المشروع؛ ما تختلقش تجربة ما درناهاش.
+
+
+الصفحة الأصلية 57 / 60
+التقديم
+أسئلة أخرى على الجودة والباقي
+
+علاش ثلاثة clusters
+جرّبنا قيماً محددة من 3 حتى 8، واخترنا اللي عطى silhouette داخلية أعلى. باقي خاص التفسير التكتيكي والاستقرار.
+
+واش silhouette ديال 0.289 تعني 28.9 بالمائة صحيحة
+لا. هو مؤشر فصل عددي داخل نفس التمثيل، ماشي نسبة تصنيفات بمراكز صحيحة.
+
+واش 60 بالمائة مساحة Voronoï هي 60 بالمائة possession
+لا. مساحة هندسية فلقطة، ماشي مدة احتفاظ بالكرة ولا احتمال استرجاعها.
+
+شنو باقي فـSHAP
+خاص نحدد النموذج والـoutput ونحسب ونختبر تفسيرات محلية وعالمية. مازال ما تنفذاتش.
+
+علاش ما كملتوش 300 ماتش
+النسخة الحالية corpus صغير لإثبات pipeline والتجربة. توسيعو وربط 360 باقي هدف واضح وما كنعلنوهوش منجزاً.
+
+واش tests كيعنيو كلشي صحيح للأبد
+كيعطيو دليلاً على الحالات والقواعد المختبرة. كيبقاو احتمالات حالات جديدة وأخطاء أخرى، وكتزاد الاختبارات مع التطور.
+
+شنو غادي تديرو من بعد
+نوسع الداتا ونحجز test ونكمل features والتفسير، مع validation للـprofils والنتائج. الأولوية كتتحدد حسب موعد التسليم والإمكانيات.
+
+إلى ما عرفتيش تفصيلاً
+وضح الجزء اللي فاهم ومنين غادي تتحقق فالكود أو فالداتا، بلا تخمين باسم تقنية.
+
+
+الصفحة الأصلية 58 / 60
+قاموس صغير
+قاموس البيانات والتعلم
+
+الكلمة | المعنى البسيط فهاد المشروع
+Dataset أو corpus | مجموعة البيانات اللي كنخدمو عليها
+Event | فعل مسجل بحال passe أوShot
+Tracking | مواقع متتابعة للاعبين والكرة
+Frame | لقطة من هاد المواقع فواحد الوقت
+Feature | خاصية دخلات للحساب أو التعلم
+Target أوlabel | الجواب اللي الموديل المراقب كيتعلم يتوقع
+Sample | حالة واحدة؛ بحال تسديدة فـxG
+Model | قاعدة متعلّمة أو حساب منظم لإخراج نتيجة
+Fit أوtraining | تعلم الإعدادات من بيانات
+Inference | تطبيق الموديل باش يخرج توقعاً
+Baseline | مرجع بسيط للمقارنة
+Validation | قياس ومراجعة أثناء التطوير
+Test final | مجموعة محجوزة للقياس النهائي
+Overfitting | التعلق بتفاصيل التدريب وضعف التعميم
+Leakage | استعمال معلومة ما كانش خاصها تدخل فالاختيار أو التدريب
+Calibration | توافق الاحتمالات مع التكرار الملاحظ
+
+هاد الكلمات كتولي أسهل إلا ربطتي كل وحدة بمثال. X فـxG هو features ديال التسديدة، y هو واش هدف، fit كيتعلم، inference كيعطي الاحتمال، وtest كيقيس على حالات ما تعلمش منها الموديل المختبَر.
+
+ما تحفظش بلا علاقة
+اربط المصطلح بالسطر أو المرحلة أو السؤال اللي كيمثل.
+
+
+الصفحة الأصلية 59 / 60
+قاموس صغير
+قاموس الحساب والبرمجة والتقييم
+
+الكلمة | المعنى البسيط
+Probability | احتمال بين صفر وواحد
+Rate أوtaux | نسبة عندها بسط ومقام محددين
+Vector | لائحة أعداد كتمثل حالة
+Matrix | جدول عددي لتنظيم علاقات أوحسابات
+Standardisation | توحيد مرجع أو سلم حسب العملية
+Cluster | مجموعة profiles متقاربة حسب الخوارزمية
+Centroid | مركز عددي لمجموعة
+Cosine | قياس تشابه الاتجاه بين vectors
+Iteration | دورة حساب كتتعاود
+Convergence | استقرار الحساب حسب معيار محدد
+Metric | مقياس كيف AUC أوBrier
+Pipeline | مراحل معالجة مرتبة
+Dependency | أداة أومكتبة كيتطلبها البرنامج
+Cache | حفظ نتيجة مؤقتاً لتفادي تكرار حساب
+Reproducibility | إمكانية إعادة التجربة بقواعد ومصادر معروفة
+SHAP وXAI | تفسيرات حسابات نماذج؛ مازال جزء منها مخطط عندنا
+
+واحد المصطلح يقدر يكون عندو استعمالات مختلفة. مثلاً standardisation ديال الملعب هي تحويل الإحداثيات، وStandardScaler كتغيّر السلم الإحصائي للـfeatures. بجوج كيوحدو مرجعاً، ولكن ما كيديروش نفس العملية.
+
+مفتاح الفهم
+دائماً سول شنو الداخل وشنو العملية وشنو الخارج.
+
+
+الصفحة الأصلية 60 / 60
+المراجع
+المراجع وحدود هاد النسخة
+
+المعلومات الخاصة بالإنجاز والأعداد جاية من الكود المحلي ونتائج 23 نونبر 2026: xg_evaluation.json وxt_model.json وscouting_model.json وCSV ديال profils، مع tests ودليل الواجهة. الكاهير الأصلي ديال IADATA فيه ست صفحات، وهو المرجع للمطلوب.
+
+الأمثلة التعليمية مخترعة للتوضيح، ماشي نتائج لاعبين حقيقيين. فصلها على الأرقام الملاحظة هو جزء من قراءة الدليل بطريقة صحيحة. نسب الإنجاز تقديرية، والأرقام كتحتاج تحديث إذا تبدلات البيانات أو الخوارزميات.
+
+StatsBomb Open Data: https://github.com/hudl/open-data
+Metrica Sample Data: https://github.com/metrica-sports/sample-data
+Wyscout public event dataset: https://pmc.ncbi.nlm.nih.gov/articles/PMC6817871/
+mplsoccer Expected Threat: https://mplsoccer.readthedocs.io/en/latest/gallery/tutorials/plot_xt.html
+scikit learn Data leakage: https://scikit-learn.org/stable/common_pitfalls.html
+scikit learn ROC AUC: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_auc_score.html
+scikit learn Brier score: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.brier_score_loss.html
+scikit learn Log loss: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.log_loss.html
+scikit learn Calibration: https://scikit-learn.org/stable/modules/calibration.html
+scikit learn StandardScaler: https://scikit-learn.org/stable/modules/generated/sklearn.preprocessing.StandardScaler.html
+scikit learn KMeans: https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html
+scikit learn Silhouette: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.silhouette_score.html
+scikit learn Cosine similarity: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.pairwise.cosine_similarity.html
+SHAP Introduction: https://shap.readthedocs.io/en/stable/example_notebooks/overviews/An%20introduction%20to%20explainable%20AI%20with%20Shapley%20values.html
+
+المراجع التقنية باش تزيد تدقق، ماشي واجب تقراهم كاملين قبل ما تفهم المشروع. الروابط قابلة للضغط. الشرح بالدارجة أمثلة وصياغة تعليمية، وما فيهش نقل مقاطع طويلة من الوثائق.
+
+النسخة الحالية ما كتغطيش إدخال فيديو حي، recognition تلقائي للاعبين، scouting حديث بكلفة وانتقالات، أو نظام تكتيكي مستقل كيعطي أوامر للمدرب. هادو مشاريع أوامتدادات مختلفة، ما نضيفوهمش لوصف اللي بنينا.
+
+من بعد القراءة
+قدر تشرح الفكرة، طبق الديمو، ورجع للصفحة اللي بقات غامضة بدل حفظ أسماء كثيرة بلا معنى.

@@ -1,0 +1,38 @@
+﻿RÈGLE DE LANGUE - À PARTIR DE LA VIDÉO 03
+
+Langue principale de la narration et des explications : darija marocaine.
+Choisir Arabe dans les paramètres de la plateforme et demander la darija
+dans les instructions. Si la darija n'est pas rendue correctement, employer
+un arabe très simple, tout en conservant les termes spécialisés en français.
+Employer les termes français du football et de l'analyse de données à l'oral
+et à l'écran. Expliquer leur sens en darija et conserver les sigles xG et xT.
+Les titres, les étiquettes des schémas et les définitions courtes de révision
+doivent être en français, avec une explication orale en darija.
+Lorsqu'un identifiant du code est cité, conserver son orthographe et expliquer
+son rôle en darija. Ne pas traduire les identifiants du code.
+
+Vocabulaire à employer de façon cohérente :
+- une passe ; des passes
+- une passe en profondeur
+- une passe entre les lignes (à distinguer d'une passe en profondeur)
+- une passe décisive
+- une conduite de balle (Carry), sans l'assimiler automatiquement a un dribble
+- un tir ; un but ; une occasion de but
+- les buts attendus (xG)
+- la menace attendue (xT)
+- un réseau de passes
+- une grille ; une zone ; une carte de chaleur
+- une probabilité ; une matrice de transition ; une convergence numérique
+- une valeur ajoutée ; la valeur de départ ; la valeur d'arrivée
+
+Adapter les explications à un étudiant qui connaît le football mais débute
+en programmation et en statistiques. Expliquer chaque nouveau terme a sa
+première apparition en darija, avec un exemple de football. Donner également
+une phrase courte en français qu'il peut réutiliser devant son professeur.
+
+Terminer chaque vidéo par cinq questions possibles du professeur, toutes en
+français à l'écran. Laisser une courte pause après chaque question, puis donner
+une réponse modèle courte en français et expliquer son sens en darija.
+
+Distinguer les exemples pédagogiques des résultats du projet, et les
+fonctionnalités réalisées de celles qui restent prévues.

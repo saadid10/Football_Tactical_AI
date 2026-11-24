@@ -1,0 +1,52 @@
+﻿Titre : Comprendre la menace attendue (xT) et les réseaux de passes.
+
+Utilise uniquement le PDF 03 sélectionné. La narration et les explications
+doivent être principalement en DARIJA MAROCAINE. Les termes du football et
+les termes techniques doivent être nommés EN FRANÇAIS à l'oral et à l'écran.
+Ne remplace pas « une passe », « un tir », « une conduite de balle »,
+« les buts attendus (xG) », « la menace attendue (xT) » ou « un réseau de passes »
+par leur nom arabe. Explique leur sens en darija, avec des exemples simples.
+Les titres, les étiquettes et les définitions courtes à l'écran doivent être
+en français. L'objectif est de comprendre grâce à la darija et de retenir
+le vocabulaire français pour présenter le projet au professeur.
+Conserve les sigles xG et xT et les identifiants du code lorsqu'ils sont cités.
+
+Je connais le football, mais je débute en programmation et en statistiques.
+Pour chaque concept : définis-le, explique son utilité, son fonctionnement,
+la lecture du résultat et ses limites. Utilise un terrain coloré, des joueurs,
+des flèches de passes et des tableaux simples. Respecte l'ordre du document :
+
+1. Les buts attendus (xG) et la menace attendue (xT) : distinguer la probabilité
+de marquer sur un tir de la valeur offensive d'une position du ballon.
+Montrer comment une passe ou une conduite de balle peut apporter de la valeur
+avant le tir, même sans but ni passe décisive pour le joueur concerné.
+
+2. La grille de 12 par 8, soit 96 zones : expliquer les probabilités de tirer,
+de marquer après un tir et de déplacer le ballon, ainsi que la matrice des
+transitions réussies. Expliquer les symboles de la formule du document,
+l'hypothèse de Markov et les itérations jusqu'à convergence. Les tentatives
+échouées restent dans les dénominateurs. La convergence numérique ne prouve
+pas à elle seule la validité prédictive du modèle.
+
+3. La valeur ajoutée : delta xT = xT(arrivée) - xT(départ).
+Illustrer 0,06 - 0,02 = +0,04 comme exemple pédagogique.
+Expliquer une valeur négative, un mouvement dans la même zone, le traitement
+des passes manquées, le xT net signé et le cumul des gains positifs.
+Une passe en retrait peut rester un bon choix tactique.
+
+4. La carte de chaleur xT : sens des couleurs, direction d'attaque, chiffres
+réels du document, effets de la taille de l'échantillon et des coups de pied
+arrêtés. Préciser le caractère descriptif du prototype actuel et l'absence
+de validation prédictive indépendante de ses valeurs.
+
+5. Le réseau de passes : joueurs comme nœuds et passes comme liens.
+Expliquer les positions moyennes calculées sur les départs des passes réussies,
+le poids par volume ou par gains positifs de xT, et le seuil de trois passes.
+Montrer pourquoi l'absence d'un lien affiché ne prouve pas l'absence de passes,
+et pourquoi des positions moyennes ne prouvent pas une formation constante.
+
+N'invente aucun résultat. Distingue les exemples des mesures réelles.
+Termine par cinq questions possibles du professeur et leurs réponses modèles
+en français à l'écran : différence xG/xT, calcul du delta, rôle des échecs,
+xT net versus gains positifs, et limites d'un réseau de passes. Explique
+chaque réponse en darija. La langue principale du cours reste la darija.

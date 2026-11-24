@@ -1,0 +1,34 @@
+عنوان الدرس: Le tracking et les diagrammes de Voronoï.
+
+اعتمد فقط على PDF 04 المحدد. الشرح والصوت بالدارجة المغربية قدر الإمكان، مع استعمال التسميات الكروية والتقنية بالفرنسية فالكلام والرسومات. ما تبدلش المصطلح الفرنسي بترجمة عربية: قول مثلاً le tracking، une frame، les coordonnées، le ballon، les joueurs، le terrain، une cellule de Voronoï، la surface، la vitesse. شرح معنى كل مصطلح بالدارجة السهلة، وخلي العناوين والتعاريف القصيرة المكتوبة بالفرنسية.
+
+اعتبرني كنفهم الكورة ولكن مبتدئ فالإحصاء والبرمجة. شرح علاش كل مفهوم مفيد، كيفاش كيخدم، كيفاش كنقراو النتيجة، وشنو حدوده. غطّي جميع محاور هاد الجزء بالترتيب:
+
+1. Le tracking وune frame:
+شرح أن une frame فيها les positions ديال les joueurs وle ballon فواحد اللحظة. استعمل رسماً واضحاً فيه équipe à domicile وéquipe à l'extérieur. وضّح الفرق بين une frame وسلسلة ديال frames. فمثال 25 images par seconde، le pas de temps هو 0,04 seconde و50 intervalles temporels كيساويو جوج ثواني.
+
+2. Les données Metrica والحالة الحالية:
+شرح اختيار le match وla frame، قراءة les coordonnées وتوحيد leur échelle قبل الرسم. جوج matchs بصيغة CSV مقروءين حالياً، وle troisième match محتاج adaptateur لصيغة مختلفة. Les joueurs مجهولو الهوية، وles matchs Metrica مختلفين على les matchs StatsBomb؛ ما ننسبوش ليهم أسماء أو actions من مباراة أخرى.
+وضح أن التطبيق كيسمح باختيار بعض frames ومازال ماشي replay continu ديال المباراة كاملة. إلا une frame غير موجودة خاص الخطأ يبان، وإلا position du ballon ناقصة ما نفترضوش أنه فوسط le terrain.
+
+3. Le diagramme de Voronoï خطوة بخطوة:
+بدا بجوج joueurs، وحط عدة points فوق le terrain. لكل point، عيّن le joueur le plus proche. جمع les points كيعطي une cellule de Voronoï. شرح une distance وun polygone، وعلاش كنحصروا les polygones داخل limites du terrain.
+استعمل مثال تعليمي متناظر فيه جوج joueurs وكل واحد عندو 50% من la surface. وضّح أنه مثال للفهم، ماشي نتيجة محسوبة من مباراة فعلية.
+
+4. Les surfaces et les pourcentages:
+شرح جمع les surfaces لكل équipe وحساب leur part. المجموع ديال جوج équipes خاصو يعطي 100% من surface de référence بلا double comptage. القياس الحالي نسبي؛ ما نقدموش النتيجة كوحدات physiques بلا تحويل صحيح. شرح باختصار أن تساوي positions ديال جوج joueurs كيتعالج بقاعدة حسابية ثابتة، وماشي حكم على الأفضلية الكروية.
+
+5. Les limites et les prochaines étapes:
+Voronoï الحالي كيقيس la proximité géométrique فـune frame ثابتة. ما كيحسبش la vitesse، la direction، le temps de réaction ولا la trajectoire du ballon. 60% من la surface ماشي probabilité ديال 60% باش équipe تسترجع le ballon أو تربح le match.
+فرّق بين هاد التقسيم وle contrôle dynamique du terrain. Calculer les vitesses وreplay continu وباقي التوسعات ما نقدموهمش كميزات موجودة. حساب la vitesse خاصو positions، temps، dimensions ووحدات مضبوطة ومعالجة les périodes.
+
+فالرسومات بيّن les joueurs وle ballon وles cellules مع couleurs واضحة وlégendes بالفرنسية. ميّز بين les résultats réels وles exemples pédagogiques، وبين المنجز والمخطط له. ما تخترع حتى نتيجة أو animation من التطبيق.
+
+فالنهاية عرض هاد cinq questions du professeur بالفرنسية. خلي pause قصيرة لكل سؤال، عرض réponse modèle قصيرة بالفرنسية، وشرحها بالدارجة:
+1. Que représente une frame de tracking ?
+2. Comment construit-on une cellule de Voronoï ?
+3. Pourquoi 60 % de surface ne signifie-t-il pas 60 % de chances de récupérer le ballon ?
+4. Quelles données sont nécessaires pour calculer une vitesse fiable ?
+5. Quelles sont les fonctionnalités actuelles et les principales limites du prototype ?
+
+اللغة الرئيسية ديال الشرح تبقى الدارجة، والمصطلحات وأسئلة المراجعة تبقى بالفرنسية.
