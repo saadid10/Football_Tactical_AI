@@ -21,8 +21,15 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "docs/data_sources.json"
 
 
-def digest(path):
+def digest(path, normalization=None):
     value = hashlib.sha256()
+    if normalization == "utf8-universal-newlines":
+        with path.open("r", encoding="utf-8", newline=None) as stream:
+            for block in iter(lambda: stream.read(1024 * 1024), ""):
+                value.update(block.encode("utf-8"))
+        return value.hexdigest()
+    if normalization is not None:
+        raise ValueError(f"Normalisation inconnue : {normalization}")
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             value.update(block)
@@ -48,7 +55,7 @@ def fetch(source):
                 temporary = Path(stream.name)
                 for block in iter(lambda: response.read(1024 * 1024), b""):
                     stream.write(block)
-        if digest(temporary) != source["sha256"]:
+        if digest(temporary, source.get("hash_normalization")) != source["sha256"]:
             raise ValueError(f"Empreinte differente pour {source['path']}. Le fournisseur a peut-etre modifie le fichier ; verifier la source avant de changer le manifeste.")
         os.replace(temporary, target)
     finally:
@@ -95,7 +102,7 @@ def main():
             else:
                 missing.append(source["path"])
                 continue
-        if digest(path) != source["sha256"]:
+        if digest(path, source.get("hash_normalization")) != source["sha256"]:
             raise ValueError(f"Source modifiee : {source['path']}. Aucun fichier existant n'a ete remplace.")
     if missing:
         print("Sources absentes :\n" + "\n".join("- " + name for name in missing))

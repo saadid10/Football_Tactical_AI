@@ -31,6 +31,8 @@ Ce script télécharge les fichiers manquants depuis les dépôts des fournisseu
 et Figshare, vérifie leurs empreintes SHA-256, puis reconstruit les modèles
 manquants. Les gros fichiers de données et les modèles binaires ne passent
 pas par Git. Le manifeste est dans `docs/data_sources.json`.
+Pour les CSV Metrica, le calcul de l'empreinte normalise uniquement les fins
+de ligne Windows/Linux ; les valeurs et les colonnes ne sont pas modifiées.
 
 Le téléchargement comprend notamment l'archive d'événements Wyscout d'environ
 77 Mo et quatre fichiers de tracking. Prévoir une connexion et de l'espace disque.
