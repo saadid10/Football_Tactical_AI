@@ -1,0 +1,11 @@
+{
+  "provider": "StatsBomb / Hudl Open Data",
+  "repository": "https://github.com/hudl/open-data",
+  "commit": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb",
+  "competition_id": 2,
+  "season_id": 27,
+  "competition": "Premier League",
+  "season": "2015/2016",
+  "pinned_at_utc": "2026-11-25T10:50:10.818922+00:00",
+  "attribution": "Data provided by StatsBomb. Use subject to the upstream README and licence."
+}

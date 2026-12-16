@@ -1,0 +1,92 @@
+{
+  "corpus": "epl_2015_16",
+  "created_at_utc": "2026-12-16T17:01:40.549109+00:00",
+  "algorithm": "HistGradientBoostingClassifier (Non-Linear Monotonic Constraints + Native NaN Split)",
+  "uses_360": false,
+  "features": [
+    "distance_to_goal",
+    "shot_angle_deg",
+    "is_header",
+    "is_penalty"
+  ],
+  "monotonic_constraints": {
+    "distance_to_goal": -1,
+    "shot_angle_deg": 1,
+    "is_header": -1,
+    "is_penalty": 1
+  },
+  "selected_hyperparameters": {
+    "max_depth": 4,
+    "learning_rate": 0.05,
+    "max_iter": 170,
+    "min_samples_leaf": 12,
+    "l2_regularization": 1.8
+  },
+  "partitions": {
+    "train_shots": 6271,
+    "calibration_shots": 1583,
+    "test_shots": 2053
+  },
+  "metrics": {
+    "train_5fold_groupkfold_cv": {
+      "roc_auc": 0.7785938788053564,
+      "brier_score": 0.0731503456652916,
+      "log_loss": 0.26270578538753153
+    },
+    "calibration_holdout": {
+      "roc_auc": 0.7378038430959166,
+      "brier_score": 0.08218027689129982,
+      "log_loss": 0.2922238257013296
+    },
+    "reserved_final_test_gbdt_monotone": {
+      "roc_auc": 0.7613669647738811,
+      "brier_score": 0.08605746403092897,
+      "log_loss": 0.2995333462655723
+    },
+    "reserved_final_test_logistic_calibrated": {
+      "roc_auc": 0.7674910177302194,
+      "brier_score": 0.08586923176216853,
+      "log_loss": 0.2975051789770779
+    },
+    "reserved_final_test_logistic_raw": {
+      "roc_auc": 0.7674910177302194,
+      "brier_score": 0.08613693492614219,
+      "log_loss": 0.29787583721215877
+    },
+    "statsbomb_provider_reference": {
+      "roc_auc": 0.7936836093103179,
+      "brier_score": 0.07930421588398488,
+      "log_loss": 0.2793850330344219
+    }
+  },
+  "uncertainty_95pct_bootstrap": {
+    "method": "95% percentile intervals; 1000 whole-match bootstrap draws; seed=42",
+    "limitations": "Within-season uncertainty only; cross-match dependence and domain shift are not modelled.",
+    "intervals": {
+      "roc_auc": {
+        "lower": 0.7303513750634703,
+        "upper": 0.7888061887446529
+      },
+      "brier_score": {
+        "lower": 0.07692231695495715,
+        "upper": 0.09566534183509409
+      },
+      "log_loss": {
+        "lower": 0.273161179439031,
+        "upper": 0.3290832011228684
+      }
+    }
+  },
+  "domain_monotonicity_audit": {
+    "penalty_spot_xg": 0.87205,
+    "shot_12m_with_gk_in_cone_xg": 0.20937,
+    "shot_12m_open_goal_gk_out_xg": 0.20937,
+    "gk_removal_increases_xg": true,
+    "exact_shapley_reconstruction_error": 0.0
+  },
+  "artifacts": {
+    "model_path": "models\\epl_2015_16_xg_gbdt.joblib",
+    "model_sha256": "51397ebb3dad71cd216add47d16db0a7dcccc72bfa5dff07273c5a6a49d99b3f",
+    "features_csv_sha256": "8947b29b4a95567313a422cd2183d40ca4113524ae088676952acb9c1d69cc14"
+  }
+}

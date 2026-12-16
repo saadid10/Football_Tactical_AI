@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Football Tactical AI — Guide Complet Révision &amp; Démo API REST</title>
+  <style>
+    :root {
+      --bg: #070B14;
+      --bg-card: rgba(15, 23, 42, 0.92);
+      --bg-card-soft: rgba(15, 23, 42, 0.65);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-green: rgba(0, 229, 155, 0.30);
+      --emerald: #00E59B;
+      --cyan: #38BDF8;
+      --amber: #FBBF24;
+      --rose: #FB7185;
+      --violet: #A78BFA;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --code-bg: #0B1220;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(0, 229, 155, 0.11), transparent 36%),
+        radial-gradient(circle at 88% 10%, rgba(56, 189, 248, 0.11), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(167, 139, 250, 0.07), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 28px 18px 80px;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    /* Sticky Top Nav */
+    .topnav {
+      position: sticky;
+      top: 12px;
+      z-index: 50;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(7, 11, 20, 0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-green);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .topnav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .topnav a {
+      color: #CBD5E1;
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      transition: all 0.18s ease;
+    }
+
+    .topnav a:hover {
+      background: rgba(0, 229, 155, 0.14);
+      color: var(--emerald);
+    }
+
+    .progress-pill {
+      font-family: Consolas, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--emerald);
+      background: rgba(0, 229, 155, 0.12);
+      border: 1px solid rgba(0, 229, 155, 0.4);
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(9, 14, 28, 0.96));
+      border: 1px solid var(--border-green);
+      border-radius: 20px;
+      padding: 30px 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: Consolas, monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(0, 229, 155, 0.13);
+      border: 1px solid rgba(0, 229, 155, 0.48);
+      color: var(--emerald);
+    }
+
+    .badge.cyan {
+      background: rgba(56, 189, 248, 0.13);
+      border-color: rgba(56, 189, 248, 0.48);
+      color: var(--cyan);
+    }
+
+    .badge.amber {
+      background: rgba(251, 191, 36, 0.13);
+      border-color: rgba(251, 191, 36, 0.48);
+      color: var(--amber);
+    }
+
+    .badge.violet {
+      background: rgba(167, 139, 250, 0.13);
+      border-color: rgba(167, 139, 250, 0.48);
+      color: var(--violet);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 1.95rem;
+      letter-spacing: -0.025em;
+      color: #F8FAFC;
+    }
+
+    .hero p {
+      margin: 0 0 18px;
+      color: #CBD5E1;
+      max-width: 860px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .kpi {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .kpi-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--emerald);
+      font-family: Consolas, monospace;
+    }
+
+    .kpi-lbl {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Sections */
+    .section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 28px;
+      margin-bottom: 22px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.32rem;
+      color: var(--emerald);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    h3 {
+      margin: 18px 0 10px;
+      font-size: 1.04rem;
+      color: var(--cyan);
+    }
+
+    p { color: #CBD5E1; }
+
+    /* Checklist */
+    .checklist {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 12px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .check-item:hover {
+      border-color: rgba(0, 229, 155, 0.45);
+    }
+
+    .check-item.done {
+      border-color: rgba(0, 229, 155, 0.55);
+      background: rgba(0, 229, 155, 0.08);
+    }
+
+    .check-item input {
+      margin-top: 4px;
+      accent-color: var(--emerald);
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-title {
+      font-weight: 700;
+      color: #F8FAFC;
+      font-size: 0.94rem;
+    }
+
+    .check-item.done .check-title {
+      text-decoration: line-through;
+      color: var(--emerald);
+    }
+
+    .check-desc {
+      font-size: 0.83rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Architecture Diagram */
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 14px 0 20px;
+    }
+
+    .arch-box {
+      background: rgba(2, 6, 23, 0.7);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 14px;
+      padding: 16px;
+      position: relative;
+    }
+
+    .arch-box.green { border-color: rgba(0, 229, 155, 0.4); }
+    .arch-box.amber { border-color: rgba(251, 191, 36, 0.4); }
+    .arch-box.violet { border-color: rgba(167, 139, 250, 0.4); }
+
+    .arch-step {
+      font-family: Consolas, monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .arch-box.green .arch-step { color: var(--emerald); }
+    .arch-box.amber .arch-step { color: var(--amber); }
+    .arch-box.violet .arch-step { color: var(--violet); }
+
+    .arch-box h4 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      color: #F8FAFC;
+    }
+
+    .arch-box ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 0.85rem;
+      color: #CBD5E1;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 13px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      vertical-align: top;
+    }
+
+    th {
+      background: rgba(2, 6, 23, 0.8);
+      color: var(--cyan);
+      font-weight: 700;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:hover td {
+      background: rgba(56, 189, 248, 0.04);
+    }
+
+    /* Method badges */
+    .method {
+      display: inline-block;
+      font-family: Consolas, monospace;
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      min-width: 58px;
+      text-align: center;
+    }
+    .method.GET { background: rgba(56, 189, 248, 0.18); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .method.POST { background: rgba(0, 229, 155, 0.18); color: #00E59B; border: 1px solid rgba(0, 229, 155, 0.45); }
+    .method.DELETE { background: rgba(251, 113, 133, 0.18); color: #FB7185; border: 1px solid rgba(251, 113, 133, 0.45); }
+
+    .status-chip {
+      display: inline-block;
+      font-family: Consolas, monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin: 2px 3px 2px 0;
+    }
+    .s200 { background: rgba(0, 229, 155, 0.15); color: #00E59B; border: 1px solid rgba(0, 229, 155, 0.4); }
+    .s201 { background: rgba(56, 189, 248, 0.15); color: #38BDF8; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .s400 { background: rgba(251, 191, 36, 0.15); color: #FBBF24; border: 1px solid rgba(251, 191, 36, 0.4); }
+    .s404 { background: rgba(251, 113, 133, 0.15); color: #FB7185; border: 1px solid rgba(251, 113, 133, 0.4); }
+    .s422 { background: rgba(167, 139, 250, 0.15); color: #A78BFA; border: 1px solid rgba(167, 139, 250, 0.4); }
+
+    /* Filter Buttons */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      background: rgba(2, 6, 23, 0.7);
+      color: #CBD5E1;
+      border: 1px solid var(--border);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .filter-btn.active, .filter-btn:hover {
+      background: rgba(0, 229, 155, 0.16);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    /* Code blocks */
+    code {
+      background: rgba(56, 189, 248, 0.12);
+      color: #7DD3FC;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: Consolas, 'Fira Code', monospace;
+      font-size: 0.84rem;
+    }
+
+    .code-card {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin: 12px 0;
+      overflow: hidden;
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .copy-btn {
+      background: rgba(0, 229, 155, 0.14);
+      color: var(--emerald);
+      border: 1px solid rgba(0, 229, 155, 0.4);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: var(--emerald);
+      color: #041218;
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px;
+      overflow-x: auto;
+      font-family: Consolas, 'Fira Code', monospace;
+      font-size: 0.83rem;
+      color: #E2E8F0;
+      line-height: 1.5;
+    }
+
+    /* HTTP Cards */
+    .http-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .http-card {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .http-code {
+      font-family: Consolas, monospace;
+      font-size: 1.5rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+    }
+
+    .http-card.c200 { border-top: 3px solid var(--emerald); }
+    .http-card.c200 .http-code { color: var(--emerald); }
+    .http-card.c201 { border-top: 3px solid var(--cyan); }
+    .http-card.c201 .http-code { color: var(--cyan); }
+    .http-card.c400 { border-top: 3px solid var(--amber); }
+    .http-card.c400 .http-code { color: var(--amber); }
+    .http-card.c404 { border-top: 3px solid var(--rose); }
+    .http-card.c404 .http-code { color: var(--rose); }
+    .http-card.c422 { border-top: 3px solid var(--violet); }
+    .http-card.c422 .http-code { color: var(--violet); }
+
+    /* Demo Timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .step-card {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 14px;
+      background: rgba(2, 6, 23, 0.58);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      align-items: start;
+    }
+
+    .step-num {
+      background: linear-gradient(135deg, rgba(0, 229, 155, 0.2), rgba(56, 189, 248, 0.2));
+      border: 1px solid rgba(0, 229, 155, 0.45);
+      color: var(--emerald);
+      font-family: Consolas, monospace;
+      font-weight: 800;
+      font-size: 0.85rem;
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: 10px;
+    }
+
+    .step-title {
+      font-weight: 800;
+      color: #F8FAFC;
+      font-size: 0.98rem;
+      margin-bottom: 4px;
+    }
+
+    .step-body {
+      font-size: 0.88rem;
+      color: #CBD5E1;
+    }
+
+    /* Accordion Q&A */
+    details {
+      background: rgba(2, 6, 23, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+
+    details[open] {
+      border-color: rgba(0, 229, 155, 0.45);
+    }
+
+    summary {
+      padding: 14px 16px;
+      cursor: pointer;
+      font-weight: 700;
+      color: #F8FAFC;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "+";
+      color: var(--emerald);
+      font-family: Consolas, monospace;
+      font-size: 1.2rem;
+      font-weight: 800;
+    }
+    details[open] summary::after { content: "−"; }
+
+    .qa-answer {
+      padding: 0 16px 15px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 12px;
+      font-size: 0.9rem;
+      color: #CBD5E1;
+    }
+
+    .tip-box {
+      background: rgba(0, 229, 155, 0.09);
+      border-left: 4px solid var(--emerald);
+      padding: 13px 16px;
+      border-radius: 0 12px 12px 0;
+      margin: 14px 0;
+      font-size: 0.9rem;
+      color: #E2E8F0;
+    }
+
+    .warn-box {
+      background: rgba(251, 191, 36, 0.09);
+      border-left: 4px solid var(--amber);
+      padding: 13px 16px;
+      border-radius: 0 12px 12px 0;
+      margin: 14px 0;
+      font-size: 0.9rem;
+      color: #FEF3C7;
+    }
+
+    .payload-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 14px;
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 32px;
+    }
+
+    @media (max-width: 640px) {
+      .hero, .section { padding: 20px 16px; }
+      .step-card { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Sticky Navigation -->
+    <nav class="topnav">
+      <div class="topnav-links">
+        <a href="#checklist">✅ Checklist</a>
+        <a href="#architecture">🏗️ Architecture</a>
+        <a href="#endpoints">🔌 13 Endpoints</a>
+        <a href="#models">🧠 7 Modèles IA</a>
+        <a href="#http-codes">🚦 Codes HTTP</a>
+        <a href="#payloads">📦 JSON &amp; Tests</a>
+        <a href="#demo">🎬 Scénario Démo</a>
+        <a href="#qa">🎓 Questions Prof</a>
+        <a href="#commands">💻 Commandes</a>
+      </div>
+      <div class="progress-pill" id="progressPill">Checklist : 0 / 8</div>
+    </nav>
+
+    <!-- Hero -->
+    <header class="hero">
+      <div class="badges">
+        <span class="badge">REST API · v2.6.0</span>
+        <span class="badge cyan">FASTAPI + PYDANTIC V2</span>
+        <span class="badge amber">POSTMAN READY (6 DOSSIERS)</span>
+        <span class="badge violet">PYTEST 7 / 7 PASS ✅</span>
+      </div>
+      <h1>⚽ Football Tactical AI — Cockpit de Révision API REST</h1>
+      <p>
+        Tout ce que tu dois <strong>maîtriser, vérifier et démontrer demain</strong> pour la partie
+        <strong>API REST FastAPI</strong> : architecture Client–Serveur, catalogue complet des 13 routes,
+        différence <code>400</code> vs <code>404</code> vs <code>422</code>, payloads Postman prêts à copier,
+        scénario de démo chronométré et réponses aux questions pièges du professeur.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-val">13</div>
+          <div class="kpi-lbl">Routes REST (GET / POST / DELETE)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">7</div>
+          <div class="kpi-lbl">Modèles IA exposés (/models)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">0.8188</div>
+          <div class="kpi-lbl">ROC-AUC xG 360 (Brier 0.0913)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">7 / 7</div>
+          <div class="kpi-lbl">Tests automatisés verts (4.8s)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">:8000</div>
+          <div class="kpi-lbl">Port Uvicorn (Swagger /docs)</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1: CHECKLIST AVANT DEMAIN -->
+    <section class="section" id="checklist">
+      <div class="section-header">
+        <h2>✅ 1. Checklist « À Régler Ce Soir Avant Demain »</h2>
+        <button class="copy-btn" onclick="resetChecklist()">Réinitialiser</button>
+      </div>
+      <p>Coche chaque étape au fur et à mesure (ta progression est sauvegardée automatiquement dans ton navigateur) :</p>
+      <div class="checklist" id="checklistContainer">
+        <label class="check-item">
+          <input type="checkbox" data-id="c1" />
+          <div>
+            <div class="check-title">1. Lancer le serveur FastAPI sans erreur</div>
+            <div class="check-desc">Double-cliquer sur <code>Lancer_API_FastAPI.cmd</code> et vérifier <code>http://127.0.0.1:8000/</code>, <code>/docs</code> et <code>/redoc</code>.</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-id="c2" />
+          <div>
+            <div class="check-title">2. Importer la collection Postman</div>
+            <div class="check-desc">Ouvrir Postman → Import → <code>postman/Football_Tactical_AI.postman_collection.json</code> et vérifier que <code>{{base_url}} = http://127.0.0.1:8000</code>.</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-id="c3" />
+          <div>
+            <div class="check-title">3. Tester les 6 dossiers Postman une fois</div>
+            <div class="check-desc">Passer en revue : Système, Matchs (Maroc <code>3857276</code>), Scouting (<code>Mbappe</code> → <code>France:353833</code>), Prédictions xG/xT, Watchlist CRUD, Export PDF.</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-id="c4" />
+          <div>
+            <div class="check-title">4. Nettoyer la Watchlist avant la démo</div>
+            <div class="check-desc">Supprimer les items de test via <code>DELETE /watchlist/{id}</code> (ou vider <code>reports/api_watchlist.json</code>) pour repartir propre demain.</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-id="c5" />
+          <div>
+            <div class="check-title">5. Vérifier le pont Streamlit ↔ FastAPI</div>
+            <div class="check-desc">Dans <code>app.py</code> → Onglet <code>02 · xG / xT</code> → Simulateur What-If → choisir <strong>Client HTTP → API REST FastAPI</strong> et voir les requêtes <code>200 OK</code> dans le terminal Uvicorn.</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-id="c6" />
+          <div>
+            <div class="check-title">6. Maîtriser 400 vs 404 vs 422 vs 201</div>
+            <div class="check-desc">Savoir expliquer en 10 secondes la différence entre erreur métier (<code>400</code>), ressource absente (<code>404</code>), validation Pydantic (<code>422</code>) et création (<code>201</code>).</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-id="c7" />
+          <div>
+            <div class="check-title">7. Lancer la suite pytest API (7/7 PASS)</div>
+            <div class="check-desc">Exécuter <code>.\venv\Scripts\python.exe -m pytest tests/test_api_and_whatif.py -v</code> et vérifier que les 7 tests passent au vert.</div>
+          </div>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-id="c8" />
+          <div>
+            <div class="check-title">8. Relire les 10 questions pièges du prof</div>
+            <div class="check-desc">Parcourir la section 8 ci-dessous (FastAPI vs Flask, CORS, APIRouter, SHAP, imputation 360, normalisation accents).</div>
+          </div>
+        </label>
+      </div>
+    </section>
+
+    <!-- SECTION 2: ARCHITECTURE -->
+    <section class="section" id="architecture">
+      <div class="section-header">
+        <h2>🏗️ 2. Architecture Client–Serveur &amp; Carte des Fichiers</h2>
+      </div>
+      <p>
+        L'API implémente une <strong>architecture découplée Client–Serveur</strong> : les modèles IA ne sont pas enfermés dans le dashboard.
+        N'importe quel client (Postman, Swagger UI, Streamlit, ou une future app mobile/React) interroge le même backend HTTP REST.
+      </p>
+
+      <div class="arch-flow">
+        <div class="arch-box">
+          <div class="arch-step">1 · Clients HTTP</div>
+          <h4>Consommateurs REST</h4>
+          <ul>
+            <li><strong>Postman</strong> (Collection 6 dossiers)</li>
+            <li><strong>Swagger UI</strong> (<code>/docs</code>) &amp; <strong>ReDoc</strong> (<code>/redoc</code>)</li>
+            <li><strong>Streamlit</strong> (Mode Client HTTP What-If)</li>
+          </ul>
+        </div>
+        <div class="arch-box green">
+          <div class="arch-step">2 · Couche API (Port 8000)</div>
+          <h4>FastAPI + Pydantic v2</h4>
+          <ul>
+            <li><code>api/main.py</code> (6 <code>APIRouter</code> + CORS)</li>
+            <li><code>api/schemas.py</code> (Validation stricte I/O)</li>
+            <li>Codes HTTP RESTful (200, 201, 400, 404, 422)</li>
+          </ul>
+        </div>
+        <div class="arch-box amber">
+          <div class="arch-step">3 · Service Partagé (DRY)</div>
+          <h4>Moteur d'Inférence</h4>
+          <ul>
+            <li><code>src/tactical_simulation.py</code></li>
+            <li>Calcul géométrie Al-Kashi + 360 + SHAP</li>
+            <li>Grille Markov xT 12×8 &amp; Scouting Cosinus</li>
+          </ul>
+        </div>
+        <div class="arch-box violet">
+          <div class="arch-step">4 · Artefacts &amp; Stockage</div>
+          <h4>Modèles &amp; Données</h4>
+          <ul>
+            <li><code>models/*.joblib</code> (xG, GBDT, KMeans)</li>
+            <li><code>reports/xt_model.json</code></li>
+            <li><code>reports/api_watchlist.json</code> (CRUD)</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>📁 Carte des fichiers API (si le prof demande « montre-moi le code »)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fichier</th>
+              <th>Rôle exact</th>
+              <th>Points clés à citer</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>api/main.py</code></td>
+              <td>Point d'entrée FastAPI (520 lignes)</td>
+              <td>6 <code>APIRouter</code> modulaires, <code>CORSMiddleware</code>, gestion propre des <code>HTTPException</code>, page d'accueil HTML Dark Stadium.</td>
+            </tr>
+            <tr>
+              <td><code>api/schemas.py</code></td>
+              <td>Schémas Pydantic v2 (298 lignes)</td>
+              <td>Validation des bornes (<code>x ∈ [0,120]</code>, <code>y ∈ [0,80]</code>), <code>Literal["player", "shot_scenario"]</code>, <code>@field_validator</code> (strip + nombre fini).</td>
+            </tr>
+            <tr>
+              <td><code>src/tactical_simulation.py</code></td>
+              <td>Moteur métier partagé (API + Streamlit)</td>
+              <td>Garantit 0 duplication de code (DRY) : mêmes calculs xG/SHAP/xT, normalisation sans accents <code>NFKD</code>, règles métier (erreurs <code>ValueError</code> → HTTP <code>400</code>).</td>
+            </tr>
+            <tr>
+              <td><code>postman/Football_Tactical_AI.postman_collection.json</code></td>
+              <td>Collection Postman v2.1</td>
+              <td>6 dossiers, 15 requêtes prêtes avec variable <code>{{base_url}}</code>, incluant les tests d'erreurs <code>400</code>, <code>404</code>, <code>422</code>.</td>
+            </tr>
+            <tr>
+              <td><code>tests/test_api_and_whatif.py</code></td>
+              <td>Tests automatisés Pytest (300 lignes)</td>
+              <td>7 tests couvrant toutes les routes avec <code>TestClient(app)</code> + isolation de la Watchlist via <code>monkeypatch</code> &amp; <code>tmp_path</code>.</td>
+            </tr>
+            <tr>
+              <td><code>Lancer_API_FastAPI.cmd</code></td>
+              <td>Lanceur Windows 1-clic</td>
+              <td>Démarre Uvicorn avec <code>--host 127.0.0.1 --port 8000 --reload</code> dans le <code>venv</code> du projet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 3: 13 ENDPOINTS -->
+    <section class="section" id="endpoints">
+      <div class="section-header">
+        <h2>🔌 3. Catalogue Complet des 13 Endpoints REST</h2>
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="filterEndpoints('ALL', this)">Tous (13)</button>
+          <button class="filter-btn" onclick="filterEndpoints('GET', this)">GET (9)</button>
+          <button class="filter-btn" onclick="filterEndpoints('POST', this)">POST (3)</button>
+          <button class="filter-btn" onclick="filterEndpoints('DELETE', this)">DELETE (1)</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="endpointsTable">
+          <thead>
+            <tr>
+              <th>Méthode</th>
+              <th>Route</th>
+              <th>Groupe</th>
+              <th>Rôle &amp; Paramètres clés</th>
+              <th>Codes HTTP</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/</code></td>
+              <td>Accueil</td>
+              <td>Page d'accueil HTML Dark Stadium Pro avec liens vers <code>/docs</code> et <code>/redoc</code>.</td>
+              <td><span class="status-chip s200">200 OK</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/health</code></td>
+              <td>1 · Système</td>
+              <td>Healthcheck du service : statut <code>"ok"</code>, version, nombre de modèles chargés (<code>7</code>).</td>
+              <td><span class="status-chip s200">200 OK</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/models</code></td>
+              <td>1 · Système</td>
+              <td>Catalogue des 7 briques IA avec <code>roc_auc</code>, <code>brier_score</code>, nombre de features et nom d'artefact.</td>
+              <td><span class="status-chip s200">200 OK</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/matches</code></td>
+              <td>2 · Matchs</td>
+              <td>Liste &amp; filtre des matchs. Query : <code>corpus</code> (<code>wc_2022</code>, <code>epl_2015_16</code>, <code>demo</code>), <code>team</code> (ex: <code>Morocco</code>), <code>limit</code> (1–400).</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s400">400</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/matches/{match_id}</code></td>
+              <td>2 · Matchs</td>
+              <td>Bilan tactique complet d'un match (ex: <code>3857276</code> Canada 1-2 Maroc) : xG par équipe, top tirs, top xT.</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s400">400</span><span class="status-chip s404">404</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/players/search</code></td>
+              <td>3 · Scouting</td>
+              <td>Recherche insensible aux accents (<code>q=Mbappe</code> = <code>Mbappé</code>). Optionnel : <code>competition</code>, <code>limit</code> (1–50).</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s400">400</span><span class="status-chip s422">422</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/players/{profile_id}/similar</code></td>
+              <td>3 · Scouting</td>
+              <td>Top-K joueurs similaires (KMeans + Cosinus + traits SHAP). Ex : <code>France:353833</code>, <code>top_k=5</code>, <code>same_cluster=false</code>.</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s404">404</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/scouting/similar</code></td>
+              <td>3 · Scouting</td>
+              <td>Alias pratique en query param : <code>?profile_id=France:353833&amp;top_k=5</code> (évite les <code>:</code> dans le path).</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s404">404</span></td>
+            </tr>
+            <tr data-method="POST">
+              <td><span class="method POST">POST</span></td>
+              <td><code>/predict/xg</code></td>
+              <td>4 · IA What-If</td>
+              <td>Inférence temps réel d'un tir : <code>xg_probability</code>, distance, angle Al-Kashi, <code>delta_360</code>, décomposition <strong>SHAP</strong>, <code>imputed_factors</code>.</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s400">400</span><span class="status-chip s422">422</span></td>
+            </tr>
+            <tr data-method="POST">
+              <td><span class="method POST">POST</span></td>
+              <td><code>/predict/xt</code></td>
+              <td>4 · IA What-If</td>
+              <td>Inférence Expected Threat sur grille 12×8 d'une passe (<code>Pass</code>) ou conduite (<code>Carry</code>) : <code>xt_start</code>, <code>xt_end</code>, <code>xt_added</code>.</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s400">400</span><span class="status-chip s422">422</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/watchlist</code></td>
+              <td>5 · CRUD</td>
+              <td>Liste toutes les observations tactiques sauvegardées dans <code>reports/api_watchlist.json</code>.</td>
+              <td><span class="status-chip s200">200 OK</span></td>
+            </tr>
+            <tr data-method="POST">
+              <td><span class="method POST">POST</span></td>
+              <td><code>/watchlist</code></td>
+              <td>5 · CRUD</td>
+              <td>Ajoute un joueur ou scénario de tir. Génère un <code>id</code> unique (UUID 8 car.) + timestamp UTC.</td>
+              <td><span class="status-chip s201">201</span><span class="status-chip s422">422</span></td>
+            </tr>
+            <tr data-method="DELETE">
+              <td><span class="method DELETE">DELETE</span></td>
+              <td><code>/watchlist/{item_id}</code></td>
+              <td>5 · CRUD</td>
+              <td>Supprime l'observation par son <code>id</code>. Retourne <code>404</code> si déjà supprimée ou inexistante.</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s404">404</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/reports/match/{match_id}/pdf</code></td>
+              <td>6 · PDF</td>
+              <td>Génère et télécharge en flux binaire (<code>application/pdf</code>) une fiche tactique vectorielle A4 (1 page).</td>
+              <td><span class="status-chip s200">200 PDF</span><span class="status-chip s404">404</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tip-box">
+        <strong>Astuce orale :</strong> L'API compte <strong>14 routes au total</strong> si tu inclus la page d'accueil <code>GET /</code> (13 routes fonctionnelles REST + <code>/</code>), organisées en <strong>6 groupes métier</strong> dans Swagger UI.
+      </div>
+    </section>
+
+    <!-- SECTION 4: 7 MODELES IA -->
+    <section class="section" id="models">
+      <div class="section-header">
+        <h2>🧠 4. Les 7 Modèles IA Exposés (Valeurs Exactes de <code>GET /models</code>)</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><code>model_id</code></th>
+              <th>Tâche / Algorithme</th>
+              <th>Corpus</th>
+              <th>360°</th>
+              <th>Features</th>
+              <th>ROC-AUC</th>
+              <th>Brier</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>wc_2022_360</code> ⭐</td>
+              <td>xG Linéaire calibré (Sigmoid) + SHAP exact</td>
+              <td>Mondial 2022 · 64 matchs + 360</td>
+              <td>✅ Oui</td>
+              <td>9</td>
+              <td><strong>0.8188</strong></td>
+              <td><strong>0.0913</strong></td>
+            </tr>
+            <tr>
+              <td><code>wc_2022_360_gbdt</code></td>
+              <td>HistGBDT Monotone + Shapley Exact (2<sup>M</sup>)</td>
+              <td>Mondial 2022 · 64 matchs + 360</td>
+              <td>✅ Oui</td>
+              <td>9</td>
+              <td><strong>0.8041</strong></td>
+              <td><strong>0.0861</strong></td>
+            </tr>
+            <tr>
+              <td><code>epl_2015_16</code></td>
+              <td>xG Linéaire calibré + SHAP</td>
+              <td>Premier League 2015/16 · 380 matchs</td>
+              <td>❌ Non</td>
+              <td>4</td>
+              <td>0.7675</td>
+              <td>0.0859</td>
+            </tr>
+            <tr>
+              <td><code>epl_2015_16_gbdt</code></td>
+              <td>HistGBDT Monotone + Shapley Exact</td>
+              <td>Premier League 2015/16 · 380 matchs</td>
+              <td>❌ Non</td>
+              <td>4</td>
+              <td>0.7614</td>
+              <td>0.0861</td>
+            </tr>
+            <tr>
+              <td><code>demo</code></td>
+              <td>xG Baseline LOMO + SHAP</td>
+              <td>Échantillon 10 matchs WC 2022</td>
+              <td>❌ Non</td>
+              <td>4</td>
+              <td>0.7565</td>
+              <td>0.0889</td>
+            </tr>
+            <tr>
+              <td><code>xt_grid_12x8</code></td>
+              <td>Expected Threat (Chaîne de Markov 12×8)</td>
+              <td>WC 2022 &amp; EPL 2015/16</td>
+              <td>❌ Non</td>
+              <td>96 zones</td>
+              <td>—</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td><code>scouting_kmeans_cosine</code></td>
+              <td>KMeans (k=3) + Similarité Cosinus + SHAP</td>
+              <td>Wyscout 2017/18 (1 867 profils)</td>
+              <td>❌ Non</td>
+              <td>12</td>
+              <td>—</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SECTION 5: CODES HTTP -->
+    <section class="section" id="http-codes">
+      <div class="section-header">
+        <h2>🚦 5. Codes HTTP &amp; Validation (Point Clé pour la Note !)</h2>
+      </div>
+      <p>Les professeurs adorent vérifier que tu distingues bien les codes HTTP REST. Voici exactement comment ton API les utilise :</p>
+      <div class="http-grid">
+        <div class="http-card c200">
+          <div class="http-code">200 OK</div>
+          <strong>Succès standard</strong>
+          <p style="font-size:0.84rem; margin:6px 0 0;">Lecture (<code>GET</code>), prédiction IA (<code>POST /predict/*</code>), suppression (<code>DELETE</code>), export binaire PDF.</p>
+        </div>
+        <div class="http-card c201">
+          <div class="http-code">201 Created</div>
+          <strong>Ressource créée</strong>
+          <p style="font-size:0.84rem; margin:6px 0 0;">Retourné uniquement par <code>POST /watchlist</code> lors de la persistance d'une nouvelle observation avec ID généré.</p>
+        </div>
+        <div class="http-card c400">
+          <div class="http-code">400 Bad Request</div>
+          <strong>Règle métier football violée</strong>
+          <p style="font-size:0.84rem; margin:6px 0 0;">
+            JSON valide mais incohérent dans le football :<br/>
+            • Penalty de la tête (<code>is_header=true &amp; is_penalty=true</code>)<br/>
+            • Penalty loin du point de penalty<br/>
+            • Défenseur à ≤ 3m mais <code>opponents_within_3m=0</code><br/>
+            • Déplacement nul sur <code>/predict/xt</code><br/>
+            • Corpus inconnu (<code>corpus=unknown</code>)
+          </p>
+        </div>
+        <div class="http-card c404">
+          <div class="http-code">404 Not Found</div>
+          <strong>Ressource introuvable</strong>
+          <p style="font-size:0.84rem; margin:6px 0 0;">
+            Identifiant absent en base :<br/>
+            • <code>GET /matches/9999999</code><br/>
+            • <code>GET /players/Unknown:000/similar</code><br/>
+            • <code>DELETE /watchlist/inexistant</code><br/>
+            • <code>GET /reports/match/9999999/pdf</code>
+          </p>
+        </div>
+        <div class="http-card c422">
+          <div class="http-code">422 Unprocessable</div>
+          <strong>Validation Pydantic v2</strong>
+          <p style="font-size:0.84rem; margin:6px 0 0;">
+            Rejeté automatiquement avant même d'entrer dans le code métier :<br/>
+            • <code>x = 180.0</code> (hors <code>[0, 120]</code>)<br/>
+            • <code>title = "   "</code> (vide après strip)<br/>
+            • <code>metric_value = -9999</code> (hors <code>[-5, 100]</code>)<br/>
+            • Mauvais type JSON (string au lieu de float)
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: PAYLOADS JSON -->
+    <section class="section" id="payloads">
+      <div class="section-header">
+        <h2>📦 6. Payloads JSON Prêts à Copier (Swagger / Postman)</h2>
+      </div>
+      <div class="payload-grid">
+        <div class="code-card">
+          <div class="code-head">
+            <span>POST /predict/xg — Tir surface + 360 + SHAP (200 OK)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+          </div>
+          <pre>{
+  "x": 108.0,
+  "y": 40.0,
+  "is_header": false,
+  "is_penalty": false,
+  "model_key": "wc_2022_360",
+  "defenders_in_cone": 1,
+  "nearest_defender_dist": 2.4,
+  "opponents_within_3m": 1,
+  "gk_in_cone": true,
+  "gk_dist_to_goal": 2.2
+}</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>POST /predict/xg — Erreur Métier (400 Bad Request)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+          </div>
+          <pre>{
+  "x": 108.0,
+  "y": 40.0,
+  "is_header": true,
+  "is_penalty": true,
+  "model_key": "wc_2022_360"
+}</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>POST /predict/xg — Erreur Pydantic (422 Unprocessable)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+          </div>
+          <pre>{
+  "x": 180.0,
+  "y": 40.0,
+  "is_header": false,
+  "is_penalty": false,
+  "model_key": "wc_2022_360"
+}</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>POST /predict/xt — Passe progressive (200 OK)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+          </div>
+          <pre>{
+  "start_x": 72.0,
+  "start_y": 24.0,
+  "end_x": 104.0,
+  "end_y": 38.0,
+  "action_type": "Pass",
+  "corpus_key": "wc_2022"
+}</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>POST /watchlist — Créer cible Scouting (201 Created)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+          </div>
+          <pre>{
+  "item_type": "player",
+  "title": "K. Mbappé — Cible prioritaire attaque",
+  "reference": "France:353833",
+  "note": "Accélérations et présence dans le dernier tiers très élevées.",
+  "metric_value": 0.94
+}</pre>
+        </div>
+
+        <div class="code-card">
+          <div class="code-head">
+            <span>POST /predict/xg — GBDT Monotone + Shapley 2^M (200 OK)</span>
+            <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+          </div>
+          <pre>{
+  "x": 108.0,
+  "y": 40.0,
+  "is_header": false,
+  "is_penalty": false,
+  "model_key": "wc_2022_360_gbdt",
+  "defenders_in_cone": 0,
+  "nearest_defender_dist": 4.5,
+  "opponents_within_3m": 0,
+  "gk_in_cone": true,
+  "gk_dist_to_goal": 2.0
+}</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: SCENARIO DEMO -->
+    <section class="section" id="demo">
+      <div class="section-header">
+        <h2>🎬 7. Scénario de Démo Live Devant le Professeur (6 Minutes)</h2>
+      </div>
+      <div class="warn-box">
+        <strong>Règle d'or demain :</strong> Garde le terminal Uvicorn visible sur un coin de l'écran (ou à côté de Postman/Streamlit) pour que le prof voie les logs <code>POST /predict/xg HTTP/1.1 200 OK</code> défiler en temps réel !
+      </div>
+
+      <div class="timeline">
+        <div class="step-card">
+          <div class="step-num">0:00 – 0:45</div>
+          <div>
+            <div class="step-title">Étape 1 · Démarrage &amp; Documentation OpenAPI</div>
+            <div class="step-body">
+              Lancer <code>Lancer_API_FastAPI.cmd</code> → ouvrir <code>http://127.0.0.1:8000/</code> (montrer la page Dark Stadium) puis cliquer sur <strong>Swagger UI (<code>/docs</code>)</strong>. Montrer les 6 groupes fonctionnels générés automatiquement grâce à FastAPI + Pydantic v2.
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num">0:45 – 1:30</div>
+          <div>
+            <div class="step-title">Étape 2 · Postman Dossier 1 — Santé &amp; Catalogue des 7 Modèles</div>
+            <div class="step-body">
+              Exécuter <code>GET /health</code> (<code>200 OK</code>, <code>models_loaded: 7</code>) puis <code>GET /models</code> pour montrer les métriques réelles vérifiées (<code>wc_2022_360</code> : ROC-AUC <strong>0.8188</strong>, Brier <strong>0.0913</strong> ; <code>wc_2022_360_gbdt</code> ; <code>xt_grid_12x8</code> ; <code>scouting_kmeans_cosine</code>).
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num">1:30 – 2:30</div>
+          <div>
+            <div class="step-title">Étape 3 · Postman Dossiers 2 &amp; 3 — Matchs Maroc &amp; Scouting Sans Accents</div>
+            <div class="step-body">
+              • <code>GET /matches?corpus=wc_2022&amp;team=Morocco</code> → 7 matchs du Maroc.<br/>
+              • <code>GET /matches/3857276</code> → Canada 1 - 2 Maroc (xG par équipe, top tirs, top xT).<br/>
+              • <code>GET /matches/9999999</code> → prouver le <code>404 Not Found</code>.<br/>
+              • <code>GET /players/search?q=Mbappe</code> (sans accent !) → récupère <code>France:353833</code> → <code>GET /players/France:353833/similar</code> (KMeans + Cosinus + traits SHAP).
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num">2:30 – 3:45</div>
+          <div>
+            <div class="step-title">Étape 4 · Postman Dossier 4 — Inférence IA What-If + Validation 400 / 422</div>
+            <div class="step-body">
+              • <code>POST /predict/xg</code> (tir dans la surface) → montrer <code>xg_probability</code>, <code>delta_360</code> et les 9 facteurs <strong>SHAP</strong>.<br/>
+              • Montrer l'erreur métier <strong><code>400 Bad Request</code></strong> (penalty de la tête).<br/>
+              • Montrer l'erreur Pydantic <strong><code>422 Unprocessable Entity</code></strong> (<code>x = 180</code> hors terrain).<br/>
+              • <code>POST /predict/xt</code> → gain Expected Threat positif sur une passe vers la surface.
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num">3:45 – 4:30</div>
+          <div>
+            <div class="step-title">Étape 5 · Postman Dossiers 5 &amp; 6 — Watchlist CRUD &amp; Export PDF</div>
+            <div class="step-body">
+              • <code>POST /watchlist</code> → <strong><code>201 Created</code></strong>, copier l'<code>id</code> retourné.<br/>
+              • <code>GET /watchlist</code> → vérifier la persistance JSON.<br/>
+              • <code>DELETE /watchlist/{id}</code> → <code>200 OK</code> (et si tu cliques une 2e fois : <code>404 Not Found</code>).<br/>
+              • <code>GET /reports/match/3857276/pdf</code> → télécharger/afficher la fiche tactique PDF A4 (1 page).
+            </div>
+          </div>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num">4:30 – 6:00</div>
+          <div>
+            <div class="step-title">Étape 6 · Effet « WOW » — Client Streamlit ↔ FastAPI + Pytest 7/7</div>
+            <div class="step-body">
+              • Ouvrir Streamlit (<code>Lancer_Dashboard.cmd</code>) → Onglet <code>02 · xG / xT</code> → Simulateur <strong>What-If</strong> → basculer sur <strong>« Client HTTP → API REST FastAPI »</strong> → bouger un slider et montrer la requête <code>POST /predict/xg 200 OK</code> apparaître en direct dans le terminal FastAPI.<br/>
+              • Clôturer en lançant <code>pytest tests/test_api_and_whatif.py -v</code> → <strong>7 passed</strong> !
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 8: QUESTIONS PROF -->
+    <section class="section" id="qa">
+      <div class="section-header">
+        <h2>🎓 8. Top 10 Questions Pièges du Professeur &amp; Réponses Prêtes</h2>
+      </div>
+      <p>Clique sur chaque question pour t'entraîner à y répondre à l'oral :</p>
+
+      <details>
+        <summary>1. Pourquoi avoir choisi FastAPI plutôt que Flask ou Django ?</summary>
+        <div class="qa-answer">
+          <strong>Réponse :</strong> FastAPI est basé sur le typage Python moderne et <strong>Pydantic v2</strong>, ce qui valide automatiquement les entrées/sorties JSON et génère gratuitement la documentation interactive <strong>OpenAPI (Swagger UI <code>/docs</code> &amp; ReDoc <code>/redoc</code>)</strong>. Il tourne sur <strong>ASGI/Uvicorn</strong> (très rapide pour l'inférence IA) tout en restant léger et dédié aux APIs contrairement à Django.
+        </div>
+      </details>
+
+      <details>
+        <summary>2. Quelle est la différence exacte entre 400 Bad Request et 422 Unprocessable Entity dans votre API ?</summary>
+        <div class="qa-answer">
+          <strong>Réponse :</strong><br/>
+          • <strong><code>422</code> (Pydantic)</strong> : la requête viole le <em>schéma de types ou de bornes</em> (ex: <code>x=180</code> alors que le terrain fait <code>[0, 120]</code>, ou un champ obligatoire manquant). FastAPI bloque avant d'exécuter la fonction.<br/>
+          • <strong><code>400</code> (Règle métier)</strong> : les types et bornes sont valides, mais la combinaison est <em>impossible dans le football</em> (ex: un penalty tiré de la tête, ou un défenseur à 1.5m alors que <code>opponents_within_3m=0</code>, ou un déplacement xT nul).
+        </div>
+      </details>
+
+      <details>
+        <summary>3. Comment prouvez-vous que votre architecture est vraiment Client–Serveur et découplée ?</summary>
+        <div class="qa-answer">
+          <strong>Réponse :</strong> Le backend IA tourne de façon indépendante sur le port <code>8000</code> (<code>api/main.py</code>). Il peut être consommé par <strong>Postman</strong>, <strong>Swagger</strong>, ou directement par notre dashboard <strong>Streamlit</strong> (port <code>8501</code>) qui possède un mode <em>Client HTTP → API REST FastAPI</em> dans le simulateur What-If. De plus, toute la logique d'inférence est centralisée dans <code>src/tactical_simulation.py</code> (principe DRY).
+        </div>
+      </details>
+
+      <details>
+        <summary>4. Pourquoi avez-vous utilisé des <code>APIRouter</code> dans <code>api/main.py</code> ?</summary>
+        <div class="qa-answer">
+          <strong>Réponse :</strong> Les <code>APIRouter</code> permettent de regrouper les routes par domaine métier (Système, Matchs, Scouting, Prédictions, Watchlist, PDF), d'appliquer des préfixes communs (<code>/matches</code>, <code>/predict</code>, <code>/watchlist</code>) et d'organiser proprement les tags dans Swagger UI, ce qui facilite la maintenance et l'évolution en microservices.
+        </div>
+      </details>
+
+      <details>
+        <summary>5. À quoi sert <code>CORSMiddleware</code> dans <code>api/main.py</code> ?</summary>
+        <div class="qa-answer">
+          <strong>Réponse :</strong> Le CORS (Cross-Origin Resource Sharing) autorise un client web hébergé sur un autre port ou domaine (ex: Streamlit sur <code>:8501</code> ou un frontend React/Vue) à envoyer des requêtes HTTP vers l'API sur <code>:8000</code> sans être bloqué par la politique de sécurité du navigateur.
+        </div>
+      </details>
+
+      <details>
+        <summary>6. Comment fonctionne la recherche insensible aux accents (<code>Mbappe</code> = <code>Mbappé</code>) ?</summary>
+        <div class="qa-answer">
+          <strong>Réponse :</strong> Dans <code>src/tactical_simulation.py</code>, la fonction <code>normalize_text()</code> utilise la décomposition Unicode <code>unicodedata.normalize("NFKD", ...)</code> pour retirer tous les caractères diacritiques (accents) puis applique <code>.casefold().strip()</code>. Le même traitement est appliqué à la requête et aux noms en base.
+        </div>
+      </details>
+
+      <details>
+        <summary>7. Que se passe-t-il si l'utilisateur n'envoie pas les champs StatsBomb 360 dans <code>POST /predict/xg</code> ?</summary>
+        <div class="qa-answer">
+          <strong>Réponse :</strong> Les 5 champs 360 sont optionnels (<code>None</code> par défaut dans Pydantic). S'ils sont omis, le moteur les impute automatiquement avec la <strong>médiane du jeu d'entraînement</strong> et liste les champs imputés dans <code>imputed_factors</code> de la réponse JSON pour garantir une transparence totale.
+        </div>
+      </details>
+
+      <details>
+        <summary>8. Comment calculez-vous les explications SHAP retournées par l'API ?</summary>
+        <div class="qa-answer">
+          <strong>Réponse :</strong> Pour le modèle logistique calibré (<code>wc_2022_360</code>), on calcule la contribution additive exacte de chaque variable en <strong>log-odds</strong> (et son multiplicateur de cote <code>odds_multiplier</code>) par rapport à la baseline d'entraînement. Pour le modèle non-linéaire (<code>wc_2022_360_gbdt</code>), on utilise les valeurs de <strong>Shapley exactes (2<sup>M</sup>)</strong>.
+        </div>
+      </details>
+
+      <details>
+        <summary>9. Où est stockée la Watchlist et comment évitez-vous de polluer les données pendant les tests ?</summary>
+        <div class="qa-answer">
+          <strong>Réponse :</strong> Par défaut, elle est persistée en JSON dans <code>reports/api_watchlist.json</code>. Mais le chemin peut être surchargé via la variable d'environnement <code>FOOTBALL_AI_WATCHLIST_PATH</code> : dans <code>tests/test_api_and_whatif.py</code>, la fixture pytest utilise <code>monkeypatch.setenv</code> avec <code>tmp_path</code> pour isoler chaque test dans un dossier temporaire.
+        </div>
+      </details>
+
+      <details>
+        <summary>10. Comment testez-vous votre API automatiquement sans lancer Uvicorn ?</summary>
+        <div class="qa-answer">
+          <strong>Réponse :</strong> Nous utilisons <code>fastapi.testclient.TestClient(app)</code> avec <strong>pytest</strong> dans <code>tests/test_api_and_whatif.py</code>. Les 7 tests vérifient en moins de 5 secondes les codes <code>200</code>, <code>201</code>, <code>400</code>, <code>404</code>, <code>422</code>, la cohérence métier (tir libre &gt; tir bloqué), le cycle CRUD complet et la validité du PDF généré (<code>%PDF-</code>, 1 page).
+        </div>
+      </details>
+    </section>
+
+    <!-- SECTION 9: COMMANDES -->
+    <section class="section" id="commands">
+      <div class="section-header">
+        <h2>💻 9. Commandes Rapides PowerShell (Copier-Coller)</h2>
+      </div>
+
+      <div class="code-card">
+        <div class="code-head">
+          <span>1 · Démarrer le serveur API FastAPI (Port 8000)</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+        </div>
+        <pre>.\venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload</pre>
+      </div>
+
+      <div class="code-card">
+        <div class="code-head">
+          <span>2 · Lancer les 7 tests automatisés de l'API (Pytest)</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+        </div>
+        <pre>.\venv\Scripts\python.exe -m pytest tests/test_api_and_whatif.py -v</pre>
+      </div>
+
+      <div class="code-card">
+        <div class="code-head">
+          <span>3 · Démarrer le Dashboard Streamlit (Port 8501 — pour le mode Client HTTP)</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+        </div>
+        <pre>.\venv\Scripts\python.exe -m streamlit run app.py</pre>
+      </div>
+
+      <div class="code-card">
+        <div class="code-head">
+          <span>4 · Test rapide PowerShell (Health + Prédiction xG)</span>
+          <button class="copy-btn" onclick="copyCode(this)">Copier</button>
+        </div>
+        <pre>Invoke-RestMethod http://127.0.0.1:8000/health
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/predict/xg -ContentType "application/json" -Body '{"x":108,"y":40,"model_key":"wc_2022_360","defenders_in_cone":1,"nearest_defender_dist":2.4,"opponents_within_3m":1,"gk_in_cone":true,"gk_dist_to_goal":2.2}'</pre>
+      </div>
+    </section>
+
+    <footer class="footer">
+      Football Tactical AI · Guide API REST FastAPI (v2.6.0) · Généré depuis l'état vérifié du projet (7/7 tests PASS)
+    </footer>
+  </div>
+
+  <script>
+    // Checklist persistence in localStorage
+    const STORAGE_KEY = 'football_tactical_ai_api_checklist_v1';
+    const checkboxes = document.querySelectorAll('#checklistContainer input[type="checkbox"]');
+    const progressPill = document.getElementById('progressPill');
+
+    function updateProgress() {
+      const total = checkboxes.length;
+      let checked = 0;
+      const state = {};
+      checkboxes.forEach(cb => {
+        const label = cb.closest('.check-item');
+        if (cb.checked) {
+          checked++;
+          label.classList.add('done');
+        } else {
+          label.classList.remove('done');
+        }
+        state[cb.dataset.id] = cb.checked;
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      progressPill.textContent = `Checklist : ${checked} / ${total}`;
+      if (checked === total) {
+        progressPill.textContent = `✅ Prêt pour demain ! (${checked}/${total})`;
+      }
+    }
+
+    function loadChecklist() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        checkboxes.forEach(cb => {
+          if (saved[cb.dataset.id]) cb.checked = true;
+        });
+      } catch (e) {}
+      updateProgress();
+    }
+
+    function resetChecklist() {
+      checkboxes.forEach(cb => cb.checked = false);
+      updateProgress();
+    }
+
+    checkboxes.forEach(cb => cb.addEventListener('change', updateProgress));
+    loadChecklist();
+
+    // Filter endpoints by HTTP method
+    function filterEndpoints(method, btn) {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('#endpointsTable tbody tr').forEach(row => {
+        if (method === 'ALL' || row.dataset.method === method) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+    }
+
+    // Copy code button
+    function copyCode(btn) {
+      const pre = btn.closest('.code-card').querySelector('pre');
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        const old = btn.textContent;
+        btn.textContent = 'Copié ✓';
+        setTimeout(() => btn.textContent = old, 1400);
+      });
+    }
+  </script>
+</body>
+</html>

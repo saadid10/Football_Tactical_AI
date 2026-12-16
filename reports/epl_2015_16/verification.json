@@ -1,0 +1,24 @@
+{
+  "status": "passed",
+  "matches": 380,
+  "partition_matches": {
+    "train": 243,
+    "calibration": 61,
+    "test": 76
+  },
+  "checks": [
+    "380 event checksums",
+    "complete chronological split",
+    "no calibration/test overlap",
+    "CV uses training matches only",
+    "frozen base scaler fitted only on training rows",
+    "all final predictions reproduced from saved model",
+    "all final metrics reproduced from CSV",
+    "constant baseline fitted on training only",
+    "xT fitted on training only",
+    "output checksums",
+    "every excluded shot identified and recorded",
+    "all catalogue scores reconcile"
+  ],
+  "report_sha256": "58152a56ac29bf2da40db8ffe325c6b05b08d7d16dc013282b34b1cc81ac0141"
+}

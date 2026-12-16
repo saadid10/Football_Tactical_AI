@@ -12,6 +12,8 @@ if sys.stdout and hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 PASS = 0
 FAIL = 0
 WARN = 0
@@ -403,6 +405,66 @@ else:
 # ===================================================================
 # RESULTAT FINAL
 # ===================================================================
+section("11. EXPECTED THREAT (prototype descriptif)")
+try:
+    import numpy as np
+    from src.artifacts import load_verified_report
+    xt = load_verified_report(ROOT / "reports/xt_model.json", events_dir, catalog.match_id)
+    if xt is None:
+        fail("Modele xT absent ou different du corpus courant")
+    else:
+        values = np.asarray(xt["values"], dtype=float)
+        if values.shape == (8, 12) and np.isfinite(values).all() and (values >= 0).all() and (values <= 1).all():
+            ok("Grille xT 12 x 8, probabilites finies dans [0,1]")
+        else:
+            fail("Grille xT invalide")
+        shot = np.asarray(xt["shot_probability"]).ravel()
+        goal = np.asarray(xt["goal_given_shot_probability"]).ravel()
+        move = np.asarray(xt["move_probability"]).ravel()
+        transition = np.asarray(xt["move_success_transition"])
+        residual = np.max(np.abs(values.ravel() - (shot * goal + move * (transition @ values.ravel()))))
+        if residual <= xt["tolerance"]:
+            ok(f"Equation de Bellman verifiee : residu={residual:.2e}")
+        else:
+            fail(f"Residu xT trop grand : {residual}")
+        scored = pd.read_csv(ROOT / "reports/xt_scored_moves.csv")
+        if len(scored) == xt["successful_moves"] and not scored.duplicated(["match_id", "id"]).any():
+            ok(f"{len(scored)} deplacements reussis notes une seule fois")
+        else:
+            fail("Export xT incomplet ou duplique")
+        ok("xT descriptif : aucune validation predictive externe revendiquee")
+except Exception as e:
+    fail(f"Erreur xT : {e}")
+
+section("12. PROFILS SAISONNIERS ET VORONOI")
+try:
+    from src.scouting import load_scouting_bundle
+    from src.spatial import bounded_voronoi
+    bundle = load_scouting_bundle(ROOT)
+    if bundle is None:
+        fail("Profils de scouting absents ou differents des sources actuelles")
+    else:
+        profiles, metadata = bundle
+        ok(f"Profils lies aux sources : {metadata['unique_players']} joueurs, {len(profiles)} profils eligibles")
+        raw_profiles = pd.read_csv(ROOT / "reports/player_season_profiles.csv")
+        expected_events = sum(item["events_read"] - item["events_ignored"] for item in metadata["competitions"])
+        if int(raw_profiles.events.sum()) == expected_events:
+            ok(f"Evenements attribues aux profils : {expected_events}")
+        else:
+            fail("Les comptes de profils ne correspondent pas aux evenements lus")
+        if metadata["unique_players"] >= 2500:
+            ok("Statistiques observees pour plus de 2500 joueurs")
+        else:
+            warn("Moins de 2500 joueurs avec statistiques observees")
+    home, away, _ = load_metrica_frame(game_id=1, frame_idx=50)
+    cells = bounded_voronoi(pd.concat([home, away])[["x", "y"]].to_numpy())
+    if np.isclose(sum(cell["area"] for cell in cells), 9600):
+        ok("Cellules Voronoi reelles : partition complete du terrain")
+    else:
+        fail("Partition Voronoi incomplete")
+except Exception as e:
+    fail(f"Erreur profils/Voronoi : {e}")
+
 print(f"\n{'='*60}")
 print(f"  RESULTAT FINAL")
 print(f"{'='*60}")
@@ -412,7 +474,7 @@ print(f"  WARN : {WARN}")
 print(f"{'='*60}")
 
 if FAIL == 0:
-    print("\n  *** PROJET VERIFIE : TOUT EST OK ***\n")
+    print("\n  *** CONTROLES DU SOCLE REUSSIS : modules futurs non couverts ***\n")
 else:
     print(f"\n  *** ATTENTION : {FAIL} test(s) en echec ***\n")
 

@@ -1,0 +1,22 @@
+{
+  "primary_variant": "logistic_sigmoid",
+  "base_algorithm": "StandardScaler (training rows only) + LogisticRegression(C=1, unweighted, lbfgs, seed=42)",
+  "calibration": "sigmoid fitted on separate calibration matches using FrozenEstimator",
+  "cv": "5-fold GroupKFold, training partition only, diagnostic, no hyperparameter search",
+  "test_comparisons": [
+    "logistic",
+    "logistic_sigmoid",
+    "constant_train_prevalence",
+    "statsbomb_reference"
+  ],
+  "test_policy": "Final test is excluded from training, calibration, CV and model selection. Report all predeclared variants without choosing on final scores.",
+  "features": [
+    "distance_to_goal",
+    "shot_angle_deg",
+    "is_header",
+    "is_penalty"
+  ],
+  "sklearn_version": "1.9.1",
+  "split_sha256": "bd0ad2e93218fe27e35f461086d54491161d05c888306a4d541bb57d147a16c8",
+  "source_commit": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb"
+}

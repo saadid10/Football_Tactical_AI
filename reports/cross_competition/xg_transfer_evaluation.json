@@ -1,0 +1,300 @@
+{
+  "status": "exploratory_cross_competition_transfer",
+  "created_at_utc": "2026-11-26T17:16:58.145116+00:00",
+  "protocol": "Apply each frozen four-feature sigmoid-logistic model to the other competition's pre-reserved final test. Do not refit, recalibrate, tune, or select on target-competition data.",
+  "features": [
+    "distance_to_goal",
+    "shot_angle_deg",
+    "is_header",
+    "is_penalty"
+  ],
+  "input_sha256": {
+    "reports/epl_2015_16/xg_evaluation.json": "58152a56ac29bf2da40db8ffe325c6b05b08d7d16dc013282b34b1cc81ac0141",
+    "reports/epl_2015_16/split.json": "bd0ad2e93218fe27e35f461086d54491161d05c888306a4d541bb57d147a16c8",
+    "reports/epl_2015_16/shots_features.csv": "8947b29b4a95567313a422cd2183d40ca4113524ae088676952acb9c1d69cc14",
+    "reports/epl_2015_16/test_predictions.csv": "284f411a821245f9fa10c9dc1cc95f675c5a64a567d0f9d9a0ce3670e9729fa0",
+    "models/epl_2015_16_xg_sigmoid.joblib": "0babdc14ab17181641cf06757d48278b86ac4fdcfa78c284b154ad7ee983b06f",
+    "reports/wc_2022/xg_evaluation.json": "81a9a2b024bcfd64e8953296452d819be02a51d7ca3ad3c183a52064c9599726",
+    "reports/wc_2022/split.json": "4417d354ca0a1996da75c805cefda9fb21ab99c1c25f31e6403669771f5fbf32",
+    "reports/wc_2022/shots_features_360.csv": "ca158ec00879829d8b0f087cb294b9e8c71f98a991ab01650e624b69354f260c",
+    "reports/wc_2022/test_predictions.csv": "bdbc8362a91dd5249704b205db5cf61ec18a92ca85138b4cd1cb8afe7a768bd2",
+    "models/wc_2022_xg_baseline_sigmoid.joblib": "71ea6f34449da6ad7bef45aff930ec48d92bbde272e9f15cbe00005b04d5ea31"
+  },
+  "runtime_versions": {
+    "python": "3.14.3",
+    "scikit_learn": "1.9.1"
+  },
+  "bootstrap": "1,000 whole-match bootstrap draws; seed 42; percentile 95% intervals",
+  "limitations": [
+    "Only one season of each of two competitions is tested; this is a transfer diagnostic, not universal external validation.",
+    "StatsBomb xG is a provider reference on the same test shots, not an independent Understat benchmark; provider training data are unknown.",
+    "The source model is calibrated in its own competition and is intentionally not recalibrated in the target competition.",
+    "Results must not be used to tune or select a model on these target test sets."
+  ],
+  "transfers": [
+    {
+      "source_competition": "Premier League 2015/16",
+      "target_competition": "Mondial 2022",
+      "source_model_training_scikit_learn_version": "1.9.1",
+      "target_model_training_scikit_learn_version": "1.9.1",
+      "source_training_matches": 243,
+      "source_calibration_matches": 61,
+      "target_heldout_test_matches": 13,
+      "target_clean_test_shots": 311,
+      "target_test_goals": 41,
+      "target_shots_excluded_for_invalid_geometry_or_label": 0,
+      "source_model_native_test_metrics_reference": {
+        "roc_auc": 0.7674910177302194,
+        "brier_score": 0.08586923176216853,
+        "log_loss": 0.2975051789770779
+      },
+      "source_train_goal_prevalence": 0.09663530537394355,
+      "variants": {
+        "transferred_source_model": {
+          "metrics": {
+            "roc_auc": 0.8241644083107499,
+            "brier_score": 0.08813912199557279,
+            "log_loss": 0.3005817035340348
+          },
+          "whole_match_bootstrap_95pct": {
+            "method": "95% percentile intervals; 1000 whole-match bootstrap draws; seed=42",
+            "limitations": "Within-season uncertainty only; cross-match dependence and domain shift are not modelled.",
+            "intervals": {
+              "roc_auc": {
+                "lower": 0.7630318709494897,
+                "upper": 0.8813248814782927
+              },
+              "brier_score": {
+                "lower": 0.0658656605466543,
+                "upper": 0.11463389184658697
+              },
+              "log_loss": {
+                "lower": 0.2385468859406598,
+                "upper": 0.37296675184151445
+              }
+            }
+          },
+          "n_shots": 311,
+          "n_matches": 13
+        },
+        "source_train_prevalence_constant": {
+          "metrics": {
+            "roc_auc": 0.5,
+            "brier_score": 0.11569177439692313,
+            "log_loss": 0.3962992576053659
+          },
+          "whole_match_bootstrap_95pct": {
+            "method": "95% percentile intervals; 1000 whole-match bootstrap draws; seed=42",
+            "limitations": "Within-season uncertainty only; cross-match dependence and domain shift are not modelled.",
+            "intervals": {
+              "roc_auc": {
+                "lower": 0.5,
+                "upper": 0.5
+              },
+              "brier_score": {
+                "lower": 0.08362425249044793,
+                "upper": 0.15058439293298145
+              },
+              "log_loss": {
+                "lower": 0.3074506861833798,
+                "upper": 0.49297524395512776
+              }
+            }
+          },
+          "n_shots": 311,
+          "n_matches": 13
+        },
+        "statsbomb_provider_reference_same_rows": {
+          "metrics": {
+            "roc_auc": 0.8338301716350497,
+            "brier_score": 0.07765767385043193,
+            "log_loss": 0.2777484978397111
+          },
+          "whole_match_bootstrap_95pct": {
+            "method": "95% percentile intervals; 1000 whole-match bootstrap draws; seed=42",
+            "limitations": "Within-season uncertainty only; cross-match dependence and domain shift are not modelled.",
+            "intervals": {
+              "roc_auc": {
+                "lower": 0.7681471547785006,
+                "upper": 0.8968027578030282
+              },
+              "brier_score": {
+                "lower": 0.05702810405731179,
+                "upper": 0.10141480793318686
+              },
+              "log_loss": {
+                "lower": 0.21124849631224274,
+                "upper": 0.35250059493298574
+              }
+            }
+          },
+          "n_shots": 311,
+          "n_matches": 13
+        }
+      },
+      "data_integrity": {
+        "source_training_and_calibration_match_ids_disjoint_from_target_test": true,
+        "source_and_target_test_match_ids_disjoint": true,
+        "target_final_test_used_for_no_fit_calibration_or_model_selection": true
+      },
+      "source_model_native_inference_parity": {
+        "verified": true,
+        "n_shots": 2053,
+        "max_absolute_probability_difference": 0.0,
+        "tolerance": 1e-12,
+        "saved_predictions_sha256": "284f411a821245f9fa10c9dc1cc95f675c5a64a567d0f9d9a0ce3670e9729fa0"
+      },
+      "target_model_native_inference_parity": {
+        "verified": true,
+        "n_shots": 311,
+        "max_absolute_probability_difference": 0.0,
+        "tolerance": 1e-12,
+        "saved_predictions_sha256": "bdbc8362a91dd5249704b205db5cf61ec18a92ca85138b4cd1cb8afe7a768bd2"
+      },
+      "input_sha256": {
+        "reports/epl_2015_16/xg_evaluation.json": "58152a56ac29bf2da40db8ffe325c6b05b08d7d16dc013282b34b1cc81ac0141",
+        "reports/epl_2015_16/split.json": "bd0ad2e93218fe27e35f461086d54491161d05c888306a4d541bb57d147a16c8",
+        "reports/epl_2015_16/shots_features.csv": "8947b29b4a95567313a422cd2183d40ca4113524ae088676952acb9c1d69cc14",
+        "reports/epl_2015_16/test_predictions.csv": "284f411a821245f9fa10c9dc1cc95f675c5a64a567d0f9d9a0ce3670e9729fa0",
+        "models/epl_2015_16_xg_sigmoid.joblib": "0babdc14ab17181641cf06757d48278b86ac4fdcfa78c284b154ad7ee983b06f",
+        "reports/wc_2022/xg_evaluation.json": "81a9a2b024bcfd64e8953296452d819be02a51d7ca3ad3c183a52064c9599726",
+        "reports/wc_2022/split.json": "4417d354ca0a1996da75c805cefda9fb21ab99c1c25f31e6403669771f5fbf32",
+        "reports/wc_2022/shots_features_360.csv": "ca158ec00879829d8b0f087cb294b9e8c71f98a991ab01650e624b69354f260c",
+        "reports/wc_2022/test_predictions.csv": "bdbc8362a91dd5249704b205db5cf61ec18a92ca85138b4cd1cb8afe7a768bd2",
+        "models/wc_2022_xg_baseline_sigmoid.joblib": "71ea6f34449da6ad7bef45aff930ec48d92bbde272e9f15cbe00005b04d5ea31"
+      }
+    },
+    {
+      "source_competition": "Mondial 2022",
+      "target_competition": "Premier League 2015/16",
+      "source_model_training_scikit_learn_version": "1.9.1",
+      "target_model_training_scikit_learn_version": "1.9.1",
+      "source_training_matches": 40,
+      "source_calibration_matches": 11,
+      "target_heldout_test_matches": 76,
+      "target_clean_test_shots": 2053,
+      "target_test_goals": 224,
+      "target_shots_excluded_for_invalid_geometry_or_label": 0,
+      "source_model_native_test_metrics_reference": {
+        "roc_auc": 0.8200993676603433,
+        "brier_score": 0.09331529990507638,
+        "log_loss": 0.3124504022711109
+      },
+      "source_train_goal_prevalence": 0.1113662456946039,
+      "variants": {
+        "transferred_source_model": {
+          "metrics": {
+            "roc_auc": 0.7706909513395299,
+            "brier_score": 0.08698462683228496,
+            "log_loss": 0.3003403800494616
+          },
+          "whole_match_bootstrap_95pct": {
+            "method": "95% percentile intervals; 1000 whole-match bootstrap draws; seed=42",
+            "limitations": "Within-season uncertainty only; cross-match dependence and domain shift are not modelled.",
+            "intervals": {
+              "roc_auc": {
+                "lower": 0.7385506364224176,
+                "upper": 0.7970250373621536
+              },
+              "brier_score": {
+                "lower": 0.07775827567454374,
+                "upper": 0.09655440311970742
+              },
+              "log_loss": {
+                "lower": 0.2752605137765247,
+                "upper": 0.3277292393125411
+              }
+            }
+          },
+          "n_shots": 2053,
+          "n_matches": 76
+        },
+        "source_train_prevalence_constant": {
+          "metrics": {
+            "roc_auc": 0.5,
+            "brier_score": 0.09720902710427914,
+            "log_loss": 0.3446735326341059
+          },
+          "whole_match_bootstrap_95pct": {
+            "method": "95% percentile intervals; 1000 whole-match bootstrap draws; seed=42",
+            "limitations": "Within-season uncertainty only; cross-match dependence and domain shift are not modelled.",
+            "intervals": {
+              "roc_auc": {
+                "lower": 0.5,
+                "upper": 0.5
+              },
+              "brier_score": {
+                "lower": 0.08686120828682682,
+                "upper": 0.10744618164770553
+              },
+              "log_loss": {
+                "lower": 0.3170241326356213,
+                "upper": 0.3720272373916838
+              }
+            }
+          },
+          "n_shots": 2053,
+          "n_matches": 76
+        },
+        "statsbomb_provider_reference_same_rows": {
+          "metrics": {
+            "roc_auc": 0.7936836093103179,
+            "brier_score": 0.07930421588398488,
+            "log_loss": 0.2793850330344219
+          },
+          "whole_match_bootstrap_95pct": {
+            "method": "95% percentile intervals; 1000 whole-match bootstrap draws; seed=42",
+            "limitations": "Within-season uncertainty only; cross-match dependence and domain shift are not modelled.",
+            "intervals": {
+              "roc_auc": {
+                "lower": 0.7632224827312525,
+                "upper": 0.8208255082909894
+              },
+              "brier_score": {
+                "lower": 0.06976972925731773,
+                "upper": 0.08898938551440055
+              },
+              "log_loss": {
+                "lower": 0.2516724498824841,
+                "upper": 0.3085539892058836
+              }
+            }
+          },
+          "n_shots": 2053,
+          "n_matches": 76
+        }
+      },
+      "data_integrity": {
+        "source_training_and_calibration_match_ids_disjoint_from_target_test": true,
+        "source_and_target_test_match_ids_disjoint": true,
+        "target_final_test_used_for_no_fit_calibration_or_model_selection": true
+      },
+      "source_model_native_inference_parity": {
+        "verified": true,
+        "n_shots": 311,
+        "max_absolute_probability_difference": 0.0,
+        "tolerance": 1e-12,
+        "saved_predictions_sha256": "bdbc8362a91dd5249704b205db5cf61ec18a92ca85138b4cd1cb8afe7a768bd2"
+      },
+      "target_model_native_inference_parity": {
+        "verified": true,
+        "n_shots": 2053,
+        "max_absolute_probability_difference": 0.0,
+        "tolerance": 1e-12,
+        "saved_predictions_sha256": "284f411a821245f9fa10c9dc1cc95f675c5a64a567d0f9d9a0ce3670e9729fa0"
+      },
+      "input_sha256": {
+        "reports/wc_2022/xg_evaluation.json": "81a9a2b024bcfd64e8953296452d819be02a51d7ca3ad3c183a52064c9599726",
+        "reports/wc_2022/split.json": "4417d354ca0a1996da75c805cefda9fb21ab99c1c25f31e6403669771f5fbf32",
+        "reports/wc_2022/shots_features_360.csv": "ca158ec00879829d8b0f087cb294b9e8c71f98a991ab01650e624b69354f260c",
+        "reports/wc_2022/test_predictions.csv": "bdbc8362a91dd5249704b205db5cf61ec18a92ca85138b4cd1cb8afe7a768bd2",
+        "models/wc_2022_xg_baseline_sigmoid.joblib": "71ea6f34449da6ad7bef45aff930ec48d92bbde272e9f15cbe00005b04d5ea31",
+        "reports/epl_2015_16/xg_evaluation.json": "58152a56ac29bf2da40db8ffe325c6b05b08d7d16dc013282b34b1cc81ac0141",
+        "reports/epl_2015_16/split.json": "bd0ad2e93218fe27e35f461086d54491161d05c888306a4d541bb57d147a16c8",
+        "reports/epl_2015_16/shots_features.csv": "8947b29b4a95567313a422cd2183d40ca4113524ae088676952acb9c1d69cc14",
+        "reports/epl_2015_16/test_predictions.csv": "284f411a821245f9fa10c9dc1cc95f675c5a64a567d0f9d9a0ce3670e9729fa0",
+        "models/epl_2015_16_xg_sigmoid.joblib": "0babdc14ab17181641cf06757d48278b86ac4fdcfa78c284b154ad7ee983b06f"
+      }
+    }
+  ]
+}

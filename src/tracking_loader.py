@@ -80,3 +80,45 @@ def load_metrica_frame(game_id: int = 1, frame_idx: int = 100):
     
     columns = ["team", "player", "x", "y"]
     return pd.DataFrame(home_positions, columns=columns), pd.DataFrame(away_positions, columns=columns), (bx, by)
+
+
+def load_metrica_frame_with_velocities(game_id: int = 1, frame_idx: int = 100, fps: float = 25.0, lookback_frames: int = 8):
+    """Load Metrica 25 FPS positions plus finite-difference smoothed velocities (vx, vy, speed_kmh)."""
+    home_now, away_now, ball_now = load_metrica_frame(game_id=game_id, frame_idx=frame_idx)
+    prev_idx = max(0, int(frame_idx) - int(lookback_frames))
+    dt = max((int(frame_idx) - prev_idx) / max(fps, 1.0), 0.04)
+
+    if prev_idx < int(frame_idx):
+        home_prev, away_prev, _ = load_metrica_frame(game_id=game_id, frame_idx=prev_idx)
+    else:
+        home_prev, away_prev = home_now.copy(), away_now.copy()
+
+    def _attach_vel(curr_df: pd.DataFrame, prev_df: pd.DataFrame) -> pd.DataFrame:
+        out = curr_df.copy()
+        if out.empty:
+            out["vx"] = []
+            out["vy"] = []
+            out["speed_kmh"] = []
+            return out
+        prev_map = {r["player"]: (float(r["x"]), float(r["y"])) for _, r in prev_df.iterrows()}
+        vxs, vys, kmhs = [], [], []
+        for _, r in out.iterrows():
+            px, py = prev_map.get(r["player"], (float(r["x"]), float(r["y"])))
+            vx = (float(r["x"]) - px) / dt if int(frame_idx) > prev_idx else 0.0
+            vy = (float(r["y"]) - py) / dt if int(frame_idx) > prev_idx else 0.0
+            # Physical speed in km/h on 105m x 68m UEFA pitch
+            speed_mps = float(np.hypot(vx * (105.0 / 120.0), vy * (68.0 / 80.0)))
+            if speed_mps > 10.8:
+                scale = 10.8 / speed_mps
+                vx *= scale
+                vy *= scale
+                speed_mps = 10.8
+            vxs.append(round(vx, 3))
+            vys.append(round(vy, 3))
+            kmhs.append(round(speed_mps * 3.6, 1))
+        out["vx"] = vxs
+        out["vy"] = vys
+        out["speed_kmh"] = kmhs
+        return out
+
+    return _attach_vel(home_now, home_prev), _attach_vel(away_now, away_prev), ball_now

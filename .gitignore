@@ -3,28 +3,41 @@ venv/
 .venv/
 env/
 
-# Python cache
+# Python cache & test artifacts
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
+.pytest_cache/
 .ipynb_checkpoints/
 
-# Data (Ne jamais commit les gros dossiers de données)
+# Datasets & binary model weights (managed via scripts.setup_project)
 open-data/
 open-data-master/
 sample-data/
 sample-data-master/
 wyscout_data/
 data/processed/
+data/corpora/
 models/*.pkl
 models/*.joblib
 models/*.json
+models/*.pt
+*.pt
+*.pth
+*.mp4
+*.mov
+*.mkv
+reports/api_watchlist.json
 
-# Secrets & Config
+# Secrets & local configuration
 .env
+.env.*
+!.env.example
 .streamlit/secrets.toml
+*.pem
+*.key
 
-# Other course TPs
-tp2_fastapi/
-
+# Local scratch workspaces & generated PDF exports
+/tmp/
+/output/

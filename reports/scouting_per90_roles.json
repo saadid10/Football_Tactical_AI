@@ -1,0 +1,107 @@
+{
+  "features_per90": [
+    "passes_per90",
+    "progressive_passes_per90",
+    "pass_accuracy",
+    "final_third_per90",
+    "crosses_per90",
+    "shots_per90",
+    "accelerations_per90",
+    "defensive_duels_per90",
+    "aerial_duels_per90",
+    "mean_start_x",
+    "wide_share"
+  ],
+  "eligible_per90_profiles": 1806,
+  "min_official_minutes": 450.0,
+  "n_tactical_roles": 7,
+  "positional_line_silhouettes": {
+    "Defender": 0.3754,
+    "Midfielder": 0.2124,
+    "Forward": 0.2618
+  },
+  "weighted_hierarchical_silhouette": 0.2867,
+  "baseline_global_k3_silhouette": 0.2892,
+  "roles": [
+    {
+      "role_id": 0,
+      "tactical_role": "Latéral / Piston de Couloir",
+      "positional_line": "Defender",
+      "count": 321,
+      "signature_traits": [
+        "Jeu de couloir",
+        "Hauteur moyenne",
+        "Dernier tiers / 90"
+      ]
+    },
+    {
+      "role_id": 1,
+      "tactical_role": "Stoppeur & Récupérateur Aérien",
+      "positional_line": "Defender",
+      "count": 381,
+      "signature_traits": [
+        "Précision passes",
+        "Duels aériens / 90",
+        "Passes prog. / 90"
+      ]
+    },
+    {
+      "role_id": 2,
+      "tactical_role": "Créateur Offensif / Milieu Haut",
+      "positional_line": "Midfielder",
+      "count": 270,
+      "signature_traits": [
+        "Hauteur moyenne",
+        "Jeu de couloir",
+        "Dernier tiers / 90"
+      ]
+    },
+    {
+      "role_id": 3,
+      "tactical_role": "Meneur Reculé / Regista",
+      "positional_line": "Midfielder",
+      "count": 187,
+      "signature_traits": [
+        "Passes / 90",
+        "Passes prog. / 90",
+        "Précision passes"
+      ]
+    },
+    {
+      "role_id": 4,
+      "tactical_role": "Milieu Box-to-Box & Harcèlement",
+      "positional_line": "Midfielder",
+      "count": 248,
+      "signature_traits": [
+        "Duels aériens / 90",
+        "Duels déf. / 90",
+        "Précision passes"
+      ]
+    },
+    {
+      "role_id": 5,
+      "tactical_role": "Ailier de Percussion & Dribble",
+      "positional_line": "Forward",
+      "count": 148,
+      "signature_traits": [
+        "Passes / 90",
+        "Jeu de couloir",
+        "Centres / 90"
+      ]
+    },
+    {
+      "role_id": 6,
+      "tactical_role": "Avant-Centre Finisseur / Pivot",
+      "positional_line": "Forward",
+      "count": 251,
+      "signature_traits": [
+        "Duels aériens / 90",
+        "Hauteur moyenne",
+        "Tirs / 90"
+      ]
+    }
+  ],
+  "created_at_utc": "2026-12-16T17:00:34.560418+00:00",
+  "base_scouting_profiles_sha256": "76f78eeb0889a6e9dfda2104d9e85616e491e7c6120f71c240668412283be4ab",
+  "output_csv_sha256": "7413e1e3d85d3d66b6104a42241d05bb77fc5462134213e9b72df3a2aa0c65c7"
+}

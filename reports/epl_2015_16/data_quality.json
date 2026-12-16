@@ -1,0 +1,20 @@
+{
+  "raw_shots": 9908,
+  "used_shots": 9907,
+  "excluded_shots": [
+    {
+      "match_id": 3754162,
+      "id": "538f0ed8-576f-420c-adab-09e8c97c34b4",
+      "location": [
+        120.2,
+        1.0
+      ],
+      "outcome": "Goal",
+      "reason": "Missing/nonfinite shot features or coordinates outside the 120 x 80 reference."
+    }
+  ],
+  "raw_shot_goals": 988,
+  "used_shot_goals": 987,
+  "own_goals_counted_in_match_scores_only": 38,
+  "score_mismatches": []
+}

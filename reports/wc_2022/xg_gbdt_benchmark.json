@@ -1,0 +1,102 @@
+{
+  "corpus": "wc_2022_360",
+  "created_at_utc": "2026-12-16T17:01:08.920979+00:00",
+  "algorithm": "HistGradientBoostingClassifier (Non-Linear Monotonic Constraints + Native NaN Split)",
+  "uses_360": true,
+  "features": [
+    "distance_to_goal",
+    "shot_angle_deg",
+    "is_header",
+    "is_penalty",
+    "defenders_in_cone",
+    "nearest_defender_dist",
+    "opponents_within_3m",
+    "gk_in_cone",
+    "gk_dist_to_goal"
+  ],
+  "monotonic_constraints": {
+    "distance_to_goal": -1,
+    "shot_angle_deg": 1,
+    "is_header": -1,
+    "is_penalty": 1,
+    "defenders_in_cone": -1,
+    "nearest_defender_dist": 1,
+    "opponents_within_3m": -1,
+    "gk_in_cone": -1,
+    "gk_dist_to_goal": 0
+  },
+  "selected_hyperparameters": {
+    "max_depth": 3,
+    "learning_rate": 0.05,
+    "max_iter": 160,
+    "min_samples_leaf": 10,
+    "l2_regularization": 1.5
+  },
+  "partitions": {
+    "train_shots": 871,
+    "calibration_shots": 271,
+    "test_shots": 311
+  },
+  "metrics": {
+    "train_5fold_groupkfold_cv": {
+      "roc_auc": 0.7930818615306747,
+      "brier_score": 0.08114234935715153,
+      "log_loss": 0.28870701004258054
+    },
+    "calibration_holdout": {
+      "roc_auc": 0.731518817204301,
+      "brier_score": 0.09911534742513699,
+      "log_loss": 0.33725088815873727
+    },
+    "reserved_final_test_gbdt_monotone": {
+      "roc_auc": 0.8040650406504065,
+      "brier_score": 0.08610400708900078,
+      "log_loss": 0.3079204055041512
+    },
+    "reserved_final_test_logistic_calibrated": {
+      "roc_auc": 0.8187895212285455,
+      "brier_score": 0.09130373731384907,
+      "log_loss": 0.3080359365022694
+    },
+    "reserved_final_test_logistic_raw": {
+      "roc_auc": 0.8187895212285455,
+      "brier_score": 0.0841371856625477,
+      "log_loss": 0.2952455188038276
+    },
+    "statsbomb_provider_reference": {
+      "roc_auc": 0.8338301716350497,
+      "brier_score": 0.07765767385043193,
+      "log_loss": 0.2777484978397111
+    }
+  },
+  "uncertainty_95pct_bootstrap": {
+    "method": "95% percentile intervals; 1000 whole-match bootstrap draws; seed=42",
+    "limitations": "Within-season uncertainty only; cross-match dependence and domain shift are not modelled.",
+    "intervals": {
+      "roc_auc": {
+        "lower": 0.7252193095968745,
+        "upper": 0.8846732068503722
+      },
+      "brier_score": {
+        "lower": 0.06351707806970326,
+        "upper": 0.11083963985700805
+      },
+      "log_loss": {
+        "lower": 0.2321960535273779,
+        "upper": 0.3948452661462875
+      }
+    }
+  },
+  "domain_monotonicity_audit": {
+    "penalty_spot_xg": 0.58468,
+    "shot_12m_with_gk_in_cone_xg": 0.15069,
+    "shot_12m_open_goal_gk_out_xg": 0.15069,
+    "gk_removal_increases_xg": true,
+    "exact_shapley_reconstruction_error": 0.0
+  },
+  "artifacts": {
+    "model_path": "models\\wc_2022_xg_360_gbdt.joblib",
+    "model_sha256": "e6d096d37baf35a6b1e463229ba2c5b29de09e7625a8517cb7dfb2088c8558c5",
+    "features_csv_sha256": "ca158ec00879829d8b0f087cb294b9e8c71f98a991ab01650e624b69354f260c"
+  }
+}

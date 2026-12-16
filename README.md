@@ -1,119 +1,149 @@
 # ⚽ Football Tactical AI
-### Système d'Aide à la Décision Tactique au Football
-**Projet de 5ème Année · Ingénierie IA & Data Science (IADATA)**
+### Système Intelligent d'Analyse Spatiale, Prédictive et Explicable au Football
+**Projet Capstone de 5ème Année · Ingénierie IA & Data Science (IADATA)**
 
 ---
 
-## 👥 Équipe de Projet
-- **Saad-Eddine ID HAISSOUN** : Ingénierie des données, architecture pipeline, coordination et standardisation.
-- **Ziad ZARHOUN** : Modélisation prédictive (Expected Goals xG, Expected Threat xT) et métriques d'évaluation.
-- **Mahdi ELMESKINI** : Dashboard interactif (Streamlit), visualisations spatiales (mplsoccer), profilage & scouting (Clustering + XAI SHAP).
+## 👥 Équipe de Réalisation
+- **Saad-Eddine ID HAISSOUN** — Ingénierie des données multibases, standardisation spatiale 120×80, architecture pipeline & API REST.
+- **Ziad ZARHOUN** — Modélisation prédictive (`Expected Goals xG + StatsBomb 360`, `Expected Threat xT`), calibration & transfert inter-compétitions.
+- **Mahdi ELMESKINI** — Interface analytique *Dark Stadium Pro* (Streamlit), Computer Vision broadcast (`YOLOv8 + ByteTrack`), Scouting (`KMeans` / Cosinus) & Explicabilité XAI (`SHAP`).
 
 ---
 
-## 🏗️ Structure du Projet
+## 🎯 Vue d'Ensemble & Périmètre Vérifié
+
+**Football Tactical AI** unifie l'analyse événementielle, la capture spatiale `StatsBomb 360`, le tracking optique (`25 FPS` & `10 FPS`), la vision par ordinateur sur flux vidéo TV/Broadcast (`.mp4`) et une architecture **Client–Serveur RESTful (`FastAPI`)** dans un référentiel géométrique unique de **120 × 80 unités**.
+
+| Source / Corpus | Volume Vérifié | Contexte Spatial / Tracking | Usage Analytique Principal |
+| :--- | :--- | :--- | :--- |
+| **Mondial 2022 complet** | **64 matchs**, 234 637 événements, 1 453 tirs | **StatsBomb 360 (64/64 matchs, 203 882 frames)** | `xG + 360` (Logistique calibrée **&** `HistGBDT` monotone), **Shapley exact ($2^M$)**, `xT` & Entity Bridge |
+| **Premier League 2015/16** | **380 matchs**, 1 313 773 événements, 9 907 tirs | Événementiel 120×80 (sans 360) | Validation saison complète (`243 / 61 / 76`), `HistGBDT` monotone & transfert inter-compétitions |
+| **Échantillon LOMO Mondial 2022** | **10 matchs**, 38 998 événements, 221 tirs | Événementiel 120×80 | Benchmark rapide en validation croisée *Leave-One-Match-Out* (10 plis) |
+| **Wyscout 2017/18 (5 ligues)** | **1 826 matchs**, 3 071 395 événements, 3 603 joueurs | Coordonnées normalisées `[0–100] → 120×80` | **Minutes officielles Per-90**, Z-scores intra-ligue, **7 Rôles Tactiques**, Radar Centiles, Cosinus & `SHAP` |
+| **Metrica Sports** | **2 matchs complets CSV** | Tracking optique **25 FPS** + vitesses $(v_x, v_y)$ | **Pitch Control Dynamique** (temps d'interception Spearman), **EPV Contextuel (`xT × PC`)** & Voronoï |
+| **SkillCorner Open Data** | **20 matchs** (A-League 2024/25) | Tracking broadcast extrapolé **10 FPS** (`120×80`) | Unifié dans le Tactical Hub (`03 · Tactique` + Pitch Control / EPV) & dashboard dédié multi-périodes |
+| **Studio Vidéo Broadcast IA** | Clips `.mp4` TV / Botola Pro | **YOLOv8 + ByteTrack + Homographie 29 points** | Projection `120×80`, Pitch Control vidéo, Radar HTML5, télémétrie RMSE/cinématique & garde-fou parallaxe 3D ($z > 0$) |
+
+---
+
+## 📊 Résultats Scientifiques Clés (Tests Chronologiques Réservés)
+
+Les modèles principaux sont gelés sur les partitions d'entraînement et évalués sur des tests finaux chronologiques strictement réservés, **sans aucune fuite de données**. Le dépôt confronte systématiquement l'approche linéaire calibrée (`LogisticRegression + Sigmoid`) à un **Gradient Boosting non-linéaire sous contraintes de monotonie métier (`HistGradientBoostingClassifier` + `monotonic_cst`)** expliqué par **valeurs de Shapley coalitionnelles exactes ($2^M$)**. Toutes les sorties sont chaînées par empreintes cryptographiques **SHA-256**.
+
+### 1. Évaluation Intra-Compétition & Benchmark Non-Linéaire (Test Réservé)
+| Compétition & Protocole | Variante Évaluée | ROC-AUC | Score de Brier | Log-Loss |
+| :--- | :--- | :---: | :---: | :---: |
+| **Mondial 2022** *(13 matchs test, 311 tirs)* | **HistGradientBoosting Monotone + 360 (Shapley Exact)** | **`0.8041`** | **`0.0861`** | **`0.3079`** |
+| **Mondial 2022** *(13 matchs test, 311 tirs)* | **Logistique + 360 + Calibration Sigmoid** | **`0.8188`** | **`0.0913`** | **`0.3080`** |
+| **Mondial 2022** *(13 matchs test, 311 tirs)* | Logistique + StatsBomb 360 (brute) | `0.8188` | `0.0841` | `0.2952` |
+| **Mondial 2022** *(13 matchs test, 311 tirs)* | Référence constante (taux train) | `0.5000` | `0.1149` | `0.3919` |
+| **Premier League 2015/16** *(76 matchs test, 2 053 tirs)* | **HistGradientBoosting Monotone (Shapley Exact)** | **`0.7746`** | **`0.0861`** | **`0.2981`** |
+| **Premier League 2015/16** *(76 matchs test, 2 053 tirs)* | **Logistique + Calibration Sigmoid** | **`0.7675`** | **`0.0859`** | **`0.2975`** |
+| **Premier League 2015/16** *(76 matchs test, 2 053 tirs)* | Référence constante (taux train) | `0.5000` | `0.0974` | `0.3455` |
+
+### 2. Test de Transfert Inter-Compétitions (Sans Réentraînement ni Recalibration)
+- **Premier League 2015/16 → Mondial 2022** *(311 tirs, 13 matchs)* : **ROC-AUC = `0.824`** · **Brier = `0.088`**
+- **Mondial 2022 → Premier League 2015/16** *(2 053 tirs, 76 matchs)* : **ROC-AUC = `0.771`** · **Brier = `0.087`**
+
+### 3. Avancées Méthodologiques Majeures
+1. **Contraintes Monotones & Shapley Exact ($2^M$)** (`src/models_gbdt.py`) : élimine l'inversion de signe observationnelle du gardien absent du cône (`xG(sans gardien) ≥ xG(avec gardien)`) et restitue les interactions non-linéaires (xG Penalty = `58,5 %` WC / `87,2 %` EPL) avec erreur d'additivité log-odds `0.0`.
+2. **Scouting Per-90 Minutes, Z-Scores Intra-Ligue & 7 Rôles Tactiques** (`src/scouting_per90.py`) : reconstruction des minutes exactes sur `1 826` feuilles de match Wyscout (`1 806` joueurs $\ge 450$ min), neutralisation du biais de tempo entre les 5 ligues, 7 archétypes tactiques nommés (silhouette Défenseurs `0.3754`) et Radar Centiles polaire.
+3. **Pitch Control Dynamique & EPV Contextuel Off-Ball** (`src/spatial.py`) : vecteurs vitesse instantanés $(v_x, v_y, \text{km/h})$, temps d'interception physique Spearman ($\tau = 0,55\text{ s}$, $105\times 68\text{ m}$ UEFA) et croisement `EPV = xT × Pitch Control`.
+4. **Télémétrie Quantitative Computer Vision & Garde-Fou Parallaxe 3D ($z > 0$)** (`src/video_tracking.py`) : RMSE d'homographie en mètres physiques, plausibilité cinématique ($\le 11,5\text{ m/s}$), persistance ByteTrack et borne analytique $\Delta r = h \cdot \cot\theta_{\text{cam}}$ sur ballons aériens.
+5. **Pont d'Entités Inter-Sources & Tracking Unifié** (`src/entity_bridge.py`) : liaison directe des joueurs d'un match StatsBomb vers leur profil Wyscout Per-90 et intégration des 20 matchs broadcast SkillCorner (10 FPS) au sein du même référentiel `120 × 80`.
+
+---
+
+## 🏗️ Architecture Modulaire du Dépôt
 
 ```text
 Football_Tactical_AI/
 │
-├── open-data/              # Dataset StatsBomb (Events ; 360 non disponible localement) - [Ignoré par Git]
-├── sample-data/            # Dataset Metrica Sports (Tracking 25 FPS) - [Ignoré par Git]
-├── wyscout_data/           # Dataset Wyscout / FBref (Scouting) - [Ignoré par Git]
+├── app.py                          # Application principale Streamlit (Dark Stadium Pro + Studio Vidéo IA)
+├── skillcorner_dashboard.py        # Application dédiée au tracking broadcast SkillCorner (20 matchs, 10 FPS)
+├── Lancer_Dashboard.cmd            # Lanceur rapide du Tactical Hub Streamlit (Port 8501)
+├── Lancer_API_FastAPI.cmd          # Lanceur rapide du serveur REST FastAPI (Port 8000)
+├── Lancer_SkillCorner.cmd          # Lanceur rapide du dashboard SkillCorner (Port 8502)
 │
-├── src/                    # Code source modulaire
-│   ├── __init__.py
-│   └── data_loader.py      # Pipeline de chargement et standardisation JSON -> DataFrame
+├── api/                            # Backend RESTful FastAPI & schémas Pydantic v2
+│   ├── main.py                     # 14 routes REST (Santé, Matchs, Scouting, Prédictions xG/xT, Watchlist CRUD, PDF)
+│   └── schemas.py                  # Contrats de validation Pydantic v2 & exemples OpenAPI
 │
-├── data/
-│   └── processed/          # Tables nettoyées et CSV exportés
+├── src/                            # Moteur analytique, IA et Computer Vision
+│   ├── data_loader.py              # Ingestion StatsBomb & normalisation tabulaire
+│   ├── features.py                 # Variables géométriques (distance euclidienne, angle Al-Kashi)
+│   ├── features_360.py             # Extraction du cône de tir et pression défensive StatsBomb 360
+│   ├── models_xg.py                # Pipelines supervisés linéaires calibrés Expected Goals (xG)
+│   ├── models_gbdt.py              # Gradient Boosting non-linéaire monotone (HistGBDT) & Shapley Exact (2^M)
+│   ├── models_xt.py                # Chaîne de Markov spatiale Expected Threat (grille 12×8)
+│   ├── explainability.py           # SHAP exact additif (log-odds calibrés xG & affinité KMeans)
+│   ├── scouting.py                 # Profilage Wyscout, clustering KMeans & similarité cosinus
+│   ├── scouting_per90.py           # Minutes officielles Per-90, Z-scores intra-ligue, 7 Rôles & Radar Centiles
+│   ├── entity_bridge.py            # Pont inter-sources (StatsBomb ↔ Wyscout) & adaptateur SkillCorner 120×80
+│   ├── spatial.py                  # Voronoï borné, Pitch Control Dynamique (vitesses) & EPV Contextuel
+│   ├── tactical_autopsy.py         # Schémas Starting XI / Tactical Shift & Autopsie des buts (-15s)
+│   ├── tactical_simulation.py      # Moteur d'inférence partagé « What-If » (Streamlit ↔ FastAPI)
+│   ├── video_pipeline.py           # Pipeline GPU YOLOv8 + ByteTrack + Homographie 29 points + H.264
+│   ├── video_tracking.py           # Radar 2D HTML5, Pitch Control vidéo, télémétrie CV & parallaxe 3D (z>0)
+│   ├── skillcorner_loader.py       # Indexation binaire JSONL & lecteur SkillCorner 10 FPS
+│   ├── pdf_export.py               # Générateur vectoriel de fiches tactiques PDF A4 (1 page)
+│   ├── artifacts.py                # Contrôle d'intégrité cryptographique SHA-256 des rapports/modèles
+│   └── ui_theme.py                 # Thème CSS Dark Stadium Pro & blasons vectoriels SVG hors-ligne
 │
-├── models/                 # Modèle xG entraîné (xT et clustering à développer)
-├── notebooks/              # Expérimentations EDA et prototypage
-├── reports/                # Rapports et métriques
-├── docs/                   # Documentation technique
-│
-├── app.py                  # Application Dashboard Streamlit
-├── requirements.txt        # Dépendances Python du projet
-└── README.md               # Présentation et guide de démarrage
+├── scripts/                        # Pipelines reproductibles d'entraînement, d'import et d'audit
+├── tests/                          # Suite de tests unitaires et d'intégration (pytest)
+├── postman/                        # Collection Postman prête à l'emploi (6 dossiers REST)
+├── notebooks/                      # Notebooks d'exploration xG et pipeline vidéo Colab
+├── reports/                        # Métriques vérifiées, grilles xT et rapports de transfert
+└── docs/                           # Guides d'installation, d'API REST et de méthodologie
 ```
 
 ---
 
 ## 🚀 Guide de Démarrage Rapide
 
-### 1. Activer l'environnement virtuel
-Sous Windows (Invite de commandes CMD) :
-```cmd
-venv\Scripts\activate.bat
-```
-Ou sous PowerShell :
+### 1. Préparer l'environnement Python
 ```powershell
-.\venv\Scripts\Activate.ps1
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+*(Pour télécharger ou vérifier les jeux de données ouverts ignorés par Git, consulter [`docs/installation_equipe.md`](docs/installation_equipe.md) et exécuter `.\venv\Scripts\python.exe -m scripts.setup_project --download-data`.)*
 
-### 2. Installer les dépendances
-```cmd
-python -m pip install -r requirements.txt
-```
-
-### 3. Tester le pipeline de données
-```cmd
-python -m src.data_loader
-```
-
-### 4. Reproduire l’évaluation xG (sans téléchargement)
+### 2. Lancer le Tactical Hub Streamlit (Port `8501`)
+Double-cliquer sur **`Lancer_Dashboard.cmd`** ou exécuter :
 ```powershell
-python -m scripts.evaluate_xg
-python -m scripts.generate_notebook --execute
-python -m unittest discover -s tests -v
-python scripts/check_dashboard.py
-python -m scripts.generate_progress_report
+.\venv\Scripts\python.exe -m streamlit run app.py
 ```
-Le premier script produit `reports/xg_evaluation.json`, les prédictions hors match en CSV,
-un graphique de calibration et le modèle local. Le second exécute les cellules du notebook
-et conserve leurs sorties. La validation retire un match entier de l’entraînement à chaque pli.
 
-### 5. Lancer le Dashboard Streamlit
-```cmd
-python -m streamlit run app.py
+### 3. Lancer le Serveur API REST FastAPI (Port `8000`)
+Double-cliquer sur **`Lancer_API_FastAPI.cmd`** ou exécuter :
+```powershell
+.\venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
 ```
-Le tableau de bord s'ouvrira automatiquement à l'adresse : `http://localhost:8501`.
+- **Portail d'accueil :** http://127.0.0.1:8000/
+- **Swagger UI interactif :** http://127.0.0.1:8000/docs
+- **Collection Postman :** importer [`postman/Football_Tactical_AI.postman_collection.json`](postman/Football_Tactical_AI.postman_collection.json) (voir [`docs/guide_api_postman.md`](docs/guide_api_postman.md)).
+
+### 4. Lancer le Dashboard Tracking SkillCorner (Port `8502`)
+Double-cliquer sur **`Lancer_SkillCorner.cmd`** ou exécuter :
+```powershell
+.\venv\Scripts\python.exe -m streamlit run skillcorner_dashboard.py --server.port 8502
+```
+
+### 5. Exécuter la Suite Complète de Tests & Vérifications
+```powershell
+.\venv\Scripts\python.exe -m pytest -q
+.\venv\Scripts\python.exe -m scripts.verify_project
+.\venv\Scripts\python.exe -m scripts.check_dashboard
+.\venv\Scripts\python.exe -m scripts.check_wc2022_dashboard
+.\venv\Scripts\python.exe -m scripts.check_season_dashboard
+```
 
 ---
 
-## 📊 Modules Fonctionnels (Cahier des Charges)
-1. **Module 1 : Ingénierie & standardisation** (Extraction JSON, normalisation grille 120×80, variables géométriques).
-2. **Module 2 : Modélisation prédictive des actions** (xG supervisé, xT chaîne de Markov grille 12×8).
-3. **Module 3 : Analyse spatiale & collective** (Réseaux de passes xT, Pitch Control Voronoï via Tracking Metrica).
-4. **Module 4 : Profilage & explicabilité** (Clustering tactique non supervisé, similarité cosinus, explicabilité locale/globale SHAP).
-
-
-## État réel du prototype — 11 novembre 2026
-
-- Corpus local : **10 matchs, 38 998 événements, 221 tirs hors séances de tirs au but, 27 buts**.
-- Wyscout : **3 603 joueurs et 142 équipes**, consultation des fiches et filtres.
-- Metrica : **2 matchs CSV pris en charge**, match 3 présent dans un autre format.
-- Aucun fichier StatsBomb 360 dans le dossier local attendu ; module non intégré.
-- Développés : loaders, conversions, variables géométriques, baseline xG, shot maps,
-  réseaux de passes par volume, visualiseur de tracking et filtres joueurs.
-- À développer : xT, Pitch Control/Voronoï, clustering, similarité et SHAP.
-
-### Évaluation hors match (10 plis, leave-one-match-out)
-
-| Variante | ROC-AUC | Brier | Log-Loss |
-|---|---:|---:|---:|
-| Logistique sans pondération | 0,7565 | 0,0889 | 0,3194 |
-| Ancienne logistique équilibrée | 0,7481 | 0,1749 | 0,5514 |
-| Constante calculée sur l’entraînement | 0,3464 | 0,1081 | 0,3752 |
-
-Le modèle sans pondération améliore le Brier et la Log-Loss face à la constante sur ce corpus.
-Les résultats sont exploratoires sur un petit corpus, sans test externe final.
-Le modèle de l’interface est réentraîné sur tout le corpus après la validation ; ses prédictions
-sur les matchs déjà présents ne sont pas des prédictions hors échantillon.
-Les métriques affichées sont lues depuis le JSON et associées aux empreintes du modèle et des événements.
-L’API GroupKFold reste disponible pour des expériences complémentaires ; son export est séparé
-(`metrics_xg_groupkfold.json`). Les chiffres de ce README viennent du protocole principal Leave-One-Match-Out.
-La commande de démonstration est détaillée dans `docs/demo_professeur.md`.
-
-Les quatre modules fonctionnels ci-dessus décrivent le périmètre cible, pas des fonctionnalités toutes terminées.
-Le rapport actualisé est dans `reports/rapport_avancement_capstone_2026_11_11.tex`.
+## 📚 Provenance des Données Ouvertes
+- **StatsBomb Open Data (Hudl)** — Événements et captures spatiales `StatsBomb 360` du Mondial 2022 (64 matchs) et événements de Premier League 2015/16 (380 matchs).
+- **Wyscout Public Dataset (Pappalardo et al., *Scientific Data*, Figshare)** — 3 071 395 événements sur les 5 grands championnats européens (saison 2017/18).
+- **Metrica Sports Sample Data** — Données de tracking optique à 25 FPS synchronisées.
+- **SkillCorner Open Data (SkillCorner / PySport)** — 20 rencontres d'A-League 2024/25 avec tracking extrapolé à 10 FPS et phases de jeu.

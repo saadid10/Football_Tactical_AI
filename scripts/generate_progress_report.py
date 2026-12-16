@@ -84,6 +84,12 @@ def latex_body(markdown):
 def generate():
     report = json.loads((ROOT / "reports/xg_evaluation.json").read_text(encoding="utf-8"))
     inventory = report["inventory"]
+    scouting_path = ROOT / "reports/scouting_model.json"
+    scouting = json.loads(scouting_path.read_text(encoding="utf-8")) if scouting_path.is_file() else None
+    xt_path = ROOT / "reports/xt_model.json"
+    xt = json.loads(xt_path.read_text(encoding="utf-8")) if xt_path.is_file() else None
+    audit_path = ROOT / "reports/progress_audit_2026_11_23.json"
+    audit = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.is_file() else None
     lr, balanced, constant = (report["metrics"][name] for name in
                               ["logistic", "logistic_balanced", "constant_train_prevalence"])
     match_rows = "\n".join(f"| {m['match_id']} | {m['label'].replace('|', ':')} |" for m in report["matches"])
@@ -99,9 +105,9 @@ Le système vise à assister un analyste ou un entraîneur. Le prototype actuel 
 
 Les objectifs du projet sont de standardiser les données, construire un modèle Expected Goals (xG), visualiser les actions et préparer l'analyse offensive avancée et le profilage des joueurs.
 
-Le **xG** est une probabilité estimée de but pour un tir. Un xG de 0,20 représente une estimation de 20 %, sans garantir le résultat. Le **xT** (Expected Threat), prévu pour une prochaine phase, valorisera les zones du terrain et les déplacements du ballon, y compris sans tir immédiat.
+Le **xG** est une probabilité estimée de but pour un tir. Un xG de 0,20 représente une estimation de 20 %, sans garantir le résultat. Le **xT** (Expected Threat) valorise les zones du terrain et les déplacements du ballon, y compris sans tir immédiat. Une première version descriptive sur grille 12 × 8 a été implémentée le 23 novembre.
 
-Le périmètre réalisé est distingué des extensions futures dans ce rapport. Les constats reposent sur les fichiers locaux et sur l'exécution des traitements. La conformité à un cahier des charges original non fourni dans les fichiers examinés n'est pas attestée.
+Le périmètre réalisé est distingué des extensions futures dans ce rapport. Les constats reposent sur les fichiers locaux et sur l'exécution des traitements. Le cahier des charges original (six pages, novembre 2026) a été lu le 23 novembre. La conformité reste partielle, comme détaillé ci-dessous.
 
 ## Données intégrées et contrôles
 
@@ -130,7 +136,7 @@ Le pipeline suit le parcours : **JSON/CSV → DataFrames Pandas → extraction d
 
 ### Chargement et standardisation
 
-`src/data_loader.py` construit le catalogue StatsBomb, aplatit les événements et extrait les positions des actions. `src/wyscout_loader.py` charge les joueurs et les équipes ; une conversion de coordonnées y est disponible. L'ingestion complète des événements Wyscout n'est pas encore réalisée.
+`src/data_loader.py` construit le catalogue StatsBomb, aplatit les événements et extrait les positions des actions. `src/wyscout_loader.py` charge les joueurs et les équipes ; une conversion de coordonnées y est disponible. Les événements des cinq championnats Wyscout sont désormais lus en streaming depuis l'archive locale et agrégés en profils de saison, sans charger simultanément tous les événements en mémoire.
 
 `src/tracking_loader.py` charge une frame Metrica et convertit les positions vers le référentiel commun. Les deux fichiers CSV Home/Away sont requis ; une frame inexistante est signalée. Une position de ballon manquante reste manquante, sans être remplacée par le centre du terrain.
 
@@ -146,7 +152,7 @@ Le modèle principal est une **régression logistique sans pondération des clas
 
 Le dashboard propose cinq onglets : catalogue et standardisation ; carte des tirs et xG ; réseau de passes et tracking ; recherche Wyscout ; synthèse d'avancement et métriques.
 
-Le réseau de passes est pondéré par le nombre d'échanges, avec un seuil de trois passes pour afficher un lien. Les positions des joueurs correspondent aux moyennes des positions de départ de leurs passes réussies ; elles ne décrivent pas à elles seules une formation tactique permanente. Le visualiseur Metrica propose les deux matchs CSV, indépendamment du match StatsBomb sélectionné. Sa navigation actuelle reste limitée aux premières frames proposées.
+Le réseau de passes peut être pondéré par le nombre d'échanges ou par la somme des gains xT positifs, avec un seuil de trois passes pour afficher un lien. Les contributions xT signées restent visibles dans le tableau par joueur. Les positions des joueurs correspondent aux moyennes des positions de départ de leurs passes réussies ; elles ne décrivent pas à elles seules une formation tactique permanente. Le visualiseur Metrica propose les deux matchs CSV, indépendamment du match StatsBomb sélectionné. Sa navigation actuelle reste limitée aux premières frames proposées.
 
 La source du xG est explicitée : modèle local lorsqu'il existe, sinon xG StatsBomb s'il est disponible. Aucune probabilité constante n'est inventée en l'absence de ces sources. Les métriques sont chargées depuis un fichier et masquées lorsque les empreintes du modèle ou des événements ne correspondent plus à l'évaluation.
 
@@ -186,13 +192,15 @@ Une courbe de calibration descriptive, utilisant quatre groupes de probabilités
 | Composant | État de cette version | Suite |
 |---|---|---|
 | Ingestion StatsBomb | Exécutée sur {inventory['matches']} matchs | Étendre et diversifier le corpus |
-| Fiches Wyscout | Joueurs et équipes chargés | Exploiter les événements pour des statistiques |
+| Wyscout : fiches et événements de saison | Agrégats calculés sur cinq championnats | Validation et enrichissement des indicateurs |
 | Standardisation et variables | Conversions et caractéristiques implémentées | Vérifier les conventions spatiales |
 | Baseline xG | Modèle exporté, comparaison et validation hors match | Confirmer sur de nouvelles données |
 | Notebook | Cellules exécutées, sorties enregistrées | Enrichir l'analyse exploratoire |
 | Dashboard | Parcours fonctionnels contrôlés automatiquement | Vérification visuelle avant soutenance |
-| xT et Pitch Control | Objectifs futurs | Implémentation et validation |
-| Clustering, similarité, SHAP | Objectifs futurs | Profils et explications |
+| xT sur grille 12 × 8 | Implémentation descriptive, carte et contributions | Validation empirique indépendante |
+| Voronoï | Cellules bornées et parts de surface affichées | Validation tactique et modèles dynamiques éventuels |
+| Clustering et similarité | Groupes statistiques et recherche cosinus implémentés | Validation des rôles et des recommandations |
+| SHAP | Non implémenté | Explications locales et globales |
 
 Les tests automatisés contrôlent la séparation des matchs, le calcul de la constante sans les étiquettes de test, la présence obligatoire de `match_id`, la gestion d'un pli de test à une classe et la reproduction des métriques à partir du CSV exporté.
 
@@ -206,17 +214,17 @@ Les principaux livrables sont : `reports/xg_evaluation.json`, `reports/xg_oof_pr
 - La séparation par match limite le partage des séquences d'un même match entre apprentissage et test, mais des équipes et joueurs reviennent dans plusieurs matchs.
 - Le modèle n'utilise encore que quatre variables et ne modélise pas la pression défensive ou la position du gardien.
 - Les données StatsBomb, Wyscout et Metrica ne décrivent pas nécessairement les mêmes matchs ou périodes ; aucune fusion individuelle entre fournisseurs n'est revendiquée.
-- Le xT, le Pitch Control, le clustering, la similarité et SHAP ne sont pas annoncés comme terminés.
+- Le xT est un prototype descriptif ; Voronoï et le scouting sont exploratoires ; SHAP reste à développer.
 
 ## Plan de travail proposé
 
 | Priorité | Actions | Livrable attendu |
 |---|---|---|
-| 1 | Diversifier les matchs et documenter la qualité des données | Corpus plus représentatif |
-| 2 | Réserver un test externe et étudier les erreurs et la calibration | Évaluation indépendante |
+| 1 | Étendre vers 300+ matchs, intégrer 360 et les agrégats saisonniers | Couverture des sources du cahier |
+| 2 | Réserver 20 % des matchs pour test, calibrer sur le développement et préparer Understat | Évaluation indépendante |
 | 3 | Enrichir les variables puis comparer d'autres modèles avec le même protocole | Comparaison reproductible |
-| 4 | Construire le xT sur une grille 12 × 8 et valoriser les passes | Carte de menace offensive |
-| 5 | Construire les statistiques par joueur, profils, similarité et SHAP | Scouting interprétable |
+| 4 | Confirmer le xT et Voronoï, adapter le tracking 3, calculer vitesse et densité | Analyse spatiale complète |
+| 5 | Valider les groupes de style et les similarités ; ajouter SHAP | Scouting interprétable |
 | 6 | Finaliser la documentation et répéter la démonstration | Prototype et soutenance préparés |
 
 Ce planning est une proposition à adapter au calendrier réel. Un pourcentage global d'achèvement ne serait pas justifié sans pondération des tâches et critères d'acceptation.
@@ -233,7 +241,7 @@ Le corpus contient désormais {inventory['matches']} matchs, {inventory['events'
 
 Nous avons aussi fiabilisé l'évaluation du modèle xG : chaque match est évalué avec un modèle entraîné sur les autres matchs. La régression logistique obtient une AUC d'environ {french(lr['roc_auc'], 3)} et un Brier d'environ {french(lr['brier_score'], 3)}, meilleur que la référence constante sur ce corpus.
 
-Notre prochain objectif est de confirmer ces résultats sur davantage de données, puis d'ajouter le xT et le profilage explicable. Le travail réalisé constitue un prototype analytique fonctionnel avec une première validation reproductible. »
+Notre prochain objectif est de confirmer ces résultats sur davantage de données, puis de valider les groupes de style et de compléter l'explicabilité SHAP. Le travail réalisé constitue un prototype analytique fonctionnel avec une première validation reproductible. »
 
 ## Questions à préparer
 
@@ -256,7 +264,7 @@ Les résultats numériques sont issus de `reports/xg_evaluation.json`, des préd
 Depuis la racine du projet, avec l'environnement Python activé :
 
 1. Exécuter `python -m scripts.evaluate_xg` pour régénérer l'évaluation et le modèle.
-2. Exécuter `python -m scripts.generate_notebook --execute` pour conserver les sorties du notebook.
+2. Exécuter `python -m scripts.train_xt`, `python -m scripts.build_scouting`, puis `python -m scripts.generate_notebook --execute` pour conserver les sorties du notebook.
 3. Exécuter `python -m unittest discover -s tests -v` pour vérifier les invariants de validation.
 4. Exécuter `python scripts/check_dashboard.py` pour les contrôles fonctionnels Streamlit.
 5. Exécuter `python -m scripts.generate_progress_report` pour mettre à jour ce rapport.
@@ -264,14 +272,80 @@ Depuis la racine du projet, avec l'environnement Python activé :
 
 Les traitements utilisent les données déjà présentes ; les téléchargements ne sont pas nécessaires à cette reproduction locale. Les métriques et limites doivent être réexaminées après toute modification du corpus ou de l'algorithme.
 """
+    if xt is not None:
+        xt_section = f"""## Expected Threat ajouté le 23 novembre
+
+Le modèle discrétise le terrain en 96 zones. Il estime les probabilités de tir, de but conditionnel au tir et de transition réussie, puis résout une équation de Bellman par itération. Les passes ratées restent dans le dénominateur et donnent une valeur future nulle. Les tirs au but sont exclus. Les coups de pied arrêtés sont inclus dans cette première version et doivent être étudiés séparément si le protocole l'exige.
+
+Le corpus fournit **{xt['actions_used']} actions**, dont **{xt['move_attempts']} tentatives de déplacement** et **{xt['successful_moves']} déplacements réussis**. Les 96 zones sont observées. L'algorithme converge en **{xt['iterations']} itérations**, avec un résidu inférieur à un milliardième. Cette convergence est une vérification numérique, pas une validation prédictive indépendante.
+
+Le dashboard affiche la carte xT, les contributions nettes par joueur sur le match sélectionné et un réseau de passes pondéré par les gains xT positifs. Les exports sont `reports/xt_model.json`, `reports/xt_scored_moves.csv` et `reports/xt_player_totals.csv`. La méthode de référence est le tutoriel officiel mplsoccer « Expected threat » ; son URL est conservée dans le modèle exporté et dans `src/models_xt.py`.
+
+"""
+        body = body.replace("## Protocole d'évaluation reproductible", xt_section + "## Protocole d'évaluation reproductible")
+    if scouting is not None:
+        scouting_section = f"""## Profils de saison, clustering et similarité ajoutés
+
+Les événements des cinq championnats 2017/18 sont parcourus en streaming. **{scouting['events_processed']} événements** produisent **{scouting['total_profiles']} profils joueur/championnat** pour **{scouting['unique_players']} joueurs distincts**. Un joueur transféré entre championnats peut disposer de plusieurs profils. Les clubs observés viennent des événements et ne sont pas assimilés au club actuel indiqué dans la fiche biographique.
+
+Le modèle utilise douze mesures de style : part de passes, précision des passes, parts de passes vers l'avant et progressives, centres, tirs, duels défensifs, duels aériens, accélérations, position moyenne longitudinale, largeur et présence dans le dernier tiers. Les parts sont calculées sur les événements observés et ne sont pas des mesures par 90 minutes. Une passe progressive correspond ici à une progression d'au moins dix points de pourcentage sur l'axe d'attaque, pas à une distance en mètres.
+
+Les profils éligibles excluent les gardiens et requièrent au moins {scouting['min_events']} événements, {scouting['min_matches']} matchs et les douze caractéristiques renseignées. **{scouting['eligible_profiles']} profils, correspondant à {scouting['eligible_unique_players']} joueurs distincts**, satisfont ces conditions. Les informations biographiques (âge, nationalité, identité) ne servent pas au clustering.
+
+Les variables sont standardisées avant KMeans. Le nombre de groupes est choisi dans une plage fixée de trois à huit, à l'aide de la silhouette interne. Le résultat est **{scouting['selected_k']} groupes**, avec une silhouette de **{french(scouting['silhouette'], 3)}**. Ce score est une mesure de séparation interne et ne démontre pas que les groupes correspondent à des rôles tactiques reconnus.
+
+La similarité cosinus compare les vecteurs standardisés. Le joueur cible est exclu dans tous ses championnats et un filtre permet de restreindre la recherche au même groupe. Les résultats sont des rapprochements statistiques exploratoires, sans validation de recrutement ni correction du niveau des ligues. Les valeurs négatives ne sont pas transformées en scores positifs.
+
+Les exports sont `reports/player_season_profiles.csv`, `reports/scouting_profiles.csv`, `reports/scouting_model.json` et `models/scouting_style.joblib`. Les empreintes relient les profils aux événements, aux fiches et au modèle exporté. SHAP n'est pas implémenté dans cette version.
+
+## Contrôle géométrique par Voronoï
+
+Chaque frame Metrica peut être divisée en cellules attribuées au joueur le plus proche. Les polygones sont bornés aux dimensions du terrain et les parts de surface Home/Away sont affichées. Des tests vérifient que les cellules couvrent exactement le terrain, restent dans ses limites et gèrent les positions dupliquées.
+
+Ce modèle représente une occupation géométrique instantanée dans les unités normalisées utilisées. Il n'utilise ni vitesse, ni orientation, ni temps d'interception et ne doit donc pas être présenté comme une probabilité dynamique de contrôle du ballon.
+
+"""
+        body = body.replace("## Limites et risques maîtrisés", scouting_section + "## Limites et risques maîtrisés")
+    if audit is not None:
+        rows = "\n".join(f"| Module {m['module']} : {m['name']} | {french(m['completion_percent'], 0)} % |" for m in audit['modules'])
+        audit_section = f"""## Confrontation au cahier des charges et avancement estimé
+
+Source : `Cahier_des_charges_Projet_Football_IADATA.pdf`, six pages, fourni le 23 novembre. Les exigences fonctionnelles figurent aux pages 3 et 4, la validation à la page 5 et le planning à la page 6.
+
+**Estimation de revue : environ 60 à 65 % (calcul de la grille : {french(audit["weighted_completion_percent"], 1)} %).** Les quatre modules reçoivent chacun 25 % du poids ; les critères sont pondérés également à l'intérieur de chaque module. Cette grille est choisie pour l'audit, pas imposée par l'encadrant. Elle ne représente ni une note académique ni la précision d'un modèle. Le détail et les preuves sont conservés dans `reports/progress_audit_2026_11_23.json`.
+
+| Module | Estimation interne |
+|---|---:|
+{rows}
+
+Le module 4 dispose maintenant de statistiques de saison, d'un clustering exploratoire et d'un moteur cosinus. La pertinence des rôles et des remplaçants n'a pas encore été validée par un analyste et SHAP reste absent. Les poids et critères de la grille précédente sont conservés ; seules les réalisations constatées ont changé. Les éléments déjà utilisables dans le dashboard sont transversaux et ne sont pas comptés une seconde fois.
+
+| Exigence du cahier | État actuel | Écart à combler |
+|---|---|---|
+| StatsBomb événements et 360, 300+ matchs (p. 4) | 10 matchs et aucun fichier 360 | Élargir le corpus et exploiter les instantanés 360 |
+| Tracking : 3 matchs complets (p. 4) | Deux formats CSV lus ; navigation limitée dans l'interface | Adapter le troisième format et étendre la navigation |
+| Agrégats saisonniers pour 2 500+ joueurs (p. 4) | 2 568 joueurs observés, 2 618 profils joueur/championnat | Enrichir les indicateurs ; seuils de participation pour le modèle |
+| Distance, angle, vitesse et densité adverse (p. 3) | Distance et angle calculés | Ajouter vitesse et densité à partir de positions adaptées |
+| Réseaux volume et xT, Voronoï (p. 4) | Deux pondérations et cellules Voronoï disponibles | Valider l’interprétation tactique et les cas d’usage |
+| Split 80/20, CV et calibration (p. 5) | CV groupée ; courbe descriptive | Réserver un test par matchs et calibrer sans fuite |
+| Benchmark Understat (p. 4) | Absent | Définir des populations et mesures comparables |
+| Clustering, cosinus, explications locales/globales (p. 4) | Clustering et cosinus opérationnels ; SHAP absent | Valider les rôles/recommandations puis développer SHAP |
+
+Le cahier parle d'un référentiel de 120 × 80 « mètres » alors que le code utilise les unités normalisées StatsBomb. Cette différence doit être explicitée et ne justifie pas de calculer des vitesses physiques à partir de ces coordonnées sans conversion adaptée.
+
+Le planning prévoit dix semaines, dont S1–2 pour la collecte, S3–5 pour les features et modèles, S6–7 pour clustering/XAI, S8–9 pour le dashboard et S10 pour les tests et la soutenance. L'état actuel couvre des éléments des phases 1 à 4, dont un premier module de profilage, tout en conservant des écarts de données, d'explicabilité et de validation. Sans date de démarrage ou de soutenance confirmée, un retard calendaire précis n'est pas calculé.
+
+"""
+        body = body.replace("## Plan de travail proposé", audit_section + "## Plan de travail proposé")
     # French number grouping inside prose and cells.
     for number in [inventory["events"], inventory["players"]]:
         body = body.replace(f"{number:,}", f"{number:,}".replace(",", " "))
     REPORT.with_suffix(".md").write_text("# Rapport d'avancement — Football Tactical AI\n\n"
-                                         "**Capstone · Version consolidée du 11 novembre 2026**\n\n" + body, encoding="utf-8")
+                                         "**Capstone · Version consolidée du 23 novembre 2026**\n\n" + body, encoding="utf-8")
     # Retain the open document's existing packages, layout, title and author block.
     existing = REPORT.with_suffix(".tex").read_text(encoding="utf-8")
     preamble = existing.split(r"\begin{document}")[0]
+    preamble = preamble.replace("11 novembre 2026", "23 novembre 2026")
     abstract = ("Ce rapport présente un prototype d'analyse du football associant données, modèle xG et dashboard. "
                 f"Le corpus contient {inventory['matches']} matchs et {inventory['shots_evaluated']} tirs. "
                 "L'évaluation retire un match entier de l'entraînement à chaque pli. "

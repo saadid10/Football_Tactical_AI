@@ -1,0 +1,6 @@
+{
+  "models/epl_2015_16_xg_sigmoid.joblib": "0babdc14ab17181641cf06757d48278b86ac4fdcfa78c284b154ad7ee983b06f",
+  "reports/epl_2015_16/xg_evaluation.json": "58152a56ac29bf2da40db8ffe325c6b05b08d7d16dc013282b34b1cc81ac0141",
+  "reports/epl_2015_16/test_predictions.csv": "284f411a821245f9fa10c9dc1cc95f675c5a64a567d0f9d9a0ce3670e9729fa0",
+  "reports/epl_2015_16/xt_model.json": "7f1adc22748d60443d78822834a37bd04781518d561837ddeb993e30a8bcdd8d"
+}

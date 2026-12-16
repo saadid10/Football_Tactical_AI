@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "snapshot": "2026-11-24",
+  "scope": "Current ten-match StatsBomb prototype, two Metrica tracking games, five domestic Wyscout leagues. Does not import the proposed 380-match extension.",
+  "references": [
+    "https://github.com/hudl/open-data",
+    "https://github.com/metrica-sports/sample-data",
+    "https://figshare.com/collections/Soccer_match_event_dataset/4415000"
+  ],
+  "sources": [
+    {
+      "path": "open-data/data/competitions.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/competitions.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 34887,
+      "sha256": "e6cd42f5d8956d6aa30fb917ce8d4c3b3df1879a93f02f8feba820930a6971fa"
+    },
+    {
+      "path": "open-data/data/matches/43/106.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/matches/43/106.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 119132,
+      "sha256": "b9d7516dc9919a825f04c204ca85487958c8a2431e84140a48e944934661efc7"
+    },
+    {
+      "path": "open-data/data/events/3857276.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/events/3857276.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 2811450,
+      "sha256": "8320cf567b912bac1ff9f5a49deb1263ba5aa2610cf6f3dcf6db60f065bf1e99"
+    },
+    {
+      "path": "open-data/data/events/3869151.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/events/3869151.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 3516112,
+      "sha256": "0157c399b6ff7ec46b265024b5a98ee878d73a8a1a0d5966de3a3d1cfb56a414"
+    },
+    {
+      "path": "open-data/data/events/3869152.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/events/3869152.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 3074345,
+      "sha256": "750ec4a0672adb8c85e89c7bc9e150b911d21a4d2172652273094c8aa7d4c095"
+    },
+    {
+      "path": "open-data/data/events/3869220.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/events/3869220.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 3975140,
+      "sha256": "ca1d27f3a1b2454bf9d0b0b5e44aedecf01f39dde8ee1f3b6198acad3f24f966"
+    },
+    {
+      "path": "open-data/data/events/3869321.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/events/3869321.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 4007550,
+      "sha256": "dd0472e758207eea4dc1726c778f506e91c1f630b3020b101cf111267c2621ed"
+    },
+    {
+      "path": "open-data/data/events/3869354.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/events/3869354.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 2744507,
+      "sha256": "50c32503dc49d25430e9cbf254160bce7e1c7ee0975be826dbf4da413f4c280e"
+    },
+    {
+      "path": "open-data/data/events/3869486.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/events/3869486.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 2901963,
+      "sha256": "455127b456021593874476ee8b5dad01b0166b8da814c095300b6ed608a08993"
+    },
+    {
+      "path": "open-data/data/events/3869519.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/events/3869519.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 3225242,
+      "sha256": "4ee7a0a1484045f49d42e74b7ca1881446ca7245087c6b6d47e536d47d58da6d"
+    },
+    {
+      "path": "open-data/data/events/3869552.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/events/3869552.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 3001771,
+      "sha256": "a8d0c4c65503004d6e12403815b21f65c101b394b7b42bd6c84fc26357d3868e"
+    },
+    {
+      "path": "open-data/data/events/3869685.json",
+      "url": "https://raw.githubusercontent.com/statsbomb/open-data/master/data/events/3869685.json",
+      "provider": "StatsBomb Open Data",
+      "size_bytes": 3757121,
+      "sha256": "a0b0036d50c10a4c8879d1ee9f24a7502ec2cfb264a61951c8d500dfc897ec35"
+    },
+    {
+      "path": "sample-data/data/Sample_Game_1/Sample_Game_1_RawTrackingData_Home_Team.csv",
+      "url": "https://raw.githubusercontent.com/metrica-sports/sample-data/master/data/Sample_Game_1/Sample_Game_1_RawTrackingData_Home_Team.csv",
+      "provider": "Metrica Sports Sample Data",
+      "size_bytes": 32927970,
+      "sha256": "0a3d0eff7785950379c587d3597b86a2d91c2492281b4652e1abb97c99b6b364",
+      "hash_normalization": "utf8-universal-newlines"
+    },
+    {
+      "path": "sample-data/data/Sample_Game_1/Sample_Game_1_RawTrackingData_Away_Team.csv",
+      "url": "https://raw.githubusercontent.com/metrica-sports/sample-data/master/data/Sample_Game_1/Sample_Game_1_RawTrackingData_Away_Team.csv",
+      "provider": "Metrica Sports Sample Data",
+      "size_bytes": 32927082,
+      "sha256": "0a3df68a92af0290ede472e62de3b6489ddee29223da09bdf0cf76c8e0ab0618",
+      "hash_normalization": "utf8-universal-newlines"
+    },
+    {
+      "path": "sample-data/data/Sample_Game_2/Sample_Game_2_RawTrackingData_Home_Team.csv",
+      "url": "https://raw.githubusercontent.com/metrica-sports/sample-data/master/data/Sample_Game_2/Sample_Game_2_RawTrackingData_Home_Team.csv",
+      "provider": "Metrica Sports Sample Data",
+      "size_bytes": 32031497,
+      "sha256": "3f9990ac204b07133e4202441d6fcbb386897c7c7f81e1bc3ce4d35bc8644694",
+      "hash_normalization": "utf8-universal-newlines"
+    },
+    {
+      "path": "sample-data/data/Sample_Game_2/Sample_Game_2_RawTrackingData_Away_Team.csv",
+      "url": "https://raw.githubusercontent.com/metrica-sports/sample-data/master/data/Sample_Game_2/Sample_Game_2_RawTrackingData_Away_Team.csv",
+      "provider": "Metrica Sports Sample Data",
+      "size_bytes": 29768870,
+      "sha256": "aa639f40762eade46c389020fe4458266b5ba14027b1e96e22e75db62803718b",
+      "hash_normalization": "utf8-universal-newlines"
+    },
+    {
+      "path": "wyscout_data/players.json",
+      "url": "https://ndownloader.figshare.com/files/15073721",
+      "provider": "Wyscout public dataset / Figshare",
+      "size_bytes": 1737347,
+      "sha256": "877a111cb1005b73df5645e9338bd74fb4b496bace2fbc545a72abb3b73efa2e"
+    },
+    {
+      "path": "wyscout_data/teams.json",
+      "url": "https://ndownloader.figshare.com/files/15073697",
+      "provider": "Wyscout public dataset / Figshare",
+      "size_bytes": 27404,
+      "sha256": "9f7a4a3b3d92c0be33f40613ad6e6eb4316c3b9771ec74c61a22c9b8ece23a4d"
+    },
+    {
+      "path": "wyscout_data/events.zip",
+      "url": "https://ndownloader.figshare.com/files/14464685",
+      "provider": "Wyscout public dataset / Figshare",
+      "size_bytes": 77323413,
+      "sha256": "877e015b716ffdeea18f04418e3f24fed307ed03c37ff305cabe1f47c4822a45"
+    },
+    {
+      "path": "wyscout_data/matches.zip",
+      "url": "https://ndownloader.figshare.com/files/14464622",
+      "provider": "Wyscout public dataset / Figshare",
+      "size_bytes": 645097,
+      "sha256": "c8f92bb7533e5c127e043cee764c991b5c25b4f5e70a65be931baae0b1765ce9"
+    }
+  ]
+}

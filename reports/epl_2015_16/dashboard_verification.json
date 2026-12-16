@@ -1,0 +1,15 @@
+{
+  "status": "passed",
+  "created_at_utc": "2026-12-16T17:17:54.423524+00:00",
+  "app_sha256": "039d0b29c048a0a771d54c2a54ca8f05d3d21ad7af217388f757a68bbf2fde66",
+  "evaluation_sha256": "58152a56ac29bf2da40db8ffe325c6b05b08d7d16dc013282b34b1cc81ac0141",
+  "checks": [
+    "380 matches visible",
+    "train/calibration/test fixtures and both teams",
+    "official match goals",
+    "readable xG and xT results",
+    "out-of-bounds shot explicitly unscored",
+    "switch back to original 10-match corpus",
+    "stale model triggers provider fallback"
+  ]
+}

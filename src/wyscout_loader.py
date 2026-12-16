@@ -1,10 +1,19 @@
 import json
+import re
 from pathlib import Path
 import pandas as pd
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 WYSCOUT = ROOT / "wyscout_data"
+_UNICODE_ESCAPE_RE = re.compile(r"\\u([0-9a-fA-F]{4})")
+
+
+def decode_wyscout_text(value):
+    """Decode literal \\uXXXX escape sequences stored in Wyscout JSON strings."""
+    if not isinstance(value, str) or "\\u" not in value:
+        return value
+    return _UNICODE_ESCAPE_RE.sub(lambda match: chr(int(match.group(1), 16)), value)
 
 
 def load_wyscout_players() -> pd.DataFrame:
@@ -20,16 +29,16 @@ def load_wyscout_players() -> pd.DataFrame:
     for p in data:
         rows.append({
             "player_id": p.get("wyId"),
-            "short_name": p.get("shortName"),
-            "first_name": p.get("firstName"),
-            "last_name": p.get("lastName"),
+            "short_name": decode_wyscout_text(p.get("shortName")),
+            "first_name": decode_wyscout_text(p.get("firstName")),
+            "last_name": decode_wyscout_text(p.get("lastName")),
             "birth_date": p.get("birthDate"),
             "height": p.get("height"),
             "weight": p.get("weight"),
             "foot": p.get("foot"),
-            "role": p.get("role", {}).get("name"),
+            "role": decode_wyscout_text(p.get("role", {}).get("name")),
             "role_code": p.get("role", {}).get("code2"),
-            "passport_country": p.get("passportArea", {}).get("name"),
+            "passport_country": decode_wyscout_text(p.get("passportArea", {}).get("name")),
             "current_team_id": p.get("currentTeamId")
         })
     return pd.DataFrame(rows)
@@ -48,9 +57,9 @@ def load_wyscout_teams() -> pd.DataFrame:
     for t in data:
         rows.append({
             "team_id": t.get("wyId"),
-            "team_name": t.get("name"),
-            "official_name": t.get("officialName"),
-            "country": t.get("area", {}).get("name"),
+            "team_name": decode_wyscout_text(t.get("name")),
+            "official_name": decode_wyscout_text(t.get("officialName")),
+            "country": decode_wyscout_text(t.get("area", {}).get("name")),
             "type": t.get("type")
         })
     return pd.DataFrame(rows)

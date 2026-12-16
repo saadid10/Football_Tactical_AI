@@ -1,0 +1,151 @@
+{
+  "date_verification": "2026-11-25",
+  "xg": {
+    "inventory": {
+      "matches": 10,
+      "events": 38998,
+      "shots_extracted": 221,
+      "shots_evaluated": 221,
+      "shots_dropped": 0,
+      "goals": 27,
+      "players": 3603,
+      "teams": 142,
+      "statsbomb_360_files": 0
+    },
+    "metrics": {
+      "logistic": {
+        "roc_auc": 0.7564910271095837,
+        "brier_score": 0.08891631070017636,
+        "log_loss": 0.3194163594936762
+      },
+      "logistic_balanced": {
+        "roc_auc": 0.7480908743795341,
+        "brier_score": 0.17494015898325094,
+        "log_loss": 0.551389141872212
+      },
+      "constant_train_prevalence": {
+        "roc_auc": 0.3464108438335243,
+        "brier_score": 0.10809217951716833,
+        "log_loss": 0.3751888210694001
+      }
+    },
+    "features": [
+      "distance_to_goal",
+      "shot_angle_deg",
+      "is_header",
+      "is_penalty"
+    ],
+    "protocol": "LeaveOneGroupOut by match_id (one match held out per fold)",
+    "model_sha256": "6cfc15b11e8287f1a9b509fa08a0a38b03dcdbbd1d165b817c7bd2f0fdfd3b30"
+  },
+  "xt": {
+    "nx": 12,
+    "ny": 8,
+    "actions_used": 20492,
+    "move_attempts": 20271,
+    "successful_moves": 18367,
+    "iterations": 127,
+    "bellman_residual": 8.013676389140301e-10
+  },
+  "scouting": {
+    "unique_players": 2568,
+    "total_profiles": 2618,
+    "eligible_profiles": 1867,
+    "eligible_unique_players": 1854,
+    "selected_k": 3,
+    "silhouette": 0.28919174960708605,
+    "events_processed": 3071395
+  },
+  "groups": [
+    {
+      "cluster": 0,
+      "effectif": 796,
+      "activite_couloirs": 0.6094315707,
+      "part_tirs": 0.0161807524,
+      "position_moyenne": 0.5502528783
+    },
+    {
+      "cluster": 1,
+      "effectif": 780,
+      "activite_couloirs": 0.287071985,
+      "part_tirs": 0.0078239184,
+      "position_moyenne": 0.4123017987
+    },
+    {
+      "cluster": 2,
+      "effectif": 291,
+      "activite_couloirs": 0.3573369742,
+      "part_tirs": 0.0393766809,
+      "position_moyenne": 0.6417665581
+    }
+  ],
+  "cosine_example": {
+    "target": "L. Messi",
+    "target_team": "Barcelona",
+    "competition": "Spain",
+    "season": "2017/18",
+    "cluster": 0,
+    "same_cluster": true,
+    "results": [
+      {
+        "short_name": "R. Saponara",
+        "competition": "Italy",
+        "observed_teams": "Fiorentina",
+        "cosine_similarity": 0.9434356075
+      },
+      {
+        "short_name": "Philippe Coutinho",
+        "competition": "England",
+        "observed_teams": "Liverpool",
+        "cosine_similarity": 0.943262281
+      },
+      {
+        "short_name": "Muniain",
+        "competition": "Spain",
+        "observed_teams": "Athletic Club",
+        "cosine_similarity": 0.9163416428
+      }
+    ]
+  },
+  "voronoi": {
+    "game": 1,
+    "frame": 50,
+    "home_players": 11,
+    "away_players": 11,
+    "home_share_percent": 42.274502849113965,
+    "away_share_percent": 57.725497150886035
+  },
+  "verification": {
+    "unit_tests": {
+      "passed": 19,
+      "failed": 0
+    },
+    "general_checks": {
+      "passed": 85,
+      "failed": 0,
+      "warnings": 1,
+      "warning": "Modifications locales et nouveaux livrables non commités sur main ; une branche distincte a servi à la publication du projet."
+    },
+    "dashboard": {
+      "passed": true,
+      "method": "Streamlit AppTest",
+      "scenarios": [
+        "10 matchs et équipes",
+        "xT et réseaux pondérés",
+        "deux matchs tracking et Voronoï",
+        "profils et similarité",
+        "recherche de joueurs",
+        "modèle absent",
+        "métriques périmées"
+      ]
+    }
+  },
+  "references": {
+    "evaluation": "reports/xg_evaluation.json",
+    "xt": "reports/xt_model.json",
+    "scouting": "reports/scouting_model.json",
+    "profiles": "reports/scouting_profiles.csv",
+    "audit": "reports/progress_audit_2026_11_23.json",
+    "github": "https://github.com/saadid10/Football_Tactical_AI"
+  }
+}

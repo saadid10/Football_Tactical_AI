@@ -20,12 +20,13 @@ def read_json(path: Path):
         return json.load(file)
 
 
-def load_match_catalog() -> pd.DataFrame:
+def load_match_catalog(statsbomb_root=None) -> pd.DataFrame:
     """
     Parcourt le dossier matches de StatsBomb et retourne un DataFrame
     contenant uniquement les matchs dont les evenements existent.
     """
-    matches_dir = STATSBOMB / "matches"
+    source = Path(statsbomb_root) if statsbomb_root is not None else STATSBOMB
+    matches_dir = source / "matches"
     if not matches_dir.is_dir():
         raise FileNotFoundError(
             f"Dossier introuvable : {matches_dir}\n"
@@ -37,7 +38,7 @@ def load_match_catalog() -> pd.DataFrame:
         matches = read_json(comp_season_file)
         for m in matches:
             match_id = m.get("match_id")
-            events_path = STATSBOMB / "events" / f"{match_id}.json"
+            events_path = source / "events" / f"{match_id}.json"
             if not events_path.is_file():
                 continue
 
@@ -61,12 +62,13 @@ def load_match_catalog() -> pd.DataFrame:
     return df
 
 
-def load_events(match_id: int) -> pd.DataFrame:
+def load_events(match_id: int, statsbomb_root=None) -> pd.DataFrame:
     """
     Charge les evenements d'un match StatsBomb et extrait les coordonnees x, y
     ainsi que les informations cles pour les tirs et les passes.
     """
-    events_path = STATSBOMB / "events" / f"{match_id}.json"
+    source = Path(statsbomb_root) if statsbomb_root is not None else STATSBOMB
+    events_path = source / "events" / f"{match_id}.json"
     if not events_path.is_file():
         raise FileNotFoundError(f"Fichier evenements introuvable pour match_id={match_id} : {events_path}")
 

@@ -1,0 +1,10 @@
+{
+  "provider": "StatsBomb / Hudl Open Data",
+  "repository": "https://github.com/hudl/open-data",
+  "commit": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb",
+  "competition_id": 43,
+  "season_id": 106,
+  "competition": "FIFA World Cup",
+  "season": "2022",
+  "pinned_at_utc": "2026-11-25T11:38:24.273134+00:00"
+}

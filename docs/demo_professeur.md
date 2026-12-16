@@ -1,45 +1,36 @@
-# Démonstration Capstone — 5 à 7 minutes
+# Guide de Présentation Technique — Football Tactical AI
 
-## Préparation
+Ce document résume le parcours fonctionnel complet de la plateforme **Football Tactical AI** lors d'une revue technique ou académique.
 
-Depuis la racine, utiliser le Python de l'environnement existant :
+---
 
-```powershell
-.\venv\Scripts\python.exe -m streamlit run app.py
-```
+## 1. Démarrage des Services
+1. **API REST FastAPI (Port `8000`) :** exécuter `Lancer_API_FastAPI.cmd` (`http://127.0.0.1:8000/docs`).
+2. **Tactical Hub Streamlit (Port `8501`) :** exécuter `Lancer_Dashboard.cmd` (`http://127.0.0.1:8501`).
+3. **Tracking SkillCorner (Port `8502`, optionnel) :** exécuter `Lancer_SkillCorner.cmd` (`http://127.0.0.1:8502`).
 
-Ouvrir l'adresse indiquée par Streamlit et garder le rapport LaTeX/PDF disponible.
-Les données et le modèle ont déjà été préparés. Pour les régénérer :
+---
 
-```powershell
-.\venv\Scripts\python.exe -m scripts.generate_notebook --execute
-.\venv\Scripts\python.exe -m scripts.generate_progress_report
-```
+## 2. Parcours Fonctionnel en 6 Étapes
 
-Le notebook réexécute le pipeline et sauvegarde le modèle, les prédictions hors match,
-les métriques et le graphique. Le rapport est ensuite mis à jour depuis ces résultats.
+1. **Module 01 · Données & Standardisation (`120 × 80`)**
+   - Corpus actif par défaut : **Mondial 2022 · 64 matchs + 360** (`234 637` événements, `203 882` frames `StatsBomb 360`, partitions `40 / 11 / 13`).
+   - Bascule instantanée vers **Premier League 2015/16 · 380 matchs** (`1,31 M` événements, partitions `243 / 61 / 76`).
 
-## Déroulé
+2. **Module 02 · Modélisation xG, StatsBomb 360, SHAP & Simulateur What-If**
+   - Sélectionner par exemple **2022-12-01 | Canada 1 - 2 Morocco** : carte des tirs différenciant les deux équipes, explication additive exacte **SHAP** tir par tir, inspecteur spatial **StatsBomb 360**, grille **Expected Threat (xT 12×8)** et export **PDF vectoriel 1 page**.
+   - Ouvrir le **Simulateur Tactique « What-If »** et activer le mode **Client HTTP → API REST FastAPI** pour démontrer l'inférence temps réel `POST /predict/xg` et `POST /predict/xt`.
 
-1. **Présenter l'objectif.** Transformer les événements de football en indicateurs et visualisations utiles à l'analyse.
-2. **Montrer le catalogue.** 10 matchs, 38 998 événements ; référentiel 120 × 80 unités. Les trois fournisseurs ne décrivent pas nécessairement les mêmes matchs.
-3. **Choisir Canada–Maroc.** Montrer les tirs, leur angle et leur distance, puis expliquer la taille des marqueurs xG. Préciser que les prédictions affichées viennent du modèle réentraîné sur tout le corpus.
-4. **Montrer un réseau de passes.** Les liens représentent le nombre d'échanges ; le xT n'est pas encore développé.
-5. **Passer au tracking Metrica.** Choisir un des deux matchs CSV et déplacer le sélecteur de frame. Ces matchs sont indépendants du match StatsBomb sélectionné.
-6. **Montrer le scouting.** Filtrer par nom, poste ou pays ; il s'agit de fiches consultables, le clustering reste à développer.
-7. **Ouvrir les résultats.** Expliquer les 10 plis leave-one-match-out : chaque match est évalué sans avoir servi à entraîner le modèle qui le prédit. AUC 0,7565 ; Brier 0,0889 contre 0,1081 pour la constante apprise sur les autres matchs.
-8. **Présenter la suite.** Élargissement du corpus, test externe, xT puis profils et explicabilité.
+3. **Module 03 · Réseaux de Passes, Tracking Optique & Autopsie Tactique des Buts**
+   - Comparer le réseau de passes pondéré par volume puis par gains `xT` positifs.
+   - Inspecter le tracking **Metrica 25 FPS** avec partition géométrique de **Voronoï bornée**.
+   - Parcourir la chronologie des systèmes (`Starting XI` & `Tactical Shift`) et l'**Autopsie Tactique des Buts** (fenêtre `-15 s`, erreurs défensives, construction et cône 360).
 
-## Formulation conseillée
+4. **Module 04 · Scouting Wyscout & Explicabilité XAI**
+   - Explorer les **1 867 profils éligibles** des 5 championnats européens (`KMeans k=3`, similarité cosinus hors auto-correspondance, décomposition SHAP de l'affinité au cluster et export PDF Scouting).
 
-« Nous avons un prototype analytique fonctionnel avec une chaîne de traitement reproductible.
-Nous avons aussi fiabilisé la validation : les matchs d'évaluation sont séparés de l'entraînement.
-Le modèle améliore les erreurs probabilistes face à une référence constante sur le corpus actuel.
-Ces résultats restent préliminaires, car nous travaillons sur dix matchs d'une même compétition. »
+5. **Module 05 · Validation Scientifique & Transfert Inter-Compétitions**
+   - Présenter le test de transfert sans réentraînement (`EPL 2015/16 ↔ Mondial 2022`), les intervalles bootstrap par match à 95 %, la courbe de fiabilité et l'importance globale SHAP.
 
-## Points à expliquer clairement
-
-- Les anciens scores sur l'entraînement ne sont pas comparables directement aux nouveaux scores hors match.
-- Le xT, Pitch Control, clustering et SHAP restent des objectifs futurs.
-- Les données 360 ne sont pas disponibles dans le dossier local attendu.
-- Les contrôles automatisés de l'interface vérifient les parcours ; une répétition visuelle avant la présentation reste utile.
+6. **Studio Vidéo Broadcast (Computer Vision Local)**
+   - Activer **« Ouvrir le Studio Vidéo (Broadcast IA) »** dans la barre latérale : lecture synchronisée vidéo `.mp4` annotée ↔ **Radar 2D HTML5 animé** avec contrôle Voronoï live, homographie 29 points et calcul `xG 360 + SHAP` sur la frame du tir.

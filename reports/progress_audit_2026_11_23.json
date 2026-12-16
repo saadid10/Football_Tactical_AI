@@ -1,0 +1,160 @@
+{
+  "date": "2026-11-23",
+  "source": {
+    "path": "C:\\Users\\saaad\\Downloads\\Cahier_des_charges_Projet_Football_IADATA.pdf",
+    "sha256": "aff2163b063fcccc664a0dcae4b201e7eb734e0c240bdbd0de38b0af42f1a0f7",
+    "pages": 6
+  },
+  "method": "Estimation de revue : modules de poids égal (25 %), critères de poids égal dans chaque module. Pondération choisie pour cet audit, non imposée par l’encadrant. Les éléments transversaux ne sont pas comptés une seconde fois.",
+  "modules": [
+    {
+      "module": 1,
+      "name": "Données et features",
+      "weight_percent": 25,
+      "criteria": [
+        {
+          "requirement": "Extraction et ingestion des sources",
+          "page": 3,
+          "completion": 1,
+          "evidence": "Pipeline StatsBomb, événements Wyscout des cinq championnats, fiches et tracking CSV intégrés."
+        },
+        {
+          "requirement": "Normalisation géométrique",
+          "page": 3,
+          "completion": 0.75,
+          "evidence": "Échelles converties ; sens des axes et sens d’attaque multibase à valider ; unités StatsBomb, pas mètres physiques."
+        },
+        {
+          "requirement": "Distance, angle, vitesse de progression, densité adverse",
+          "page": 3,
+          "completion": 0.5,
+          "evidence": "Distance et angle présents ; vitesse et densité absentes."
+        },
+        {
+          "requirement": "Couverture et sources prévues",
+          "page": 4,
+          "completion": 0,
+          "evidence": "Couverture finale encore incomplète : 10/300+ StatsBomb, 360 absent, 2/3 tracking CSV, Understat absent. Agrégats observés de saison désormais disponibles pour 2 568 joueurs."
+        }
+      ],
+      "completion_percent": 56.25
+    },
+    {
+      "module": 2,
+      "name": "Modèles xG et xT",
+      "weight_percent": 25,
+      "criteria": [
+        {
+          "requirement": "Classification xG",
+          "page": 3,
+          "completion": 1,
+          "evidence": "Logistique sauvegardée et prédictions fonctionnelles."
+        },
+        {
+          "requirement": "xT 12 x 8 et valeur des déplacements",
+          "page": 3,
+          "completion": 0.75,
+          "evidence": "Ajouté ce jour : convergence, carte, delta xT signé et contributions ; validation empirique indépendante à faire."
+        },
+        {
+          "requirement": "Séparation train/test et validation croisée",
+          "page": 5,
+          "completion": 0.5,
+          "evidence": "Leave-one-match-out opérationnel ; pas de test final 80/20 réservé."
+        },
+        {
+          "requirement": "Calibration et validation externe Understat",
+          "page": 4,
+          "completion": 0,
+          "evidence": "Courbe descriptive présente ; pas de calibration apprise sur validation ni benchmark externe."
+        }
+      ],
+      "completion_percent": 56.25
+    },
+    {
+      "module": 3,
+      "name": "Analyse spatiale et collective",
+      "weight_percent": 25,
+      "criteria": [
+        {
+          "requirement": "Réseaux de passes volume et xT",
+          "page": 4,
+          "completion": 1,
+          "evidence": "Volume existant ; pondération par gains xT positifs ajoutée ce jour."
+        },
+        {
+          "requirement": "Pitch Control par diagrammes de Voronoï",
+          "page": 4,
+          "completion": 0.75,
+          "evidence": "Cellules Voronoï bornées, surfaces et affichage Home/Away ajoutés et testés ; interprétation tactique à valider. Modèle géométrique statique, sans dynamique."
+        }
+      ],
+      "completion_percent": 87.5
+    },
+    {
+      "module": 4,
+      "name": "Profilage et XAI",
+      "weight_percent": 25,
+      "criteria": [
+        {
+          "requirement": "Clustering des rôles tactiques",
+          "page": 4,
+          "completion": 0.75,
+          "evidence": "KMeans sur 12 mesures de style standardisées, choix k=3 par silhouette interne 0,289 ; validation des rôles tactiques par un analyste encore nécessaire."
+        },
+        {
+          "requirement": "Recherche par similarité cosinus",
+          "page": 4,
+          "completion": 0.75,
+          "evidence": "Recherche cosinus fonctionnelle, seuils de participation, gardiens et cible exclus ; pertinence réelle des remplaçants non validée."
+        },
+        {
+          "requirement": "Explicabilité locale et globale SHAP",
+          "page": 4,
+          "completion": 0,
+          "evidence": "Non implémentée."
+        }
+      ],
+      "completion_percent": 50.0
+    }
+  ],
+  "weighted_completion_percent": 62.5,
+  "communicated_range_percent": [
+    60,
+    65
+  ],
+  "before_today_estimate_percent": 28.125,
+  "not_a_grade_or_accuracy": true,
+  "timeline": "10 semaines dans le cahier ; date de début et date limite de soutenance non connues.",
+  "next_steps": [
+    "Valider avec un analyste les groupes de style et la pertinence des joueurs similaires ; ajouter SHAP local/global.",
+    "Étendre StatsBomb vers 300+ matchs et intégrer 360 ; adapter le troisième tracking ; ajouter vitesse et densité adverse.",
+    "Réserver un test final par matchs, calibrer sur le développement et définir un benchmark Understat comparable.",
+    "Vérifier visuellement tous les parcours puis finaliser le rapport académique et la soutenance."
+  ],
+  "verification": {
+    "unit_tests": {
+      "passed": 19,
+      "failed": 0
+    },
+    "python_dependency_check": "No broken requirements found",
+    "dashboard": "Passed: 10 matches and teams; xT weights; both tracking games and Voronoi areas; season profiles, league/target change and same-cluster cosine search; literal/name searches; missing model and stale metrics.",
+    "latex": "Compiled successfully with the built-in desktop compiler",
+    "limits": "Functional checks do not establish external scientific validity or complete conformance to the specification.",
+    "general_checks": {
+      "passed": 84,
+      "failed": 0,
+      "warnings": [
+        "Uncommitted changes",
+        "No configured Git remote"
+      ]
+    }
+  },
+  "before_this_increment_percent": 39.0625,
+  "new_deliverables": [
+    "Player-season event profiles from five domestic leagues",
+    "KMeans style clusters",
+    "Cosine similarity search",
+    "Bounded Voronoi on Metrica frames"
+  ]
+}

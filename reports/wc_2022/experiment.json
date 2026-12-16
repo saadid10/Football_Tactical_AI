@@ -1,0 +1,44 @@
+{
+  "primary_variant": "logistic_360_sigmoid",
+  "baseline_variant": "logistic_sigmoid",
+  "base_algorithm_without_360": "StandardScaler(train) + LogisticRegression(C=1, unweighted, lbfgs, seed=42)",
+  "base_algorithm_with_360": "SimpleImputer(median, train) + StandardScaler(train) + LogisticRegression(C=1, unweighted, lbfgs, seed=42)",
+  "calibration": "sigmoid fitted on 11 separate calibration matches using FrozenEstimator",
+  "cv": "5-fold GroupKFold on the 40 training matches only, diagnostic, no hyperparameter search",
+  "test_comparisons": [
+    "logistic",
+    "logistic_sigmoid",
+    "logistic_360",
+    "logistic_360_sigmoid",
+    "constant_train_prevalence",
+    "statsbomb_reference"
+  ],
+  "test_policy": "Final test is excluded from training, calibration, CV and model selection. Report all predeclared variants without choosing on final scores.",
+  "features_baseline": [
+    "distance_to_goal",
+    "shot_angle_deg",
+    "is_header",
+    "is_penalty"
+  ],
+  "features_360": [
+    "distance_to_goal",
+    "shot_angle_deg",
+    "is_header",
+    "is_penalty",
+    "defenders_in_cone",
+    "nearest_defender_dist",
+    "opponents_within_3m",
+    "gk_in_cone",
+    "gk_dist_to_goal"
+  ],
+  "added_360_features": [
+    "defenders_in_cone",
+    "nearest_defender_dist",
+    "opponents_within_3m",
+    "gk_in_cone",
+    "gk_dist_to_goal"
+  ],
+  "sklearn_version": "1.9.1",
+  "split_sha256": "4417d354ca0a1996da75c805cefda9fb21ab99c1c25f31e6403669771f5fbf32",
+  "source_commit": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb"
+}

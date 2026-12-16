@@ -1,0 +1,280 @@
+{
+  "info": {
+    "_postman_id": "8c54f9a2-41e3-4b9c-9a11-7e5c2198f401",
+    "name": "Football Tactical AI — API REST Intelligente (FastAPI)",
+    "description": "Collection complète de démonstration pour le module 'Développement d'Applications Intelligentes'. Couvre GET, POST, DELETE, les prédictions IA (xG + 360 + SHAP, xT, Scouting KMeans/Cosinus) ainsi que la validation Pydantic et la gestion des erreurs HTTP (200, 201, 400, 404, 422).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Système & Modèles IA (GET)",
+      "item": [
+        {
+          "name": "GET /health — État du serveur",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "GET /models — Catalogue des modèles IA & métriques",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/models",
+              "host": ["{{base_url}}"],
+              "path": ["models"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Matchs StatsBomb (GET + 404)",
+      "item": [
+        {
+          "name": "GET /matches — Matchs du Maroc au Mondial 2022",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/matches?corpus=wc_2022&team=Morocco",
+              "host": ["{{base_url}}"],
+              "path": ["matches"],
+              "query": [
+                { "key": "corpus", "value": "wc_2022" },
+                { "key": "team", "value": "Morocco" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /matches/3857276 — Détail Canada 1 - 2 Maroc (xG 360 & xT)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/matches/3857276",
+              "host": ["{{base_url}}"],
+              "path": ["matches", "3857276"]
+            }
+          }
+        },
+        {
+          "name": "GET /matches/9999999 — Test erreur 404 Not Found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/matches/9999999",
+              "host": ["{{base_url}}"],
+              "path": ["matches", "9999999"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Scouting Wyscout (GET + 404)",
+      "item": [
+        {
+          "name": "GET /players/search?q=Mbappe — Recherche sans accent",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/search?q=Mbappe",
+              "host": ["{{base_url}}"],
+              "path": ["players", "search"],
+              "query": [
+                { "key": "q", "value": "Mbappe" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /players/France:353833/similar — Top 5 profils proches de K. Mbappé",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/France:353833/similar?top_k=5&same_cluster=false",
+              "host": ["{{base_url}}"],
+              "path": ["players", "France:353833", "similar"],
+              "query": [
+                { "key": "top_k", "value": "5" },
+                { "key": "same_cluster", "value": "false" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /players/Unknown:000/similar — Test erreur 404 Not Found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/Unknown:000/similar",
+              "host": ["{{base_url}}"],
+              "path": ["players", "Unknown:000", "similar"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Prédictions IA What-If (POST + Erreurs 400 & 422)",
+      "item": [
+        {
+          "name": "POST /predict/xg — Simulation tir dans la surface avec pression 360 + SHAP",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"x\": 108.0,\n  \"y\": 40.0,\n  \"is_header\": false,\n  \"is_penalty\": false,\n  \"model_key\": \"wc_2022_360\",\n  \"defenders_in_cone\": 1,\n  \"nearest_defender_dist\": 2.4,\n  \"opponents_within_3m\": 1,\n  \"gk_in_cone\": true,\n  \"gk_dist_to_goal\": 2.2\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/predict/xg",
+              "host": ["{{base_url}}"],
+              "path": ["predict", "xg"]
+            }
+          }
+        },
+        {
+          "name": "POST /predict/xg — Test erreur métier 400 (Penalty de la tête interdit)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"x\": 108.0,\n  \"y\": 40.0,\n  \"is_header\": true,\n  \"is_penalty\": true,\n  \"model_key\": \"wc_2022_360\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/predict/xg",
+              "host": ["{{base_url}}"],
+              "path": ["predict", "xg"]
+            }
+          }
+        },
+        {
+          "name": "POST /predict/xg — Test validation Pydantic 422 (Coordonnée x=180 hors terrain)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"x\": 180.0,\n  \"y\": 40.0,\n  \"is_header\": false,\n  \"is_penalty\": false,\n  \"model_key\": \"wc_2022_360\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/predict/xg",
+              "host": ["{{base_url}}"],
+              "path": ["predict", "xg"]
+            }
+          }
+        },
+        {
+          "name": "POST /predict/xt — Passe progressive vers la surface (Expected Threat)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"start_x\": 72.0,\n  \"start_y\": 24.0,\n  \"end_x\": 104.0,\n  \"end_y\": 38.0,\n  \"action_type\": \"Pass\",\n  \"corpus_key\": \"wc_2022\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/predict/xt",
+              "host": ["{{base_url}}"],
+              "path": ["predict", "xt"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Watchlist Tactique CRUD (POST 201 / GET / DELETE)",
+      "item": [
+        {
+          "name": "POST /watchlist — Enregistrer une cible Scouting (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_type\": \"player\",\n  \"title\": \"K. Mbappé — Cible prioritaire attaque\",\n  \"reference\": \"France:353833\",\n  \"note\": \"Accélérations et présence dans le dernier tiers très élevées.\",\n  \"metric_value\": 0.94\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/watchlist",
+              "host": ["{{base_url}}"],
+              "path": ["watchlist"]
+            }
+          }
+        },
+        {
+          "name": "GET /watchlist — Lister les observations enregistrées",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/watchlist",
+              "host": ["{{base_url}}"],
+              "path": ["watchlist"]
+            }
+          }
+        },
+        {
+          "name": "DELETE /watchlist/{item_id} — Supprimer une observation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/watchlist/{{item_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["watchlist", "{{item_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Exports PDF (Rapport 1 page)",
+      "item": [
+        {
+          "name": "GET /reports/match/3857276/pdf — Fiche tactique PDF Canada 1-2 Maroc",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/match/3857276/pdf",
+              "host": ["{{base_url}}"],
+              "path": ["reports", "match", "3857276", "pdf"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
