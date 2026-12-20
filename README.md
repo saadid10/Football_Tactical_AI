@@ -5,8 +5,7 @@
 ---
 
 ## 👥 Équipe de Réalisation
-- **Saad-Eddine ID HAISSOUN** — Ingénierie des données multibases, standardisation spatiale 120×80, architecture pipeline & API REST.
-- **Ziad ZARHOUN** — Modélisation prédictive (`Expected Goals xG + StatsBomb 360`, `Expected Threat xT`), calibration & transfert inter-compétitions.
+- **Saad-Eddine ID HAISSOUN** — Ingénierie des données multibases, standardisation spatiale 120×80, architecture pipeline, modélisation prédictive (`xG + StatsBomb 360`, `xT`) & API REST.
 - **Mahdi ELMESKINI** — Interface analytique *Dark Stadium Pro* (Streamlit), Computer Vision broadcast (`YOLOv8 + ByteTrack`), Scouting (`KMeans` / Cosinus) & Explicabilité XAI (`SHAP`).
 
 ---

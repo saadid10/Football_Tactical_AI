@@ -646,39 +646,39 @@
     <!-- Hero -->
     <header class="hero">
       <div class="badges">
-        <span class="badge">REST API · v2.6.0</span>
+        <span class="badge">REST API · v3.0.0</span>
         <span class="badge cyan">FASTAPI + PYDANTIC V2</span>
-        <span class="badge amber">POSTMAN READY (6 DOSSIERS)</span>
-        <span class="badge violet">PYTEST 7 / 7 PASS ✅</span>
+        <span class="badge amber">SQLITE (3 TABLES) + JWT RBAC</span>
+        <span class="badge violet">PYTEST 8 / 8 PASS ✅</span>
       </div>
-      <h1>⚽ Football Tactical AI — Cockpit de Révision API REST</h1>
+      <h1>⚽ Football Tactical AI — Cockpit de Révision &amp; Démo Finale API REST</h1>
       <p>
-        Tout ce que tu dois <strong>maîtriser, vérifier et démontrer demain</strong> pour la partie
-        <strong>API REST FastAPI</strong> : architecture Client–Serveur, catalogue complet des 13 routes,
-        différence <code>400</code> vs <code>404</code> vs <code>422</code>, payloads Postman prêts à copier,
-        scénario de démo chronométré et réponses aux questions pièges du professeur.
+        Tout ce que tu dois <strong>maîtriser, vérifier et démontrer</strong> pour la soutenance finale
+        <strong>API REST FastAPI</strong> : architecture Client–Serveur, base relationnelle <strong>SQLite</strong> (3 tables),
+        authentification <strong>JWT Bearer (Header) + Rôles RBAC (Admin / Analyste)</strong>, catalogue des <strong>20 routes</strong>,
+        codes HTTP (<code>200/201/400/401/403/404/409/422</code>), collection Postman (8 dossiers) et plan de démo chronométré.
       </p>
 
       <div class="kpi-grid">
         <div class="kpi">
-          <div class="kpi-val">13</div>
-          <div class="kpi-lbl">Routes REST (GET / POST / DELETE)</div>
+          <div class="kpi-val">20</div>
+          <div class="kpi-lbl">Routes REST (8 groupes Swagger)</div>
         </div>
         <div class="kpi">
-          <div class="kpi-val">7</div>
-          <div class="kpi-lbl">Modèles IA exposés (/models)</div>
+          <div class="kpi-val">3 Tables</div>
+          <div class="kpi-lbl">SQLite (users, watchlist, logs)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-val">JWT HS256</div>
+          <div class="kpi-lbl">Header Bearer · Admin / Analyst</div>
         </div>
         <div class="kpi">
           <div class="kpi-val">0.8188</div>
           <div class="kpi-lbl">ROC-AUC xG 360 (Brier 0.0913)</div>
         </div>
         <div class="kpi">
-          <div class="kpi-val">7 / 7</div>
-          <div class="kpi-lbl">Tests automatisés verts (4.8s)</div>
-        </div>
-        <div class="kpi">
-          <div class="kpi-val">:8000</div>
-          <div class="kpi-lbl">Port Uvicorn (Swagger /docs)</div>
+          <div class="kpi-val">8 / 8</div>
+          <div class="kpi-lbl">Tests automatisés Pytest ✅</div>
         </div>
       </div>
     </header>
@@ -966,6 +966,48 @@
               <td>6 · PDF</td>
               <td>Génère et télécharge en flux binaire (<code>application/pdf</code>) une fiche tactique vectorielle A4 (1 page).</td>
               <td><span class="status-chip s200">200 PDF</span><span class="status-chip s404">404</span></td>
+            </tr>
+            <tr data-method="POST">
+              <td><span class="method POST">POST</span></td>
+              <td><code>/auth/login</code></td>
+              <td>7 · JWT &amp; RBAC</td>
+              <td>Authentification (<code>admin/admin123</code> ou <code>analyst/analyst123</code>) → retourne un token <strong>JWT HS256</strong>.</td>
+              <td><span class="status-chip s200">200 JWT</span><span class="status-chip s404">401</span></td>
+            </tr>
+            <tr data-method="POST">
+              <td><span class="method POST">POST</span></td>
+              <td><code>/auth/register</code></td>
+              <td>7 · JWT &amp; RBAC</td>
+              <td>Crée un nouvel utilisateur dans SQLite (mot de passe haché PBKDF2-SHA256).</td>
+              <td><span class="status-chip s201">201</span><span class="status-chip s400">409</span><span class="status-chip s422">422</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/auth/me</code></td>
+              <td>7 · JWT &amp; RBAC</td>
+              <td>Lit le token dans le <strong>Header</strong> <code>Authorization: Bearer &lt;token&gt;</code> et retourne l'identité + rôle.</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s404">401</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/auth/users</code></td>
+              <td>7 · JWT &amp; RBAC</td>
+              <td><strong>[ADMIN ONLY]</strong> Liste les comptes SQLite. Renvoie <code>403 Forbidden</code> si rôle <code>analyst</code>.</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s404">401 / 403</span></td>
+            </tr>
+            <tr data-method="GET">
+              <td><span class="method GET">GET</span></td>
+              <td><code>/history</code></td>
+              <td>8 · SQLite Logs</td>
+              <td>Retourne l'historique SQLite des prédictions <code>/predict/xg</code> &amp; <code>/predict/xt</code> (avec utilisateur &amp; timestamp).</td>
+              <td><span class="status-chip s200">200 OK</span></td>
+            </tr>
+            <tr data-method="DELETE">
+              <td><span class="method DELETE">DELETE</span></td>
+              <td><code>/history</code></td>
+              <td>8 · SQLite Logs</td>
+              <td><strong>[ADMIN ONLY]</strong> Purge la table SQLite <code>prediction_logs</code> (<code>403</code> si <code>analyst</code>).</td>
+              <td><span class="status-chip s200">200</span><span class="status-chip s404">401 / 403</span></td>
             </tr>
           </tbody>
         </table>

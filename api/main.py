@@ -7,19 +7,41 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
-import os
 from pathlib import Path
+import sqlite3
 import uuid
 
-from fastapi import APIRouter, FastAPI, HTTPException, Query, status
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, Response
 import joblib
 import numpy as np
 import pandas as pd
 
+from api.auth import (
+    JWT_EXPIRE_MINUTES,
+    create_access_token,
+    get_current_user,
+    get_optional_user,
+    require_admin,
+)
+from api.database import (
+    create_user,
+    db_add_watchlist_item,
+    db_clear_prediction_logs,
+    db_delete_watchlist_item,
+    db_list_prediction_logs,
+    db_list_watchlist,
+    db_log_prediction,
+    get_user_by_username,
+    init_db,
+    list_users,
+    verify_password,
+)
 from api.schemas import (
     HealthResponse,
+    HistoryClearResponse,
+    LoginRequest,
     MatchDetailResponse,
     MatchListResponse,
     MatchSummaryItem,
@@ -28,8 +50,13 @@ from api.schemas import (
     MoveXtResponse,
     PlayerSearchResponse,
     PlayerSimilarityResponse,
+    PredictionHistoryResponse,
+    PredictionLogItem,
+    RegisterRequest,
     ShotPredictionRequest,
     ShotPredictionResponse,
+    TokenResponse,
+    UserPublicResponse,
     WatchlistCreateRequest,
     WatchlistDeleteResponse,
     WatchlistItem,
@@ -60,10 +87,12 @@ app = FastAPI(
         "* **🏟️ Matchs StatsBomb** (`GET /matches`, `GET /matches/{match_id}`) — Exploration des corpus et résumés xG/xT.\n"
         "* **🔎 Scouting Wyscout** (`GET /players/search`, `GET /players/{profile_id}/similar`, `GET /scouting/similar`) — Recherche sans accents et recommandation KMeans/Cosinus + SHAP.\n"
         "* **🧠 Prédictions Tactiques IA** (`POST /predict/xg`, `POST /predict/xt`) — Inférence temps réel Expected Goals (+ StatsBomb 360 + SHAP) et Expected Threat.\n"
-        "* **📋 Watchlist Tactique CRUD** (`GET /watchlist`, `POST /watchlist`, `DELETE /watchlist/{item_id}`) — Gestion des observations d'analyste.\n"
-        "* **📄 Exports PDF** (`GET /reports/match/{match_id}/pdf`) — Génération vectorielle 1 page de fiche tactique de match."
+        "* **📋 Watchlist Tactique CRUD (SQLite)** (`GET /watchlist`, `POST /watchlist`, `DELETE /watchlist/{item_id}`) — Gestion persistée en base SQLite.\n"
+        "* **📄 Exports PDF** (`GET /reports/match/{match_id}/pdf`) — Génération vectorielle 1 page de fiche tactique de match.\n"
+        "* **🔐 Authentification JWT & Rôles RBAC** (`POST /auth/login`, `POST /auth/register`, `GET /auth/me`, `GET /auth/users`) — Token Bearer HS256 dans le header `Authorization` + contrôle `admin` / `analyst` (`401` / `403`).\n"
+        "* **🗄️ Historique SQLite** (`GET /history`, `DELETE /history`) — Traçabilité automatique de chaque inférence IA."
     ),
-    version="2.6.0",
+    version="3.0.0",
     docs_url="/docs",
     redoc_url="/redoc",
 )
@@ -76,29 +105,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-def _watchlist_file() -> Path:
-    custom = os.environ.get("FOOTBALL_AI_WATCHLIST_PATH")
-    if custom:
-        return Path(custom)
-    return ROOT / "reports" / "api_watchlist.json"
-
-
-def _read_watchlist() -> list[dict]:
-    path = _watchlist_file()
-    if not path.is_file():
-        return []
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, list) else []
-    except (OSError, ValueError):
-        return []
-
-
-def _write_watchlist(items: list[dict]) -> None:
-    path = _watchlist_file()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+init_db()
 
 
 # ==============================================================================
@@ -135,25 +142,27 @@ def read_root() -> str:
     <body>
         <div class="wrap">
             <div class="card">
-                <span class="badge">REST API · v2.6.0</span>
-                <span class="badge">FASTAPI &amp; PYDANTIC V2</span>
+                <span class="badge">REST API · v3.0.0</span>
+                <span class="badge">FASTAPI + PYDANTIC V2</span>
+                <span class="badge">SQLITE + JWT RBAC</span>
                 <h1>⚽ Football Tactical AI — Service d'Inférence Tactique</h1>
-                <p>Architecture Client–Serveur exposant les modèles <strong>xG + StatsBomb 360 + SHAP</strong>, <strong>Expected Threat (xT 12×8)</strong>, <strong>Scouting KMeans / Cosinus</strong> et <strong>Export PDF Vectoriel</strong>.</p>
+                <p>Architecture Client–Serveur avec persistance <strong>SQLite</strong> et authentification <strong>JWT Bearer (Admin / Analyste)</strong>, exposant les modèles <strong>xG + StatsBomb 360 + SHAP</strong>, <strong>Expected Threat (xT 12×8)</strong>, <strong>Scouting KMeans / Cosinus</strong> et <strong>Export PDF Vectoriel</strong>.</p>
                 <p style="margin-bottom:0;">
                     <a class="btn" href="/docs">Ouvrir Swagger UI (/docs)</a>
                     <a class="btn alt" href="/redoc">Ouvrir ReDoc (/redoc)</a>
                 </p>
             </div>
             <div class="card">
-                <h2>Catalogue complet des routes REST (6 groupes fonctionnels)</h2>
+                <h2>Catalogue complet des routes REST (8 groupes fonctionnels)</h2>
                 <ul>
-                    <li><code>GET /health</code> &amp; <code>GET /models</code> — État du service et métriques vérifiées des modèles IA chargés.</li>
+                    <li><code>GET /health</code> &amp; <code>GET /models</code> — État du service, base SQLite et métriques vérifiées des 7 modèles IA.</li>
                     <li><code>GET /matches?corpus=wc_2022&amp;team=Morocco</code> &amp; <code>GET /matches/{match_id}</code> — Exploration des corpus StatsBomb et bilan tactique xG / xT.</li>
-                    <li><code>GET /players/search?q=Mbappe</code>, <code>GET /players/{profile_id}/similar</code> &amp; <code>GET /scouting/similar</code> — Recherche insensible aux accents et recommandation KMeans / Cosinus / SHAP.</li>
-                    <li><code>POST /predict/xg</code> — Inférence temps réel d'un tir (probabilité xG, géométrie Al-Kashi, pression 360 et décomposition exacte SHAP).</li>
-                    <li><code>POST /predict/xt</code> — Inférence temps réel d'une passe ou conduite sur la grille Expected Threat 12×8.</li>
-                    <li><code>GET /watchlist</code>, <code>POST /watchlist</code> &amp; <code>DELETE /watchlist/{item_id}</code> — Persistance CRUD des observations tactiques.</li>
+                    <li><code>GET /players/search?q=Mbappe</code>, <code>GET /players/{profile_id}/similar</code> &amp; <code>GET /scouting/similar</code> — Recherche sans accents et recommandation KMeans / Cosinus / SHAP.</li>
+                    <li><code>POST /predict/xg</code> &amp; <code>POST /predict/xt</code> — Inférence temps réel (xG 360 + SHAP / xT 12×8) journalisée automatiquement en SQLite.</li>
+                    <li><code>GET /watchlist</code>, <code>POST /watchlist</code> &amp; <code>DELETE /watchlist/{item_id}</code> — Persistance CRUD SQLite des observations tactiques.</li>
                     <li><code>GET /reports/match/{match_id}/pdf</code> — Génération vectorielle d'une fiche tactique PDF A4 (1 page).</li>
+                    <li><code>POST /auth/login</code>, <code>POST /auth/register</code>, <code>GET /auth/me</code> &amp; <code>GET /auth/users</code> — Authentification JWT Bearer (Header) &amp; contrôle de rôles RBAC (<code>401</code> / <code>403</code>).</li>
+                    <li><code>GET /history</code> &amp; <code>DELETE /history</code> — Consultation et purge (Admin) de l'historique SQLite des prédictions IA.</li>
                 </ul>
             </div>
         </div>
@@ -164,12 +173,15 @@ def read_root() -> str:
 
 @system_router.get("/health", response_model=HealthResponse, summary="Vérifier l'état de santé de l'API")
 def get_health() -> HealthResponse:
+    init_db()
     models = list_models_metadata()
     return HealthResponse(
         status="ok",
         service="Football Tactical AI REST API",
-        version="1.0.0",
+        version="3.0.0",
         models_loaded=len(models),
+        database="sqlite",
+        auth_scheme="JWT Bearer (HS256)",
     )
 
 
@@ -294,7 +306,10 @@ predict_router = APIRouter(prefix="/predict", tags=["4 · Prédictions Tactiques
     response_model=ShotPredictionResponse,
     summary="Simuler un tir (« What-If ») : probabilité xG, pression 360 et explication SHAP",
 )
-def predict_shot_xg(payload: ShotPredictionRequest) -> ShotPredictionResponse:
+def predict_shot_xg(
+    payload: ShotPredictionRequest,
+    current_user: dict | None = Depends(get_optional_user),
+) -> ShotPredictionResponse:
     try:
         result = simulate_shot_xg(
             x=payload.x,
@@ -312,6 +327,14 @@ def predict_shot_xg(payload: ShotPredictionRequest) -> ShotPredictionResponse:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    db_log_prediction(
+        endpoint="/predict/xg",
+        model_key=result["model_key"],
+        payload=payload.model_dump(),
+        primary_metric=float(result["xg_probability"]),
+        summary=f"Tir ({payload.x:.1f}, {payload.y:.1f}) → xG={float(result['xg_probability']):.3f}",
+        username=current_user["username"] if current_user else None,
+    )
     return ShotPredictionResponse(**result)
 
 
@@ -320,7 +343,10 @@ def predict_shot_xg(payload: ShotPredictionRequest) -> ShotPredictionResponse:
     response_model=MoveXtResponse,
     summary="Simuler une passe ou conduite (« What-If ») sur la grille Expected Threat (xT)",
 )
-def predict_move_xt(payload: MoveXtRequest) -> MoveXtResponse:
+def predict_move_xt(
+    payload: MoveXtRequest,
+    current_user: dict | None = Depends(get_optional_user),
+) -> MoveXtResponse:
     try:
         result = simulate_move_xt(
             start_x=payload.start_x,
@@ -334,28 +360,38 @@ def predict_move_xt(payload: MoveXtRequest) -> MoveXtResponse:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except FileNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    db_log_prediction(
+        endpoint="/predict/xt",
+        model_key=f"xt_{result['corpus_key']}",
+        payload=payload.model_dump(),
+        primary_metric=float(result["xt_added"]),
+        summary=f"{payload.action_type} ({payload.start_x:.0f},{payload.start_y:.0f})→({payload.end_x:.0f},{payload.end_y:.0f}) ΔxT={float(result['xt_added']):+.4f}",
+        username=current_user["username"] if current_user else None,
+    )
     return MoveXtResponse(**result)
 
 
 # ==============================================================================
-# 5. WATCHLIST TACTIQUE (CRUD COMPLET : GET / POST / DELETE)
+# 5. WATCHLIST TACTIQUE (CRUD SQLITE : GET / POST / DELETE)
 # ==============================================================================
-watchlist_router = APIRouter(prefix="/watchlist", tags=["5 · Watchlist Tactique (CRUD)"])
+watchlist_router = APIRouter(prefix="/watchlist", tags=["5 · Watchlist Tactique (CRUD SQLite)"])
 
 
-@watchlist_router.get("", response_model=list[WatchlistItem], summary="Consulter la Watchlist tactique enregistrée")
+@watchlist_router.get("", response_model=list[WatchlistItem], summary="Consulter la Watchlist tactique (SQLite)")
 def list_watchlist() -> list[WatchlistItem]:
-    return [WatchlistItem(**item) for item in _read_watchlist()]
+    return [WatchlistItem(**item) for item in db_list_watchlist()]
 
 
 @watchlist_router.post(
     "",
     response_model=WatchlistItem,
     status_code=status.HTTP_201_CREATED,
-    summary="Ajouter un joueur ou un scénario de tir à la Watchlist",
+    summary="Ajouter un joueur ou un scénario de tir à la Watchlist (SQLite)",
 )
-def add_watchlist_item(payload: WatchlistCreateRequest) -> WatchlistItem:
-    items = _read_watchlist()
+def add_watchlist_item(
+    payload: WatchlistCreateRequest,
+    current_user: dict | None = Depends(get_optional_user),
+) -> WatchlistItem:
     new_item = {
         "id": uuid.uuid4().hex[:8],
         "item_type": payload.item_type,
@@ -363,27 +399,25 @@ def add_watchlist_item(payload: WatchlistCreateRequest) -> WatchlistItem:
         "reference": payload.reference.strip(),
         "note": payload.note.strip(),
         "metric_value": payload.metric_value,
+        "created_by": current_user["username"] if current_user else "anonymous",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
     }
-    items.append(new_item)
-    _write_watchlist(items)
+    db_add_watchlist_item(new_item)
     return WatchlistItem(**new_item)
 
 
 @watchlist_router.delete(
     "/{item_id}",
     response_model=WatchlistDeleteResponse,
-    summary="Supprimer une observation de la Watchlist par son identifiant",
+    summary="Supprimer une observation de la Watchlist par son identifiant (SQLite)",
 )
 def delete_watchlist_item(item_id: str) -> WatchlistDeleteResponse:
-    items = _read_watchlist()
-    kept = [item for item in items if item.get("id") != item_id]
-    if len(kept) == len(items):
+    deleted = db_delete_watchlist_item(item_id)
+    if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Élément Watchlist '{item_id}' introuvable.",
         )
-    _write_watchlist(kept)
     return WatchlistDeleteResponse(
         deleted_id=item_id,
         message=f"L'observation '{item_id}' a été supprimée avec succès.",
@@ -505,6 +539,117 @@ def get_similar_players_query_alias(
     return get_similar_players_endpoint(profile_id=profile_id, top_k=top_k, same_cluster=same_cluster)
 
 
+# ==============================================================================
+# 7. AUTHENTIFICATION JWT & CONTRÔLE DE RÔLES (RBAC : ADMIN / ANALYST)
+# ==============================================================================
+auth_router = APIRouter(prefix="/auth", tags=["7 · Authentification JWT & Rôles (RBAC)"])
+
+
+@auth_router.post(
+    "/login",
+    response_model=TokenResponse,
+    summary="Se connecter et recevoir un token JWT Bearer (ex: admin/admin123 ou analyst/analyst123)",
+)
+def login_user(payload: LoginRequest) -> TokenResponse:
+    user = get_user_by_username(payload.username)
+    if user is None or not verify_password(payload.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Identifiants invalides (username ou mot de passe incorrect).",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    token = create_access_token(
+        username=user["username"],
+        role=user["role"],
+        full_name=user["full_name"],
+    )
+    return TokenResponse(
+        access_token=token,
+        token_type="bearer",
+        expires_in_minutes=JWT_EXPIRE_MINUTES,
+        username=user["username"],
+        full_name=user["full_name"],
+        role=user["role"],
+    )
+
+
+@auth_router.post(
+    "/register",
+    response_model=UserPublicResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Créer un nouveau compte utilisateur dans SQLite",
+)
+def register_user(payload: RegisterRequest) -> UserPublicResponse:
+    try:
+        created = create_user(
+            username=payload.username,
+            full_name=payload.full_name,
+            password=payload.password,
+            role=payload.role,
+        )
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Le nom d'utilisateur '{payload.username}' existe déjà.",
+        ) from exc
+    return UserPublicResponse(**created)
+
+
+@auth_router.get(
+    "/me",
+    response_model=UserPublicResponse,
+    summary="Identifier l'utilisateur authentifié via le Header 'Authorization: Bearer <token>'",
+)
+def read_current_user(current_user: dict = Depends(get_current_user)) -> UserPublicResponse:
+    return UserPublicResponse(**current_user)
+
+
+@auth_router.get(
+    "/users",
+    response_model=list[UserPublicResponse],
+    summary="[ADMIN ONLY] Lister les comptes utilisateurs SQLite (403 si rôle analyst)",
+)
+def read_all_users(_admin: dict = Depends(require_admin)) -> list[UserPublicResponse]:
+    return [UserPublicResponse(**u) for u in list_users()]
+
+
+# ==============================================================================
+# 8. HISTORIQUE SQLITE DES PRÉDICTIONS IA
+# ==============================================================================
+history_router = APIRouter(prefix="/history", tags=["8 · Historique SQLite des Prédictions IA"])
+
+
+@history_router.get(
+    "",
+    response_model=PredictionHistoryResponse,
+    summary="Consulter l'historique persisté en SQLite des appels /predict/xg et /predict/xt",
+)
+def list_prediction_history(
+    endpoint: str | None = Query(None, description="Filtrer par endpoint : /predict/xg ou /predict/xt."),
+    limit: int = Query(25, ge=1, le=200, description="Nombre maximal d'entrées retournées."),
+) -> PredictionHistoryResponse:
+    rows = db_list_prediction_logs(limit=limit, endpoint=endpoint)
+    return PredictionHistoryResponse(
+        total_returned=len(rows),
+        database="sqlite",
+        logs=[PredictionLogItem(**row) for row in rows],
+    )
+
+
+@history_router.delete(
+    "",
+    response_model=HistoryClearResponse,
+    summary="[ADMIN ONLY] Purger l'historique des prédictions SQLite (403 si rôle analyst)",
+)
+def clear_prediction_history(admin_user: dict = Depends(require_admin)) -> HistoryClearResponse:
+    deleted = db_clear_prediction_logs()
+    return HistoryClearResponse(
+        deleted_count=deleted,
+        cleared_by=admin_user["username"],
+        message=f"{deleted} prédiction(s) supprimée(s) de la base SQLite par '{admin_user['username']}'.",
+    )
+
+
 app.include_router(system_router)
 app.include_router(matches_router)
 app.include_router(players_router)
@@ -512,6 +657,8 @@ app.include_router(scouting_alias_router)
 app.include_router(predict_router)
 app.include_router(watchlist_router)
 app.include_router(reports_router)
+app.include_router(auth_router)
+app.include_router(history_router)
 
 
 if __name__ == "__main__":

@@ -756,10 +756,10 @@ def render_hero_banner(
         <div class="fta-hero-sub">Du match aux indicateurs tactiques — xG, StatsBomb 360, SHAP, xT, Scouting &amp; Tracking Vidéo.</div>
       </div>
     </div>
-    <div class="fta-team-credit">Capstone IADATA · Saad-Eddine ID HAISSOUN · Ziad ZARHOUN · Mahdi ELMESKINI</div>
+    <div class="fta-team-credit">IADATA · Saad-Eddine ID HAISSOUN · Mahdi ELMESKINI</div>
   </div>
   <div class="fta-pill-row">
-    <span class="fta-pill neon">CAPSTONE IADATA · 5ÈME ANNÉE</span>
+    <span class="fta-pill neon">IADATA · 5ÈME ANNÉE</span>
     {mode_pill}
     {corpus_pill}
   </div>

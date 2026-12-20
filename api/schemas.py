@@ -11,6 +11,8 @@ class HealthResponse(BaseModel):
     service: str = Field(..., description="Nom de l'application intelligente.")
     version: str = Field(..., description="Version de l'API.")
     models_loaded: int = Field(..., ge=0, description="Nombre de briques IA disponibles.")
+    database: str = Field("sqlite", description="Moteur de persistance relationnelle actif.")
+    auth_scheme: str = Field("JWT Bearer (HS256)", description="Mécanisme d'authentification et RBAC.")
 
 
 class ModelMetadataItem(BaseModel):
@@ -290,9 +292,87 @@ class WatchlistItem(BaseModel):
     reference: str
     note: str
     metric_value: float | None = None
+    created_by: str | None = None
     created_at_utc: str
 
 
 class WatchlistDeleteResponse(BaseModel):
     deleted_id: str
+    message: str
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "username": "admin",
+                "password": "admin123",
+            }
+        }
+    )
+
+    username: str = Field(..., min_length=2, max_length=60, description="Identifiant utilisateur (ex: admin ou analyst).")
+    password: str = Field(..., min_length=4, max_length=128, description="Mot de passe utilisateur.")
+
+
+class RegisterRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "username": "scout_maroc",
+                "full_name": "Analyste Recrutement",
+                "password": "password123",
+                "role": "analyst",
+            }
+        }
+    )
+
+    username: str = Field(..., min_length=3, max_length=60, description="Nom d'utilisateur unique.")
+    full_name: str = Field(..., min_length=2, max_length=120, description="Nom complet.")
+    password: str = Field(..., min_length=6, max_length=128, description="Mot de passe (≥ 6 caractères).")
+    role: Literal["admin", "analyst"] = Field("analyst", description="Rôle RBAC attribué : 'analyst' ou 'admin'.")
+
+    @field_validator("username", "full_name", mode="before")
+    @classmethod
+    def _strip_user_fields(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class UserPublicResponse(BaseModel):
+    id: int
+    username: str
+    full_name: str
+    role: str
+    created_at_utc: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in_minutes: int
+    username: str
+    full_name: str
+    role: str
+
+
+class PredictionLogItem(BaseModel):
+    id: int
+    endpoint: str
+    model_key: str
+    username: str
+    input_payload: dict
+    primary_metric: float
+    summary: str
+    created_at_utc: str
+
+
+class PredictionHistoryResponse(BaseModel):
+    total_returned: int
+    database: str = "sqlite"
+    logs: list[PredictionLogItem]
+
+
+class HistoryClearResponse(BaseModel):
+    deleted_count: int
+    cleared_by: str
     message: str

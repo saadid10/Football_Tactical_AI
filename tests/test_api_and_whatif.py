@@ -298,3 +298,75 @@ def test_api_pdf_and_scouting_alias_endpoints(api_client: TestClient) -> None:
     assert sim_alias.status_code == 200
     assert sim_alias.json()["target"]["profile_id"] == "France:353833"
     assert len(sim_alias.json()["similar_players"]) == 3
+
+
+def test_jwt_auth_rbac_and_sqlite_history(api_client: TestClient) -> None:
+    # 1. Protected routes reject missing token (401 Unauthorized)
+    assert api_client.get("/auth/me").status_code == 401
+    assert api_client.get("/auth/users").status_code == 401
+    assert api_client.delete("/history").status_code == 401
+
+    # 2. Invalid credentials rejected (401)
+    bad_login = api_client.post("/auth/login", json={"username": "admin", "password": "wrong"})
+    assert bad_login.status_code == 401
+
+    # 3. Login as analyst (200) & verify /auth/me via Authorization Bearer header
+    analyst_login = api_client.post("/auth/login", json={"username": "analyst", "password": "analyst123"})
+    assert analyst_login.status_code == 200
+    analyst_token = analyst_login.json()["access_token"]
+    assert analyst_login.json()["role"] == "analyst"
+    analyst_headers = {"Authorization": f"Bearer {analyst_token}"}
+
+    me_analyst = api_client.get("/auth/me", headers=analyst_headers)
+    assert me_analyst.status_code == 200
+    assert me_analyst.json()["username"] == "analyst"
+    assert me_analyst.json()["role"] == "analyst"
+
+    # 4. Analyst is forbidden (403) on admin-only routes
+    assert api_client.get("/auth/users", headers=analyst_headers).status_code == 403
+    assert api_client.delete("/history", headers=analyst_headers).status_code == 403
+
+    # 5. Tampered JWT rejected (401)
+    assert api_client.get("/auth/me", headers={"Authorization": f"Bearer {analyst_token}tampered"}).status_code == 401
+
+    # 6. Login as admin (200) & verify admin-only /auth/users works
+    admin_login = api_client.post("/auth/login", json={"username": "admin", "password": "admin123"})
+    assert admin_login.status_code == 200
+    admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
+    users_resp = api_client.get("/auth/users", headers=admin_headers)
+    assert users_resp.status_code == 200
+    usernames = {u["username"] for u in users_resp.json()}
+    assert {"admin", "analyst"}.issubset(usernames)
+
+    # 7. Register new user (201) + duplicate conflict (409)
+    reg = api_client.post(
+        "/auth/register",
+        json={"username": "scout1", "full_name": "Scout Demo", "password": "password123", "role": "analyst"},
+    )
+    assert reg.status_code == 201
+    dup = api_client.post(
+        "/auth/register",
+        json={"username": "scout1", "full_name": "Scout Demo", "password": "password123", "role": "analyst"},
+    )
+    assert dup.status_code == 409
+
+    # 8. Authenticated prediction is automatically logged in SQLite prediction_logs
+    pred = api_client.post(
+        "/predict/xg",
+        headers=analyst_headers,
+        json={"x": 108.0, "y": 40.0, "model_key": "wc_2022_360"},
+    )
+    assert pred.status_code == 200
+
+    hist = api_client.get("/history", params={"endpoint": "/predict/xg"})
+    assert hist.status_code == 200
+    hist_body = hist.json()
+    assert hist_body["database"] == "sqlite"
+    assert hist_body["total_returned"] >= 1
+    assert hist_body["logs"][0]["username"] == "analyst"
+
+    # 9. Admin can purge SQLite prediction history (200)
+    cleared = api_client.delete("/history", headers=admin_headers)
+    assert cleared.status_code == 200
+    assert cleared.json()["cleared_by"] == "admin"
+    assert api_client.get("/history").json()["total_returned"] == 0
