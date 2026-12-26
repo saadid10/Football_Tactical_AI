@@ -1,0 +1,38 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+exclude = [
+    "venv",
+    ".venv",
+    "open-data",
+    "sample-data",
+    "wyscout_data",
+    "data",
+    "tmp",
+    "output",
+    "notebooks",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501"]
+
+[tool.black]
+line-length = 120
+target-version = ["py312"]
+exclude = '''
+/(
+    venv
+  | \.venv
+  | open-data
+  | sample-data
+  | wyscout_data
+  | data
+  | tmp
+  | output
+)/
+'''
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

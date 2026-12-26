@@ -6,7 +6,9 @@
 
 ## 👥 Équipe de Réalisation
 - **Saad-Eddine ID HAISSOUN** — Ingénierie des données multibases, standardisation spatiale 120×80, architecture pipeline, modélisation prédictive (`xG + StatsBomb 360`, `xT`) & API REST.
-- **Mahdi ELMESKINI** — Interface analytique *Dark Stadium Pro* (Streamlit), Computer Vision broadcast (`YOLOv8 + ByteTrack`), Scouting (`KMeans` / Cosinus) & Explicabilité XAI (`SHAP`).
+- **Mahdi ELMESKINI** — Interface analytique *Dark Stadium Pro* (Streamlit), Computer Vision broadcast (`YOLOv8 + ByteTrack`), Scouting (`KMeans` / Cosinus), Explicabilité XAI (`SHAP`) & Déploiement MLOps.
+
+> **🚀 Intégration MLOps & Reprise CI/CD :** Consulter [`HANDOVER_MLOPS.md`](HANDOVER_MLOPS.md), [`reports/mlops_readiness_audit.md`](reports/mlops_readiness_audit.md), [`reports/mlops_artifacts_manifest.json`](reports/mlops_artifacts_manifest.json), [`requirements-api.txt`](requirements-api.txt) et [`.env.example`](.env.example).
 
 ---
 

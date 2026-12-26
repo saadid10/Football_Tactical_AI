@@ -1,0 +1,18 @@
+# Dépendances légères pour l'API REST FastAPI, Docker, CI/CD CPU et tests Pytest
+# (Sans PyTorch / Ultralytics / Streamlit : image Docker légère et installation rapide < 1 min)
+numpy>=2.0,<3
+pandas>=2.2,<4
+scipy>=1.14,<2
+scikit-learn>=1.6,<2
+joblib>=1.4,<2
+matplotlib>=3.9,<4
+mplsoccer>=1.4,<2
+pillow>=10.0
+fastapi>=0.115,<1
+pydantic>=2.9,<3
+uvicorn>=0.32,<1
+starlette>=0.40,<1
+python-multipart>=0.0.12
+requests>=2.32,<3
+httpx>=0.27,<1
+pytest>=8.3,<10

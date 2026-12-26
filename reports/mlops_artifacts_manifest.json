@@ -1,0 +1,284 @@
+{
+  "schema_version": 1,
+  "project": "Football Tactical AI",
+  "api_version": "3.0.0",
+  "python_tested": "3.14.3",
+  "sklearn_version": "1.9.1",
+  "primary_production_model": {
+    "model_key": "wc_2022_xg_360",
+    "path": "models/wc_2022_xg_360_sigmoid.joblib",
+    "architecture": "SimpleImputer(median) + StandardScaler + LogisticRegression(C=1.0, lbfgs) + CalibratedClassifierCV(sigmoid, FrozenEstimator)",
+    "test_metrics": {
+      "roc_auc": 0.8188,
+      "brier_score": 0.0841,
+      "log_loss": 0.2952
+    },
+    "measured_api_latency_ms": 79.58
+  },
+  "artifacts": [
+    {
+      "path": "models/epl_2015_16_xg_gbdt.joblib",
+      "format": "joblib",
+      "size_bytes": 192400,
+      "size_mb": 0.1835,
+      "sha256": "51397ebb3dad71cd216add47d16db0a7dcccc72bfa5dff07273c5a6a49d99b3f",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "HistGradientBoostingClassifier"
+    },
+    {
+      "path": "models/epl_2015_16_xg_sigmoid.joblib",
+      "format": "joblib",
+      "size_bytes": 2548,
+      "size_mb": 0.0024,
+      "sha256": "0babdc14ab17181641cf06757d48278b86ac4fdcfa78c284b154ad7ee983b06f",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "CalibratedClassifierCV"
+    },
+    {
+      "path": "models/scouting_style.joblib",
+      "format": "joblib",
+      "size_bytes": 9597,
+      "size_mb": 0.0092,
+      "sha256": "0b1b9c156237ecaa13b4b48f88ccde8240c2e6a19d8332c9fb561ee9301dcd58",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "dict(keys=['scaler', 'kmeans'])"
+    },
+    {
+      "path": "models/soccana_det.pt",
+      "format": "pt",
+      "size_bytes": 5649882,
+      "size_mb": 5.3881,
+      "sha256": "dd5f0bec29931dfe22f6dc691dde75d5cf3d3b48ec4cfe5ac2d115538cfd1123",
+      "distribution": "auto_download_external",
+      "source_url": "https://huggingface.co/Adit-jain/soccana/resolve/main/Model/weights/best.pt",
+      "verified_load": null,
+      "object_type": null
+    },
+    {
+      "path": "models/soccana_pitch_keypoints.pt",
+      "format": "pt",
+      "size_bytes": 85695291,
+      "size_mb": 81.7254,
+      "sha256": "0f6c6038430871b8c0ad6cfbeb33bd6747647cd787ab711510c70d991995c1db",
+      "distribution": "auto_download_external",
+      "source_url": "https://huggingface.co/Adit-jain/Soccana_Keypoint/resolve/main/Model/weights/best.pt",
+      "verified_load": null,
+      "object_type": null
+    },
+    {
+      "path": "models/wc_2022_xg_360_gbdt.joblib",
+      "format": "joblib",
+      "size_bytes": 157232,
+      "size_mb": 0.1499,
+      "sha256": "e6d096d37baf35a6b1e463229ba2c5b29de09e7625a8517cb7dfb2088c8558c5",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "HistGradientBoostingClassifier"
+    },
+    {
+      "path": "models/wc_2022_xg_360_sigmoid.joblib",
+      "format": "joblib",
+      "size_bytes": 3253,
+      "size_mb": 0.0031,
+      "sha256": "cea401f9bc8ab257e19e7f487d744e5fc350450cbad9b496e1ac057df463c5f1",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "CalibratedClassifierCV"
+    },
+    {
+      "path": "models/wc_2022_xg_baseline_sigmoid.joblib",
+      "format": "joblib",
+      "size_bytes": 2548,
+      "size_mb": 0.0024,
+      "sha256": "71ea6f34449da6ad7bef45aff930ec48d92bbde272e9f15cbe00005b04d5ea31",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "CalibratedClassifierCV"
+    },
+    {
+      "path": "models/xg_baseline.joblib",
+      "format": "joblib",
+      "size_bytes": 1199,
+      "size_mb": 0.0011,
+      "sha256": "6cfc15b11e8287f1a9b509fa08a0a38b03dcdbbd1d165b817c7bd2f0fdfd3b30",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "LogisticRegression"
+    },
+    {
+      "path": "models/yolov8m.pt",
+      "format": "pt",
+      "size_bytes": 52136884,
+      "size_mb": 49.7216,
+      "sha256": "5d4a90cdc7a21786cc59cd19778e9eafff836df9e2da32524737c7ee6efe4fe5",
+      "distribution": "auto_download_external",
+      "source_url": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8m.pt",
+      "verified_load": null,
+      "object_type": null
+    },
+    {
+      "path": "reports/wc_2022/xg_evaluation.json",
+      "format": "json",
+      "size_bytes": 28922,
+      "size_mb": 0.0276,
+      "sha256": "81a9a2b024bcfd64e8953296452d819be02a51d7ca3ad3c183a52064c9599726",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/wc_2022/xt_model.json",
+      "format": "json",
+      "size_bytes": 193796,
+      "size_mb": 0.1848,
+      "sha256": "8ca90d29847b0c0aa72a56d154b43fbe36263db46dbbfdd9af27c2f57b84b0cf",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/wc_2022/xg_gbdt_benchmark.json",
+      "format": "json",
+      "size_bytes": 3127,
+      "size_mb": 0.003,
+      "sha256": "f02e86f66b7f12ded0180f325abf1fbf554dd65b389a0e85dd02389bc8a30630",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/epl_2015_16/xg_evaluation.json",
+      "format": "json",
+      "size_bytes": 79997,
+      "size_mb": 0.0763,
+      "sha256": "58152a56ac29bf2da40db8ffe325c6b05b08d7d16dc013282b34b1cc81ac0141",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/epl_2015_16/xt_model.json",
+      "format": "json",
+      "size_bytes": 259374,
+      "size_mb": 0.2474,
+      "sha256": "7f1adc22748d60443d78822834a37bd04781518d561837ddeb993e30a8bcdd8d",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/epl_2015_16/xg_gbdt_benchmark.json",
+      "format": "json",
+      "size_bytes": 2859,
+      "size_mb": 0.0027,
+      "sha256": "f7e3a5dc5390775aacd6c907f1f21f09d0aa76b8c8542bdf438d0326c7ffe92f",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/xg_evaluation.json",
+      "format": "json",
+      "size_bytes": 13105,
+      "size_mb": 0.0125,
+      "sha256": "d5cfe195d481063aaf02b59ce3dedd2e551e38c5a45368b781b775e00b07ddf8",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/xt_model.json",
+      "format": "json",
+      "size_bytes": 164757,
+      "size_mb": 0.1571,
+      "sha256": "ea339cda07d9f1622287add9cb348a03c7d5deede3842c803b993f27575b16d7",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/scouting_model.json",
+      "format": "json",
+      "size_bytes": 5296,
+      "size_mb": 0.0051,
+      "sha256": "2a795600abc3fecd2569b3a4e2b81cb8610c1817fdaefce3c1efb9202a7cd6db",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/scouting_profiles.csv",
+      "format": "csv",
+      "size_bytes": 754315,
+      "size_mb": 0.7194,
+      "sha256": "76f78eeb0889a6e9dfda2104d9e85616e491e7c6120f71c240668412283be4ab",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/scouting_per90_roles.json",
+      "format": "json",
+      "size_bytes": 2806,
+      "size_mb": 0.0027,
+      "sha256": "82b04817e254d69aefba60c36272da394281b3a41196d556361da07ceb94b9dd",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "reports/cross_competition/xg_transfer_evaluation.json",
+      "format": "json",
+      "size_bytes": 13990,
+      "size_mb": 0.0133,
+      "sha256": "43c67d3e3e52f937b4f9c5d158f5b3bc093f2f289c09ff772710ce80df2b023b",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "docs/data_sources.json",
+      "format": "json",
+      "size_bytes": 7428,
+      "size_mb": 0.0071,
+      "sha256": "9ec161a67b327bb845aa1004dfe234a2b2ec96e320ce957b67ba84e9027c349f",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    },
+    {
+      "path": "postman/Football_Tactical_AI.postman_collection.json",
+      "format": "json",
+      "size_bytes": 13820,
+      "size_mb": 0.0132,
+      "sha256": "37e97206030256f3ed1b7a396d889ef9d0fd776b5a39e9e6faa408bc57c691f5",
+      "distribution": "git_tracked",
+      "source_url": null,
+      "verified_load": true,
+      "object_type": "runtime_report_artifact"
+    }
+  ]
+}
