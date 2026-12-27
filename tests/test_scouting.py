@@ -14,8 +14,8 @@ class ScoutingTests(unittest.TestCase):
         from pathlib import Path
         import joblib
         root = Path(__file__).resolve().parents[1]
-        if not (root / "reports/scouting_model.json").is_file():
-            self.skipTest("Run python -m scripts.build_scouting to generate the local bundle.")
+        if not (root / "reports/scouting_model.json").is_file() or not (root / "wyscout_data/players.json").is_file():
+            self.skipTest("Run python -m scripts.setup_project --download-data && python -m scripts.build_scouting.")
         bundle = load_scouting_bundle(root)
         self.assertIsNotNone(bundle)
         profiles, metadata = bundle

@@ -105,6 +105,7 @@ def test_short_player_name_aliases_and_own_goal_formatting() -> None:
     assert short_player_name("But contre son camp (CSC)") == "CSC"
 
 
+@_SKIP_NO_WC2022
 def test_penalty_and_free_kick_goals_use_accurate_set_piece_diagnosis() -> None:
     # Argentina 3 - 3 France (3869685) contains penalty goals
     raw_final = load_raw_match_events(3869685, WC2022_ROOT)

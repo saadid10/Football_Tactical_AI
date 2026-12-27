@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from src.video_pipeline import (
     SOCCANA_29_PITCH_COORDS,
@@ -15,6 +16,7 @@ from src.video_pipeline import (
 
 
 def test_keypoint_homography_recovers_exact_pitch_coords():
+    pytest.importorskip("cv2")
     # Create synthetic pixel coordinates from a known affine transform (u = 50 + 10*x, v = 50 + 10*y)
     kp_xy = np.zeros((29, 2), dtype=float)
     kp_conf = np.zeros(29, dtype=float)
@@ -140,6 +142,7 @@ def test_viterbi_ball_tracker_penalizes_stationary_center_spot_mark():
 
 
 def test_broadcast_homography_rejects_collinear_and_collapsed_transforms():
+    pytest.importorskip("cv2")
     # Collinear halfway-line keypoints (all at x=60) must be rejected so players never collapse to a 1D line
     kp_xy = np.zeros((29, 2), dtype=float)
     kp_conf = np.zeros(29, dtype=float)
