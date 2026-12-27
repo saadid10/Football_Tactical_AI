@@ -151,7 +151,14 @@ Tous les modèles tabulaires/spatiaux s'entraînent sur **CPU en quelques second
 
 ```powershell
 # Suite complète Pytest (70 tests unitaires + intégration API/JWT/SQLite/IA/Vidéo)
+# Sur un clone vierge sans corpus bruts (ex. GitHub Actions CI), les tests dépendants
+# des JSON StatsBomb/Wyscout sont automatiquement skippés (code de sortie 0).
 python -m pytest -q
+
+# Note clone vierge (sans --download-data) :
+# - 6 modèles IA sont immédiatement actifs dans FastAPI (/health, /models, /predict/xg, /predict/xt, /auth/*, /watchlist, /history).
+# - Le 7e modèle (scouting /players/*) et les endpoints /matches/{id} s'activent après `python -m scripts.setup_project --download-data`
+#   (par sécurité anti-altération SHA-256 sur wyscout_data/).
 
 # Évaluation du transfert inter-compétitions (EPL -> WC 2022)
 python -m scripts.evaluate_cross_competition

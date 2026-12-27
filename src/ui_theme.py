@@ -9,7 +9,10 @@ import hashlib
 import html
 from typing import Any
 
-import streamlit as st
+try:
+    import streamlit as st
+except ImportError:  # pragma: no cover - allows SVG helpers & unit tests in API-only CI
+    st = None  # type: ignore[assignment]
 
 DARK_PITCH_BG = "#0B1220"
 DARK_CARD_BG = "#0F172A"

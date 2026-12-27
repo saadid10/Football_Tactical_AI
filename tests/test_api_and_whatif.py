@@ -22,6 +22,17 @@ from src.tactical_simulation import (
 )
 from src.wyscout_loader import decode_wyscout_text
 
+_HAS_WC2022_RAW = (WC2022_CORPUS / "events" / "3857276.json").is_file()
+_HAS_WYSCOUT_RAW = (ROOT / "wyscout_data" / "players.json").is_file()
+_SKIP_NO_WC2022 = pytest.mark.skipif(
+    not _HAS_WC2022_RAW,
+    reason="Raw WC 2022 StatsBomb JSON absent (run: python -m scripts.setup_project --download-data)",
+)
+_SKIP_NO_WYSCOUT = pytest.mark.skipif(
+    not _HAS_WYSCOUT_RAW,
+    reason="Raw Wyscout dataset absent (run: python -m scripts.setup_project --download-data)",
+)
+
 
 @pytest.fixture()
 def api_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
@@ -47,6 +58,7 @@ def test_health_and_models_endpoints(api_client: TestClient) -> None:
     assert "wc_2022_360" in model_ids
 
 
+@_SKIP_NO_WC2022
 def test_matches_endpoints_and_errors(api_client: TestClient) -> None:
     res = api_client.get("/matches", params={"corpus": "wc_2022", "team": "Morocco"})
     assert res.status_code == 200
@@ -72,6 +84,7 @@ def test_matches_endpoints_and_errors(api_client: TestClient) -> None:
     assert missing.status_code == 404
 
 
+@_SKIP_NO_WYSCOUT
 def test_players_search_and_similarity_endpoints(api_client: TestClient) -> None:
     unaccented = api_client.get("/players/search", params={"q": "Mbappe"})
     accented = api_client.get("/players/search", params={"q": "Mbappé"})
@@ -241,6 +254,8 @@ def test_watchlist_crud_lifecycle(api_client: TestClient) -> None:
     assert bad_metric_wl.status_code == 422
 
 
+@_SKIP_NO_WC2022
+@_SKIP_NO_WYSCOUT
 def test_one_page_match_and_player_pdf_exports() -> None:
     cat = load_match_catalog(WC2022_CORPUS)
     fixture = cat.loc[cat["match_id"].eq(3857276)].iloc[0]
@@ -285,6 +300,8 @@ def test_one_page_match_and_player_pdf_exports() -> None:
     assert re.search(rb"/Type\s*/Pages\b[^>]*?/Count\s+1\b", player_pdf, flags=re.DOTALL) is not None
 
 
+@_SKIP_NO_WC2022
+@_SKIP_NO_WYSCOUT
 def test_api_pdf_and_scouting_alias_endpoints(api_client: TestClient) -> None:
     pdf_ok = api_client.get("/reports/match/3857276/pdf")
     assert pdf_ok.status_code == 200

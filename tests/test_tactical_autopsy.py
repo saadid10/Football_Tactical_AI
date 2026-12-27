@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import matplotlib.pyplot as plt
+import pytest
 
 from src.features_360 import load_three_sixty_map
 from src.tactical_autopsy import (
@@ -15,8 +16,14 @@ from src.tactical_autopsy import (
 )
 
 WC2022_ROOT = Path(__file__).resolve().parents[1] / "data" / "corpora" / "wc_2022"
+_HAS_WC2022_RAW = (WC2022_ROOT / "events" / "3857276.json").is_file()
+_SKIP_NO_WC2022 = pytest.mark.skipif(
+    not _HAS_WC2022_RAW,
+    reason="Raw WC 2022 StatsBomb JSON absent (run: python -m scripts.setup_project --download-data)",
+)
 
 
+@_SKIP_NO_WC2022
 def test_canada_morocco_3857276_formations_and_shifts() -> None:
     raw = load_raw_match_events(3857276, WC2022_ROOT)
     assert len(raw) > 1000
@@ -41,6 +48,7 @@ def test_canada_morocco_3857276_formations_and_shifts() -> None:
     plt.close(fig)
 
 
+@_SKIP_NO_WC2022
 def test_canada_morocco_3857276_goal_autopsies_borjan_error_and_360() -> None:
     raw = load_raw_match_events(3857276, WC2022_ROOT)
     ts_map = load_three_sixty_map(3857276, WC2022_ROOT)
@@ -82,6 +90,7 @@ def test_canada_morocco_3857276_goal_autopsies_borjan_error_and_360() -> None:
         plt.close(fig)
 
 
+@_SKIP_NO_WC2022
 def test_zero_zero_match_handles_no_goals_gracefully() -> None:
     raw = load_raw_match_events(3857277, WC2022_ROOT)  # Morocco 0 - 0 Croatia
     autopsies = extract_goal_autopsies(raw)
