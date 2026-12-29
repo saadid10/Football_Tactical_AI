@@ -15,6 +15,7 @@ Addresses linear logistic regression limitations by capturing non-linear spatial
 Also provides exact game-theoretic interventional Shapley attributions over all 2^M coalitions
 (M = 4 -> 16 coalitions; M = 9 -> 512 coalitions) in vectorized NumPy (~10 ms per shot).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -200,11 +201,11 @@ def explain_nonlinear_xg_shapley(
     # Interventional coalition value v(S) = E_bg[ log_odds(x_S, X_{~S}) ]
     v_s = log_odds_matrix.mean(axis=1)
 
-    baseline_lo = float(v_s[0])          # S = empty set -> E_bg[f(X)]
+    baseline_lo = float(v_s[0])  # S = empty set -> E_bg[f(X)]
     predicted_lo = float(v_s[n_coal - 1])  # S = full set -> f(x)
 
     diffs = v_s[with_idx] - v_s[without_idx]  # shape (m, 2^(m-1))
-    phi = np.sum(weights * diffs, axis=1)     # shape (m,)
+    phi = np.sum(weights * diffs, axis=1)  # shape (m,)
 
     reconstructed_prob = float(expit(baseline_lo + float(np.sum(phi))))
     predicted_prob = float(expit(predicted_lo))
@@ -237,12 +238,14 @@ def global_nonlinear_shapley_importance(
     else:
         eval_df = bg_df
 
-    phis = np.vstack([
-        explain_nonlinear_xg_shapley(
-            model, bg_df, eval_df.iloc[[i]], names, max_background=max_background
-        ).contributions
-        for i in range(len(eval_df))
-    ])
+    phis = np.vstack(
+        [
+            explain_nonlinear_xg_shapley(
+                model, bg_df, eval_df.iloc[[i]], names, max_background=max_background
+            ).contributions
+            for i in range(len(eval_df))
+        ]
+    )
     mean_abs = np.mean(np.abs(phis), axis=0)
     return (
         pd.DataFrame({"feature": list(names), "mean_abs_shap_log_odds": mean_abs})

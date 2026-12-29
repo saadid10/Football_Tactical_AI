@@ -8,6 +8,7 @@ Eliminates dataset silos by:
   2. Projecting SkillCorner center-origin meter coordinates ([-52.5..52.5] x [-34..34]) onto
      the unified Football Tactical AI 120 x 80 pitch with instantaneous velocity vectors.
 """
+
 from __future__ import annotations
 
 from functools import lru_cache
@@ -157,19 +158,21 @@ def resolve_statsbomb_players_to_wyscout(player_names: list[str]) -> list[dict[s
             if pid in seen_profiles:
                 continue
             seen_profiles.add(pid)
-            linked.append({
-                "statsbomb_name": sb_name,
-                "profile_id": pid,
-                "wyscout_name": str(row["clean_short"]),
-                "competition": str(row["competition"]),
-                "clubs_2017_18": str(row["clean_teams"]),
-                "tactical_role": str(row["tactical_role"]),
-                "official_minutes": float(row["official_minutes"]),
-                "passes_per90": round(float(row["passes_per90"]), 2),
-                "progressive_passes_per90": round(float(row["progressive_passes_per90"]), 2),
-                "shots_per90": round(float(row["shots_per90"]), 2),
-                "accelerations_per90": round(float(row["accelerations_per90"]), 2),
-            })
+            linked.append(
+                {
+                    "statsbomb_name": sb_name,
+                    "profile_id": pid,
+                    "wyscout_name": str(row["clean_short"]),
+                    "competition": str(row["competition"]),
+                    "clubs_2017_18": str(row["clean_teams"]),
+                    "tactical_role": str(row["tactical_role"]),
+                    "official_minutes": float(row["official_minutes"]),
+                    "passes_per90": round(float(row["passes_per90"]), 2),
+                    "progressive_passes_per90": round(float(row["progressive_passes_per90"]), 2),
+                    "shots_per90": round(float(row["shots_per90"]), 2),
+                    "accelerations_per90": round(float(row["accelerations_per90"]), 2),
+                }
+            )
 
     return linked
 

@@ -1,4 +1,5 @@
 """Functional Streamlit checks; no browser or external service is needed."""
+
 import faulthandler
 import json
 import tempfile
@@ -43,8 +44,7 @@ def check_dashboard():
     print(f"OK: {match_count} matches and their teams", flush=True)
     next(item for item in app.checkbox if item.key == "global_shap_Démonstration - Mondial 2022").check().run()
     healthy(app)
-    assert any(table.value.columns.tolist() == ["Variable", "SHAP moyen absolu (log-odds)"]
-               for table in app.dataframe)
+    assert any(table.value.columns.tolist() == ["Variable", "SHAP moyen absolu (log-odds)"] for table in app.dataframe)
     print("OK: local and global SHAP on the ten-match demonstration", flush=True)
     weight = widget(app, "Pondération du réseau :")
     weight.select("xT positif cumulé").run()
@@ -60,7 +60,9 @@ def check_dashboard():
     for frame in [1, 300]:
         app.slider[0].set_value(frame).run()
         healthy(app)
-    area_metrics = [float(metric.value.replace(" %", "")) for metric in app.metric if metric.label.startswith("Espace géométrique")]
+    area_metrics = [
+        float(metric.value.replace(" %", "")) for metric in app.metric if metric.label.startswith("Espace géométrique")
+    ]
     assert len(area_metrics) == 2 and abs(sum(area_metrics) - 100) <= 0.2
     next(item for item in app.checkbox if item.key == "show_voronoi").uncheck().run()
     healthy(app)
@@ -72,6 +74,7 @@ def check_dashboard():
     target_widget = widget(app, "Joueur de référence :")
     # select uses the underlying profile identifier, not the formatted player label.
     import pandas as pd
+
     all_profiles = pd.read_csv(ROOT / "reports/scouting_profiles.csv")
     target_id = all_profiles.loc[all_profiles.competition.eq("France"), "profile_id"].iloc[-1]
     target_widget.select(target_id).run()
@@ -89,8 +92,11 @@ def check_dashboard():
     healthy(app)
     assert any("SHAP moyen absolu (affinité cluster)" in table.value.columns for table in app.dataframe)
     assert not any(
-        any(col in ("short_name", "observed_teams") and table.value[col].astype(str).str.contains(r"\\u", regex=True).any()
-            for col in table.value.columns)
+        any(
+            col in ("short_name", "observed_teams")
+            and table.value[col].astype(str).str.contains(r"\\u", regex=True).any()
+            for col in table.value.columns
+        )
         for table in app.dataframe
     )
     print("OK: season profiles, style clustering, cosine recommendations and Scouting SHAP", flush=True)
@@ -111,8 +117,10 @@ def check_dashboard():
 
     source = (ROOT / "app.py").read_text(encoding="utf-8")
     source = source.replace("ROOT = Path(__file__).resolve().parent", f"ROOT = Path({str(ROOT)!r})")
-    missing = source.replace('MODEL_PATH = ROOT / "models" / "xg_baseline.joblib"',
-                             'MODEL_PATH = ROOT / "models" / "missing_for_test.joblib"')
+    missing = source.replace(
+        'MODEL_PATH = ROOT / "models" / "xg_baseline.joblib"',
+        'MODEL_PATH = ROOT / "models" / "missing_for_test.joblib"',
+    )
     fallback = AppTest.from_string(missing, default_timeout=30).run()
     next(r for r in fallback.radio if r.key == "active_corpus").set_value("Démonstration - Mondial 2022").run()
     healthy(fallback)
@@ -125,8 +133,9 @@ def check_dashboard():
         stale["deployment_model"]["sha256"] = "wrong-model-hash"
         stale_path = Path(directory) / "stale.json"
         stale_path.write_text(json.dumps(stale), encoding="utf-8")
-        stale_source = source.replace('METRICS_PATH = ROOT / "reports" / "xg_evaluation.json"',
-                                      f"METRICS_PATH = Path({str(stale_path)!r})")
+        stale_source = source.replace(
+            'METRICS_PATH = ROOT / "reports" / "xg_evaluation.json"', f"METRICS_PATH = Path({str(stale_path)!r})"
+        )
         stale_app = AppTest.from_string(stale_source, default_timeout=30).run()
         next(r for r in stale_app.radio if r.key == "active_corpus").set_value("Démonstration - Mondial 2022").run()
         healthy(stale_app)
@@ -160,8 +169,6 @@ if __name__ == "__main__":
     try:
         # Load scientific native extensions on the main thread before Streamlit
         # starts its script thread (avoids Windows import/loader stalls).
-        from mplsoccer import Pitch
-        from src.models_xg import FEATURE_COLUMNS
         check_dashboard()
     finally:
         faulthandler.cancel_dump_traceback_later()

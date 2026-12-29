@@ -43,4 +43,8 @@ CVs_Postulations_PFE_2027/
 
 # Local scratch workspaces & generated PDF exports
 /tmp/
+/ci-package/
 /output/
+.coverage
+coverage.xml
+pytest-report.xml

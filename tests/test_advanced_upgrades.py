@@ -1,4 +1,5 @@
 """Unit & integration tests for the 5 advanced scientific and engineering upgrades."""
+
 from __future__ import annotations
 
 import json
@@ -9,7 +10,6 @@ import joblib
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-import pytest
 
 from api.main import app as fastapi_app
 from src.entity_bridge import (
@@ -44,35 +44,62 @@ def test_monotonic_gbdt_domain_invariants_and_exact_shapley():
 
     # 1a. Monotonicity on goalkeeper & defenders in shooting cone
     with_gk = simulate_shot_xg(
-        x=108.0, y=40.0, is_header=False, is_penalty=False,
+        x=108.0,
+        y=40.0,
+        is_header=False,
+        is_penalty=False,
         model_key="wc_2022_360_gbdt",
-        defenders_in_cone=0, nearest_defender_dist=4.0, opponents_within_3m=0,
-        gk_in_cone=True, gk_dist_to_goal=2.2,
+        defenders_in_cone=0,
+        nearest_defender_dist=4.0,
+        opponents_within_3m=0,
+        gk_in_cone=True,
+        gk_dist_to_goal=2.2,
     )
     open_goal = simulate_shot_xg(
-        x=108.0, y=40.0, is_header=False, is_penalty=False,
+        x=108.0,
+        y=40.0,
+        is_header=False,
+        is_penalty=False,
         model_key="wc_2022_360_gbdt",
-        defenders_in_cone=0, nearest_defender_dist=4.0, opponents_within_3m=0,
-        gk_in_cone=False, gk_dist_to_goal=2.2,
+        defenders_in_cone=0,
+        nearest_defender_dist=4.0,
+        opponents_within_3m=0,
+        gk_in_cone=False,
+        gk_dist_to_goal=2.2,
     )
     crowded_cone = simulate_shot_xg(
-        x=108.0, y=40.0, is_header=False, is_penalty=False,
+        x=108.0,
+        y=40.0,
+        is_header=False,
+        is_penalty=False,
         model_key="wc_2022_360_gbdt",
-        defenders_in_cone=3, nearest_defender_dist=1.2, opponents_within_3m=2,
-        gk_in_cone=True, gk_dist_to_goal=2.2,
+        defenders_in_cone=3,
+        nearest_defender_dist=1.2,
+        opponents_within_3m=2,
+        gk_in_cone=True,
+        gk_dist_to_goal=2.2,
     )
     assert open_goal["xg_probability"] >= with_gk["xg_probability"] - 1e-12
     assert with_gk["xg_probability"] >= crowded_cone["xg_probability"] - 1e-12
 
     # 1b. Non-linear penalty interaction recovery
     pen_wc = simulate_shot_xg(
-        x=108.0, y=40.0, is_header=False, is_penalty=True,
+        x=108.0,
+        y=40.0,
+        is_header=False,
+        is_penalty=True,
         model_key="wc_2022_360_gbdt",
-        defenders_in_cone=0, nearest_defender_dist=9.15, opponents_within_3m=0,
-        gk_in_cone=True, gk_dist_to_goal=0.4,
+        defenders_in_cone=0,
+        nearest_defender_dist=9.15,
+        opponents_within_3m=0,
+        gk_in_cone=True,
+        gk_dist_to_goal=0.4,
     )
     pen_epl = simulate_shot_xg(
-        x=108.0, y=40.0, is_header=False, is_penalty=True,
+        x=108.0,
+        y=40.0,
+        is_header=False,
+        is_penalty=True,
         model_key="epl_2015_16_gbdt",
     )
     assert pen_wc["xg_probability"] > 0.50
@@ -89,6 +116,8 @@ def test_monotonic_gbdt_domain_invariants_and_exact_shapley():
 
 def test_fastapi_supports_gbdt_models():
     client = TestClient(fastapi_app)
+    token = client.post("/auth/login", json={"username": "analyst", "password": "analyst123"}).json()["access_token"]
+    client.headers.update({"Authorization": f"Bearer {token}"})
     meta_resp = client.get("/models")
     assert meta_resp.status_code == 200
     model_ids = {m["model_id"] for m in meta_resp.json()}
@@ -227,13 +256,15 @@ def test_cv_tracking_telemetry_and_3d_aerial_ball_guard():
 # 5. Cross-Source Entity Resolution Bridge & SkillCorner 120x80 Projection
 # ------------------------------------------------------------------------------
 def test_entity_resolution_bridge_and_skillcorner_120x80():
-    bridged = resolve_statsbomb_players_to_wyscout([
-        "Hakim Ziyech",
-        "Kylian Mbappé Lottin",
-        "Riyad Mahrez",
-        "Achraf Hakimi Mouh",
-        "Kevin De Bruyne",
-    ])
+    bridged = resolve_statsbomb_players_to_wyscout(
+        [
+            "Hakim Ziyech",
+            "Kylian Mbappé Lottin",
+            "Riyad Mahrez",
+            "Achraf Hakimi Mouh",
+            "Kevin De Bruyne",
+        ]
+    )
     resolved_sb_names = {item["statsbomb_name"] for item in bridged}
     assert "Kylian Mbappé Lottin" in resolved_sb_names
     assert "Riyad Mahrez" in resolved_sb_names

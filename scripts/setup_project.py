@@ -6,6 +6,7 @@ python -m scripts.setup_project --check-only
 The data directories and model binaries stay out of Git. This bootstraps the
 current ten-match prototype, not the proposed extension to a full league season.
 """
+
 import argparse
 import hashlib
 import json
@@ -51,12 +52,16 @@ def fetch(source):
     temporary = None
     try:
         with urllib.request.urlopen(request, timeout=90) as response:
-            with tempfile.NamedTemporaryFile(dir=target.parent, prefix=target.name + ".", suffix=".part", delete=False) as stream:
+            with tempfile.NamedTemporaryFile(
+                dir=target.parent, prefix=target.name + ".", suffix=".part", delete=False
+            ) as stream:
                 temporary = Path(stream.name)
                 for block in iter(lambda: response.read(1024 * 1024), b""):
                     stream.write(block)
         if digest(temporary, source.get("hash_normalization")) != source["sha256"]:
-            raise ValueError(f"Empreinte differente pour {source['path']}. Le fournisseur a peut-etre modifie le fichier ; verifier la source avant de changer le manifeste.")
+            raise ValueError(
+                f"Empreinte differente pour {source['path']}. Le fournisseur a peut-etre modifie le fichier ; verifier la source avant de changer le manifeste."
+            )
         os.replace(temporary, target)
     finally:
         if temporary is not None and temporary.exists():
@@ -87,8 +92,12 @@ def run_module(module):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--download-data", action="store_true", help="Telecharger les sources manquantes du prototype.")
-    parser.add_argument("--check-only", action="store_true", help="Verifier les fichiers sans telecharger ni entrainer.")
-    parser.add_argument("--rebuild", action="store_true", help="Recalculer les trois pipelines meme si leurs sorties existent.")
+    parser.add_argument(
+        "--check-only", action="store_true", help="Verifier les fichiers sans telecharger ni entrainer."
+    )
+    parser.add_argument(
+        "--rebuild", action="store_true", help="Recalculer les trois pipelines meme si leurs sorties existent."
+    )
     args = parser.parse_args()
     if args.check_only and (args.download_data or args.rebuild):
         parser.error("--check-only ne se combine pas avec --download-data ou --rebuild.")
@@ -113,9 +122,34 @@ def main():
         return 0
     restore_match_catalogues()
     stages = [
-        ("scripts.evaluate_xg", ["models/xg_baseline.joblib", "reports/xg_evaluation.json", "reports/metrics_xg.json", "reports/xg_oof_predictions.csv", "reports/xg_calibration.png"]),
-        ("scripts.train_xt", ["reports/xt_model.json", "reports/xt_scored_moves.csv", "reports/xt_player_totals.csv", "reports/xt_heatmap.png"]),
-        ("scripts.build_scouting", ["models/scouting_style.joblib", "reports/scouting_model.json", "reports/player_season_profiles.csv", "reports/scouting_profiles.csv"]),
+        (
+            "scripts.evaluate_xg",
+            [
+                "models/xg_baseline.joblib",
+                "reports/xg_evaluation.json",
+                "reports/metrics_xg.json",
+                "reports/xg_oof_predictions.csv",
+                "reports/xg_calibration.png",
+            ],
+        ),
+        (
+            "scripts.train_xt",
+            [
+                "reports/xt_model.json",
+                "reports/xt_scored_moves.csv",
+                "reports/xt_player_totals.csv",
+                "reports/xt_heatmap.png",
+            ],
+        ),
+        (
+            "scripts.build_scouting",
+            [
+                "models/scouting_style.joblib",
+                "reports/scouting_model.json",
+                "reports/player_season_profiles.csv",
+                "reports/scouting_profiles.csv",
+            ],
+        ),
     ]
     for module, artifacts in stages:
         if args.rebuild or any(not (ROOT / name).is_file() for name in artifacts):

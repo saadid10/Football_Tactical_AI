@@ -13,6 +13,7 @@ class ScoutingTests(unittest.TestCase):
     def test_generated_profiles_and_clusters_are_consistent(self):
         from pathlib import Path
         import joblib
+
         root = Path(__file__).resolve().parents[1]
         if not (root / "reports/scouting_model.json").is_file() or not (root / "wyscout_data/players.json").is_file():
             self.skipTest("Run python -m scripts.setup_project --download-data && python -m scripts.build_scouting.")
@@ -39,13 +40,40 @@ class ScoutingTests(unittest.TestCase):
     def test_profile_denominators_and_unknown_accuracy(self):
         events = []
         for i, accurate in enumerate([True, False]):
-            events.append({"playerId": 1, "teamId": 5, "matchId": 10, "matchPeriod": "1H", "eventName": "Pass",
-                           "subEventName": "Simple pass", "tags": [{"id": 1801 if accurate else 1802}],
-                           "positions": [{"x": 30, "y": 50}, {"x": 50 if accurate else 20, "y": 50}]})
-        events.append({"playerId": 1, "teamId": 5, "matchId": 10, "matchPeriod": "2H", "eventName": "Shot",
-                       "tags": [{"id": 101}], "positions": [{"x": 90, "y": 50}]})
-        events.append({"playerId": 2, "teamId": 5, "matchId": 10, "matchPeriod": "1H", "eventName": "Pass",
-                       "tags": [], "positions": [{"x": 30, "y": 50}]})
+            events.append(
+                {
+                    "playerId": 1,
+                    "teamId": 5,
+                    "matchId": 10,
+                    "matchPeriod": "1H",
+                    "eventName": "Pass",
+                    "subEventName": "Simple pass",
+                    "tags": [{"id": 1801 if accurate else 1802}],
+                    "positions": [{"x": 30, "y": 50}, {"x": 50 if accurate else 20, "y": 50}],
+                }
+            )
+        events.append(
+            {
+                "playerId": 1,
+                "teamId": 5,
+                "matchId": 10,
+                "matchPeriod": "2H",
+                "eventName": "Shot",
+                "tags": [{"id": 101}],
+                "positions": [{"x": 90, "y": 50}],
+            }
+        )
+        events.append(
+            {
+                "playerId": 2,
+                "teamId": 5,
+                "matchId": 10,
+                "matchPeriod": "1H",
+                "eventName": "Pass",
+                "tags": [],
+                "positions": [{"x": 30, "y": 50}],
+            }
+        )
         profiles, inventory = aggregate_events(events, "Test")
         first = profiles.set_index("player_id").loc[1]
         self.assertAlmostEqual(first.pass_accuracy, 0.5)
@@ -58,8 +86,15 @@ class ScoutingTests(unittest.TestCase):
         self.assertEqual(inventory["events_read"], 4)
 
     def test_similarity_excludes_same_player_in_all_competitions(self):
-        profiles = pd.DataFrame({"profile_id": ["A:1", "B:1", "A:2", "A:3"], "player_id": [1, 1, 2, 3],
-                                 "cluster": [0, 0, 0, 1], "x": [1., 1., 0.9, -1.], "y": [0., 0., 0.1, 0.]})
+        profiles = pd.DataFrame(
+            {
+                "profile_id": ["A:1", "B:1", "A:2", "A:3"],
+                "player_id": [1, 1, 2, 3],
+                "cluster": [0, 0, 0, 1],
+                "x": [1.0, 1.0, 0.9, -1.0],
+                "y": [0.0, 0.0, 0.1, 0.0],
+            }
+        )
         metadata = {"features": ["x", "y"], "mean": [0, 0], "scale": [1, 1]}
         result = similar_players(profiles, metadata, "A:1")
         self.assertEqual(result.player_id.tolist(), [2, 3])
@@ -68,6 +103,7 @@ class ScoutingTests(unittest.TestCase):
 
     def test_decode_wyscout_text_handles_literal_unicode_escapes(self):
         from pathlib import Path
+
         self.assertEqual(decode_wyscout_text(r"I. Konat\u00e9"), "I. Konaté")
         self.assertEqual(decode_wyscout_text(r"M. \u00d6zil"), "M. Özil")
         self.assertEqual(decode_wyscout_text("Éric Bailly"), "Éric Bailly")

@@ -5,6 +5,7 @@ and reconstructs the defensive/tactical sequence preceding every match goal (inc
 180-degree coordinate alignment into the scoring team's attacking frame and optional
 StatsBomb 360 freeze-frame context).
 """
+
 from __future__ import annotations
 
 import json
@@ -13,11 +14,11 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib
+
 matplotlib.use("Agg")
 from matplotlib.patches import Polygon
 import matplotlib.pyplot as plt
 from mplsoccer import Pitch
-import numpy as np
 
 from src.features import GOAL_POST_LEFT, GOAL_POST_RIGHT, GOAL_X, GOAL_Y_CENTER
 from src.features_360 import _summarize_shot_frame, point_in_triangle
@@ -165,14 +166,16 @@ def extract_tactical_formations(raw_events: list[dict[str, Any]]) -> dict[str, A
             pos_name = (entry.get("position") or {}).get("name", "")
             jersey = entry.get("jersey_number", "")
             px, py = POSITION_COORDS.get(pos_name, (60.0, 40.0))
-            lineup_out.append({
-                "player_name": p_name,
-                "short_name": short_player_name(p_name),
-                "position": pos_name,
-                "jersey_number": jersey,
-                "x": px,
-                "y": py,
-            })
+            lineup_out.append(
+                {
+                    "player_name": p_name,
+                    "short_name": short_player_name(p_name),
+                    "position": pos_name,
+                    "jersey_number": jersey,
+                    "x": px,
+                    "y": py,
+                }
+            )
             current_names.add(p_name)
 
         prev_form = last_formation_by_team.get(team)
@@ -195,19 +198,21 @@ def extract_tactical_formations(raw_events: list[dict[str, Any]]) -> dict[str, A
         last_formation_by_team[team] = formation
         last_players_by_team[team] = current_names
 
-        snapshots.append({
-            "team": team,
-            "event_type": ev_type,
-            "period": period,
-            "minute": minute,
-            "second": second,
-            "clock": f"{minute:02d}:{second:02d}",
-            "formation": formation,
-            "previous_formation": prev_form,
-            "change_kind": change_kind,
-            "change_summary": change_summary,
-            "lineup": lineup_out,
-        })
+        snapshots.append(
+            {
+                "team": team,
+                "event_type": ev_type,
+                "period": period,
+                "minute": minute,
+                "second": second,
+                "clock": f"{minute:02d}:{second:02d}",
+                "formation": formation,
+                "previous_formation": prev_form,
+                "change_kind": change_kind,
+                "change_summary": change_summary,
+                "lineup": lineup_out,
+            }
+        )
 
     by_team: dict[str, list[dict[str, Any]]] = {}
     for snap in snapshots:
@@ -254,8 +259,7 @@ def extract_goal_autopsies(
             scorer_name = "But contre son camp (CSC)"
             # Prefer paired 'Own Goal Against' (may appear right before or right after 'Own Goal For')
             neighbor_indices = [
-                k for k in (idx + 1, idx - 1, idx + 2, idx - 2, idx - 3)
-                if 0 <= k < len(raw_events) and k != idx
+                k for k in (idx + 1, idx - 1, idx + 2, idx - 2, idx - 3) if 0 <= k < len(raw_events) and k != idx
             ]
             for nb in neighbor_indices:
                 nb_ev = raw_events[nb]
@@ -308,14 +312,16 @@ def extract_goal_autopsies(
 
             if is_scoring and p_type == "Pressure" and p_loc:
                 ax, ay = _to_attacking_frame(p_loc, True)
-                pressing_triggers.append({
-                    "index": j,
-                    "dt": dt,
-                    "clock": f"{int(pe.get('minute', 0)):02d}:{int(pe.get('second', 0)):02d}",
-                    "player": p_player,
-                    "x": ax,
-                    "y": ay,
-                })
+                pressing_triggers.append(
+                    {
+                        "index": j,
+                        "dt": dt,
+                        "clock": f"{int(pe.get('minute', 0)):02d}:{int(pe.get('second', 0)):02d}",
+                        "player": p_player,
+                        "x": ax,
+                        "y": ay,
+                    }
+                )
 
             if not is_scoring and p_loc and p_type in FAULT_META:
                 ax, ay = _to_attacking_frame(p_loc, False)
@@ -347,20 +353,22 @@ def extract_goal_autopsies(
                 if pass_out == "Incomplete":
                     ax, ay = _to_attacking_frame(p_loc, False)
                     if ax >= 82.0 and dt <= 10:
-                        defensive_faults.append({
-                            "index": j,
-                            "dt": dt,
-                            "clock": f"{int(pe.get('minute', 0)):02d}:{int(pe.get('second', 0)):02d}",
-                            "event_type": "Turnover Pass",
-                            "label": "Relance manquée en zone défensive",
-                            "severity": "major",
-                            "marker": "error",
-                            "team": p_team,
-                            "player": p_player,
-                            "short_name": short_player_name(p_player),
-                            "x": ax,
-                            "y": ay,
-                        })
+                        defensive_faults.append(
+                            {
+                                "index": j,
+                                "dt": dt,
+                                "clock": f"{int(pe.get('minute', 0)):02d}:{int(pe.get('second', 0)):02d}",
+                                "event_type": "Turnover Pass",
+                                "label": "Relance manquée en zone défensive",
+                                "severity": "major",
+                                "marker": "error",
+                                "team": p_team,
+                                "player": p_player,
+                                "short_name": short_player_name(p_player),
+                                "x": ax,
+                                "y": ay,
+                            }
+                        )
 
         # Select primary fault: prioritize 'critical' (Error), then closest 'major' (Miscontrol/Dispossessed/Turnover), else closest 'warning'
         severity_rank = {"critical": 0, "major": 1, "warning": 2}
@@ -401,20 +409,22 @@ def extract_goal_autopsies(
                 sx, sy = _to_attacking_frame(p_loc, True)
                 ex, ey = _to_attacking_frame(end_loc, True)
                 dist = math.hypot(ex - sx, ey - sy)
-                raw_buildup.append({
-                    "index": j,
-                    "dt": dt,
-                    "clock": f"{int(pe.get('minute', 0)):02d}:{int(pe.get('second', 0)):02d}",
-                    "kind": "Pass",
-                    "player": p_player,
-                    "short_name": short_player_name(p_player),
-                    "x": sx,
-                    "y": sy,
-                    "end_x": ex,
-                    "end_y": ey,
-                    "distance": round(dist, 1),
-                    "is_cross": bool(pass_info.get("cross")),
-                })
+                raw_buildup.append(
+                    {
+                        "index": j,
+                        "dt": dt,
+                        "clock": f"{int(pe.get('minute', 0)):02d}:{int(pe.get('second', 0)):02d}",
+                        "kind": "Pass",
+                        "player": p_player,
+                        "short_name": short_player_name(p_player),
+                        "x": sx,
+                        "y": sy,
+                        "end_x": ex,
+                        "end_y": ey,
+                        "distance": round(dist, 1),
+                        "is_cross": bool(pass_info.get("cross")),
+                    }
+                )
             elif p_type == "Carry":
                 end_loc = (pe.get("carry") or {}).get("end_location")
                 if not end_loc:
@@ -424,36 +434,40 @@ def extract_goal_autopsies(
                 dist = math.hypot(ex - sx, ey - sy)
                 if dist < 2.0:  # Skip micro-carries (< 2u) to keep diagram uncluttered
                     continue
-                raw_buildup.append({
-                    "index": j,
-                    "dt": dt,
-                    "clock": f"{int(pe.get('minute', 0)):02d}:{int(pe.get('second', 0)):02d}",
-                    "kind": "Carry",
-                    "player": p_player,
-                    "short_name": short_player_name(p_player),
-                    "x": sx,
-                    "y": sy,
-                    "end_x": ex,
-                    "end_y": ey,
-                    "distance": round(dist, 1),
-                    "is_cross": False,
-                })
+                raw_buildup.append(
+                    {
+                        "index": j,
+                        "dt": dt,
+                        "clock": f"{int(pe.get('minute', 0)):02d}:{int(pe.get('second', 0)):02d}",
+                        "kind": "Carry",
+                        "player": p_player,
+                        "short_name": short_player_name(p_player),
+                        "x": sx,
+                        "y": sy,
+                        "end_x": ex,
+                        "end_y": ey,
+                        "distance": round(dist, 1),
+                        "is_cross": False,
+                    }
+                )
             elif p_type == "Ball Recovery":
                 sx, sy = _to_attacking_frame(p_loc, True)
-                raw_buildup.append({
-                    "index": j,
-                    "dt": dt,
-                    "clock": f"{int(pe.get('minute', 0)):02d}:{int(pe.get('second', 0)):02d}",
-                    "kind": "Recovery",
-                    "player": p_player,
-                    "short_name": short_player_name(p_player),
-                    "x": sx,
-                    "y": sy,
-                    "end_x": sx,
-                    "end_y": sy,
-                    "distance": 0.0,
-                    "is_cross": False,
-                })
+                raw_buildup.append(
+                    {
+                        "index": j,
+                        "dt": dt,
+                        "clock": f"{int(pe.get('minute', 0)):02d}:{int(pe.get('second', 0)):02d}",
+                        "kind": "Recovery",
+                        "player": p_player,
+                        "short_name": short_player_name(p_player),
+                        "x": sx,
+                        "y": sy,
+                        "end_x": sx,
+                        "end_y": sy,
+                        "distance": 0.0,
+                        "is_cross": False,
+                    }
+                )
 
         buildup_steps = raw_buildup[-max_buildup_actions:]
 
@@ -480,13 +494,19 @@ def extract_goal_autopsies(
                     out_cone_locs.append((px, py))
 
             def _clean_float(val):
-                return None if (val is None or (isinstance(val, float) and not math.isfinite(val))) else round(float(val), 1)
+                return (
+                    None
+                    if (val is None or (isinstance(val, float) and not math.isfinite(val)))
+                    else round(float(val), 1)
+                )
 
             context_360 = {
                 "available": True,
                 "defenders_in_cone": int(summ["defenders_in_cone"]) if math.isfinite(summ["defenders_in_cone"]) else 0,
                 "nearest_defender_dist": _clean_float(summ["nearest_defender_dist"]),
-                "opponents_within_3m": int(summ["opponents_within_3m"]) if math.isfinite(summ["opponents_within_3m"]) else 0,
+                "opponents_within_3m": (
+                    int(summ["opponents_within_3m"]) if math.isfinite(summ["opponents_within_3m"]) else 0
+                ),
                 "gk_in_cone": bool(summ["gk_in_cone"] >= 0.5) if math.isfinite(summ["gk_in_cone"]) else None,
                 "gk_dist_to_goal": _clean_float(summ["gk_dist_to_goal"]),
                 "gk_loc": gk_loc,
@@ -506,7 +526,8 @@ def extract_goal_autopsies(
 
         if primary_fault is not None:
             near_press = [
-                pt for pt in pressing_triggers
+                pt
+                for pt in pressing_triggers
                 if abs(pt["dt"] - primary_fault["dt"]) <= 3
                 and math.hypot(pt["x"] - primary_fault["x"], pt["y"] - primary_fault["y"]) <= 12.0
             ]
@@ -557,12 +578,14 @@ def extract_goal_autopsies(
             tags.append("But contre son camp")
             last_pass = passes_only[-1] if passes_only else None
             cross_txt = f"centre/passe de **{last_pass['player']}** " if last_pass else "action adverse "
-            og_txt = f"dévié dans son propre but par **{own_goal_defender}**" if own_goal_defender else "conclu par un but contre son camp"
+            og_txt = (
+                f"dévié dans son propre but par **{own_goal_defender}**"
+                if own_goal_defender
+                else "conclu par un but contre son camp"
+            )
             bullets.append(f"⚡ Finition : {cross_txt}{og_txt}.")
         elif shot_type == "Penalty":
-            bullets.append(
-                f"⚡ Finition sur penalty : tir de **{scorer_name}** à {shot_dist:.1f} u du but."
-            )
+            bullets.append(f"⚡ Finition sur penalty : tir de **{scorer_name}** à {shot_dist:.1f} u du but.")
         elif shot_type == "Free Kick":
             bullets.append(
                 f"⚡ Finition sur coup franc direct : frappe de **{scorer_name}** à {shot_dist:.1f} u du but."
@@ -601,32 +624,34 @@ def extract_goal_autopsies(
         headline = " · ".join(tags[:2]) if tags else "Analyse du but"
         label = f"{goal_minute:02d}'{goal_second:02d} — {scorer_name} ({scoring_team}) | {headline}"
 
-        autopsies.append({
-            "goal_number": len(autopsies) + 1,
-            "event_id": ev.get("id"),
-            "label": label,
-            "headline": headline,
-            "period": period,
-            "minute": goal_minute,
-            "second": goal_second,
-            "clock": f"{goal_minute:02d}:{goal_second:02d}",
-            "scoring_team": scoring_team,
-            "conceding_team": conceding_team_name,
-            "scorer": scorer_name,
-            "is_own_goal": is_own_goal,
-            "shot_x": gx,
-            "shot_y": gy,
-            "shot_distance": shot_dist,
-            "body_part": body_part,
-            "play_pattern": play_pattern,
-            "statsbomb_xg": round(float(statsbomb_xg), 3) if statsbomb_xg is not None else None,
-            "primary_fault": primary_fault,
-            "defensive_faults": defensive_faults_sorted,
-            "beaten_defenders": beaten_defenders,
-            "buildup_steps": buildup_steps,
-            "context_360": context_360,
-            "diagnosis_bullets": bullets,
-        })
+        autopsies.append(
+            {
+                "goal_number": len(autopsies) + 1,
+                "event_id": ev.get("id"),
+                "label": label,
+                "headline": headline,
+                "period": period,
+                "minute": goal_minute,
+                "second": goal_second,
+                "clock": f"{goal_minute:02d}:{goal_second:02d}",
+                "scoring_team": scoring_team,
+                "conceding_team": conceding_team_name,
+                "scorer": scorer_name,
+                "is_own_goal": is_own_goal,
+                "shot_x": gx,
+                "shot_y": gy,
+                "shot_distance": shot_dist,
+                "body_part": body_part,
+                "play_pattern": play_pattern,
+                "statsbomb_xg": round(float(statsbomb_xg), 3) if statsbomb_xg is not None else None,
+                "primary_fault": primary_fault,
+                "defensive_faults": defensive_faults_sorted,
+                "beaten_defenders": beaten_defenders,
+                "buildup_steps": buildup_steps,
+                "context_360": context_360,
+                "diagnosis_bullets": bullets,
+            }
+        )
 
     return autopsies
 
@@ -646,15 +671,24 @@ def plot_formation_pitch(snapshot: dict[str, Any], accent_color: str = "#00E59B"
         jersey = str(player.get("jersey_number", ""))
         ax.text(px, py, jersey, color="#0f172a", fontsize=8.5, weight="bold", ha="center", va="center", zorder=5)
         ax.text(
-            px, py + 5.2, player["short_name"],
-            color="#f8fafc", fontsize=7.8, weight="bold", ha="center", va="top",
+            px,
+            py + 5.2,
+            player["short_name"],
+            color="#f8fafc",
+            fontsize=7.8,
+            weight="bold",
+            ha="center",
+            va="top",
             bbox=dict(boxstyle="round,pad=0.16", facecolor="#0f172a", alpha=0.72, edgecolor="none"),
             zorder=5,
         )
 
     ax.set_title(
         f"{snapshot['team']} · {snapshot['formation']}  ({snapshot['clock']} — {snapshot['change_kind']})",
-        color="#ffffff", fontsize=11, weight="bold", pad=10,
+        color="#ffffff",
+        fontsize=11,
+        weight="bold",
+        pad=10,
     )
     return fig
 
@@ -690,7 +724,7 @@ def _place_pitch_label(
         overlap = sum(_box_overlap_area(cand_box, b) for b in placed_boxes)
         dist_pen = 0.02 * math.hypot(cx - anchor_x, cy - anchor_y) + 0.01 * rank
         cost = overlap * 100.0 + dist_pen
-        if overlap == 0.0:
+        if overlap <= 0.0:
             placed_boxes.append(cand_box)
             return cx, cy
         if cost < best_cost:
@@ -731,8 +765,13 @@ def plot_goal_autopsy_pitch(autopsy: dict[str, Any]) -> plt.Figure:
         ax.add_patch(
             Polygon(
                 [(gx, gy), (GOAL_X, GOAL_POST_LEFT), (GOAL_X, GOAL_POST_RIGHT)],
-                closed=True, facecolor="#eab308", edgecolor="#eab308",
-                linewidth=1.1, alpha=0.14, zorder=1, label="Cône de tir",
+                closed=True,
+                facecolor="#eab308",
+                edgecolor="#eab308",
+                linewidth=1.1,
+                alpha=0.14,
+                zorder=1,
+                label="Cône de tir",
             )
         )
 
@@ -743,22 +782,43 @@ def plot_goal_autopsy_pitch(autopsy: dict[str, Any]) -> plt.Figure:
         in_locs = c360.get("in_cone_locs") or []
         if out_locs:
             pitch.scatter(
-                [p[0] for p in out_locs], [p[1] for p in out_locs],
-                s=75, c="#64748b", alpha=0.65, edgecolors="#e2e8f0", linewidth=0.8,
-                ax=ax, zorder=2, label="Défenseurs 360 (hors cône)",
+                [p[0] for p in out_locs],
+                [p[1] for p in out_locs],
+                s=75,
+                c="#64748b",
+                alpha=0.65,
+                edgecolors="#e2e8f0",
+                linewidth=0.8,
+                ax=ax,
+                zorder=2,
+                label="Défenseurs 360 (hors cône)",
             )
         if in_locs:
             pitch.scatter(
-                [p[0] for p in in_locs], [p[1] for p in in_locs],
-                s=115, c="#fb7185", alpha=0.85, edgecolors="#fef08a", linewidth=1.0,
-                ax=ax, zorder=3, label="Défenseurs 360 (dans cône)",
+                [p[0] for p in in_locs],
+                [p[1] for p in in_locs],
+                s=115,
+                c="#fb7185",
+                alpha=0.85,
+                edgecolors="#fef08a",
+                linewidth=1.0,
+                ax=ax,
+                zorder=3,
+                label="Défenseurs 360 (dans cône)",
             )
         gk_loc = c360.get("gk_loc")
         if gk_loc:
             pitch.scatter(
-                [gk_loc[0]], [gk_loc[1]],
-                s=170, c="#a855f7", marker="D", edgecolors="#ffffff", linewidth=1.2,
-                ax=ax, zorder=4, label="Gardien (360)",
+                [gk_loc[0]],
+                [gk_loc[1]],
+                s=170,
+                c="#a855f7",
+                marker="D",
+                edgecolors="#ffffff",
+                linewidth=1.2,
+                ax=ax,
+                zorder=4,
+                label="Gardien (360)",
             )
 
     # 3. Build-up arrows & markers (Pass = solid cyan, Carry = dashed emerald)
@@ -769,44 +829,86 @@ def plot_goal_autopsy_pitch(autopsy: dict[str, Any]) -> plt.Figure:
         kind = step["kind"]
         if kind == "Pass":
             pitch.arrows(
-                step["x"], step["y"], step["end_x"], step["end_y"],
-                width=2.1, headwidth=6, headlength=6, color="#38bdf8",
-                ax=ax, zorder=3, label="Passe décisive / construction" if not pass_labeled else None,
+                step["x"],
+                step["y"],
+                step["end_x"],
+                step["end_y"],
+                width=2.1,
+                headwidth=6,
+                headlength=6,
+                color="#38bdf8",
+                ax=ax,
+                zorder=3,
+                label="Passe décisive / construction" if not pass_labeled else None,
             )
             pass_labeled = True
             mid_x, mid_y = (step["x"] + step["end_x"]) / 2.0, (step["y"] + step["end_y"]) / 2.0
             pending_pass_labels.append((mid_x, mid_y, f"{step_idx}. {step['short_name']}"))
         elif kind == "Carry":
             ax.plot(
-                [step["x"], step["end_x"]], [step["y"], step["end_y"]],
-                linestyle="--", linewidth=2.0, color="#34d399",
-                zorder=3, label="Conduite de balle" if not carry_labeled else None,
+                [step["x"], step["end_x"]],
+                [step["y"], step["end_y"]],
+                linestyle="--",
+                linewidth=2.0,
+                color="#34d399",
+                zorder=3,
+                label="Conduite de balle" if not carry_labeled else None,
             )
             carry_labeled = True
         elif kind == "Recovery":
             pitch.scatter(
-                [step["x"]], [step["y"]], s=105, c="#22c55e", marker="o",
-                edgecolors="#ffffff", linewidth=1.1, ax=ax, zorder=4,
+                [step["x"]],
+                [step["y"]],
+                s=105,
+                c="#22c55e",
+                marker="o",
+                edgecolors="#ffffff",
+                linewidth=1.1,
+                ax=ax,
+                zorder=4,
             )
 
     # 4. Goal Shot / Own Goal marker + highest-priority label
     ax.plot([gx, GOAL_X], [gy, GOAL_Y_CENTER], color="#facc15", linewidth=2.2, linestyle=":", zorder=4)
     pitch.scatter(
-        [gx], [gy], s=340, c="#facc15", marker="*", edgecolors="#ffffff", linewidth=1.5,
-        ax=ax, zorder=7, label="Tir / But (★)",
+        [gx],
+        [gy],
+        s=340,
+        c="#facc15",
+        marker="*",
+        edgecolors="#ffffff",
+        linewidth=1.5,
+        ax=ax,
+        zorder=7,
+        label="Tir / But (★)",
     )
     goal_text = f"BUT {autopsy['clock']} · {short_player_name(autopsy['scorer'])}"
     glx, gly = _place_pitch_label(
-        gx, gy, goal_text, placed_boxes,
+        gx,
+        gy,
+        goal_text,
+        placed_boxes,
         candidate_offsets=[
-            (-4.0, -6.5), (-4.0, 6.5), (-10.0, -6.5), (-10.0, 6.5),
-            (-4.0, -12.0), (-4.0, 12.0), (-16.0, 0.0),
+            (-4.0, -6.5),
+            (-4.0, 6.5),
+            (-10.0, -6.5),
+            (-10.0, 6.5),
+            (-4.0, -12.0),
+            (-4.0, 12.0),
+            (-16.0, 0.0),
         ],
-        char_width=1.15, line_height=3.6,
+        char_width=1.15,
+        line_height=3.6,
     )
     ax.text(
-        glx, gly, goal_text,
-        color="#fef9c3", fontsize=8.4, weight="bold", ha="center", va="center",
+        glx,
+        gly,
+        goal_text,
+        color="#fef9c3",
+        fontsize=8.4,
+        weight="bold",
+        ha="center",
+        va="center",
         bbox=dict(boxstyle="round,pad=0.22", facecolor="#1e293b", alpha=0.90, edgecolor="#facc15"),
         zorder=8,
     )
@@ -815,21 +917,45 @@ def plot_goal_autopsy_pitch(autopsy: dict[str, Any]) -> plt.Figure:
     if primary is not None and primary["marker"] == "error":
         fx, fy = float(primary["x"]), float(primary["y"])
         pitch.scatter(
-            [fx], [fy], s=260, c="#ef4444", marker="X", edgecolors="#ffffff", linewidth=1.4,
-            ax=ax, zorder=6, label="Faute / Erreur défensive (X)",
+            [fx],
+            [fy],
+            s=260,
+            c="#ef4444",
+            marker="X",
+            edgecolors="#ffffff",
+            linewidth=1.4,
+            ax=ax,
+            zorder=6,
+            label="Faute / Erreur défensive (X)",
         )
         fault_text = f"X {primary['short_name']}\n({primary['label']}, -{primary['dt']}s)"
         flx, fly = _place_pitch_label(
-            fx, fy, fault_text, placed_boxes,
+            fx,
+            fy,
+            fault_text,
+            placed_boxes,
             candidate_offsets=[
-                (0.0, -7.8), (0.0, 7.8), (-10.0, -7.8), (10.0, -7.8),
-                (-10.0, 7.8), (10.0, 7.8), (0.0, -14.5), (0.0, 14.5),
+                (0.0, -7.8),
+                (0.0, 7.8),
+                (-10.0, -7.8),
+                (10.0, -7.8),
+                (-10.0, 7.8),
+                (10.0, 7.8),
+                (0.0, -14.5),
+                (0.0, 14.5),
             ],
-            char_width=1.05, line_height=3.5,
+            char_width=1.05,
+            line_height=3.5,
         )
         ax.text(
-            flx, fly, fault_text,
-            color="#fecaca", fontsize=7.8, weight="bold", ha="center", va="center",
+            flx,
+            fly,
+            fault_text,
+            color="#fecaca",
+            fontsize=7.8,
+            weight="bold",
+            ha="center",
+            va="center",
             bbox=dict(boxstyle="round,pad=0.22", facecolor="#7f1d1d", alpha=0.88, edgecolor="#ef4444"),
             zorder=7,
         )
@@ -839,22 +965,46 @@ def plot_goal_autopsy_pitch(autopsy: dict[str, Any]) -> plt.Figure:
     for bd in autopsy.get("beaten_defenders") or []:
         bx, by = float(bd["x"]), float(bd["y"])
         pitch.scatter(
-            [bx], [by], s=210, c="#f59e0b", marker="^", edgecolors="#ffffff", linewidth=1.3,
-            ax=ax, zorder=6, label="Défenseur éliminé 1v1 (▲)" if not beaten_labeled else None,
+            [bx],
+            [by],
+            s=210,
+            c="#f59e0b",
+            marker="^",
+            edgecolors="#ffffff",
+            linewidth=1.3,
+            ax=ax,
+            zorder=6,
+            label="Défenseur éliminé 1v1 (▲)" if not beaten_labeled else None,
         )
         beaten_labeled = True
         bd_text = f"! {bd['short_name']} (-{bd['dt']}s)"
         blx, bly = _place_pitch_label(
-            bx, by, bd_text, placed_boxes,
+            bx,
+            by,
+            bd_text,
+            placed_boxes,
             candidate_offsets=[
-                (0.0, 6.2), (0.0, -6.2), (-9.0, 6.2), (9.0, 6.2),
-                (-9.0, -6.2), (9.0, -6.2), (0.0, 12.0), (0.0, -12.0),
+                (0.0, 6.2),
+                (0.0, -6.2),
+                (-9.0, 6.2),
+                (9.0, 6.2),
+                (-9.0, -6.2),
+                (9.0, -6.2),
+                (0.0, 12.0),
+                (0.0, -12.0),
             ],
-            char_width=1.05, line_height=3.4,
+            char_width=1.05,
+            line_height=3.4,
         )
         ax.text(
-            blx, bly, bd_text,
-            color="#fef3c7", fontsize=7.6, weight="bold", ha="center", va="center",
+            blx,
+            bly,
+            bd_text,
+            color="#fef3c7",
+            fontsize=7.6,
+            weight="bold",
+            ha="center",
+            va="center",
             bbox=dict(boxstyle="round,pad=0.18", facecolor="#78350f", alpha=0.88, edgecolor="#f59e0b"),
             zorder=7,
         )
@@ -862,28 +1012,53 @@ def plot_goal_autopsy_pitch(autopsy: dict[str, Any]) -> plt.Figure:
     # 7. Pass step labels (placed last so they cleanly dodge goal/fault/beaten boxes & legend)
     for mid_x, mid_y, p_text in pending_pass_labels:
         plx, ply = _place_pitch_label(
-            mid_x, mid_y, p_text, placed_boxes,
+            mid_x,
+            mid_y,
+            p_text,
+            placed_boxes,
             candidate_offsets=[
-                (0.0, -3.5), (0.0, 3.8), (0.0, -7.5), (0.0, 7.8),
-                (-8.0, -3.5), (8.0, -3.5), (-8.0, 4.0), (8.0, 4.0),
-                (0.0, -12.0), (0.0, 12.0),
+                (0.0, -3.5),
+                (0.0, 3.8),
+                (0.0, -7.5),
+                (0.0, 7.8),
+                (-8.0, -3.5),
+                (8.0, -3.5),
+                (-8.0, 4.0),
+                (8.0, 4.0),
+                (0.0, -12.0),
+                (0.0, 12.0),
             ],
-            char_width=0.98, line_height=3.1,
+            char_width=0.98,
+            line_height=3.1,
         )
         ax.text(
-            plx, ply, p_text,
-            color="#bae6fd", fontsize=7.3, ha="center", va="center",
+            plx,
+            ply,
+            p_text,
+            color="#bae6fd",
+            fontsize=7.3,
+            ha="center",
+            va="center",
             bbox=dict(boxstyle="round,pad=0.12", facecolor="#0f172a", alpha=0.72, edgecolor="none"),
             zorder=5,
         )
 
     ax.legend(
-        facecolor="#0f172a", edgecolor="#334155", labelcolor="#f8fafc",
-        loc=legend_loc, fontsize=7.6, framealpha=0.92,
-        markerscale=0.45, labelspacing=0.85, borderpad=0.6,
+        facecolor="#0f172a",
+        edgecolor="#334155",
+        labelcolor="#f8fafc",
+        loc=legend_loc,
+        fontsize=7.6,
+        framealpha=0.92,
+        markerscale=0.45,
+        labelspacing=0.85,
+        borderpad=0.6,
     )
     ax.set_title(
         f"Autopsie du But #{autopsy['goal_number']} — {autopsy['clock']} {autopsy['scorer']} ({autopsy['scoring_team']})",
-        color="#ffffff", fontsize=11.5, weight="bold", pad=10,
+        color="#ffffff",
+        fontsize=11.5,
+        weight="bold",
+        pad=10,
     )
     return fig

@@ -3,6 +3,7 @@
 Keeps all visual styling, CSS overrides, offline SVG brand/team emblems, and Match Center
 scoreboard helpers isolated from the core analytics logic in `app.py`.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -124,10 +125,7 @@ _NATIONAL_FLAGS: dict[str, str] = {
         '<rect x="16" width="16" height="48" fill="#FAE042"/>'
         '<rect x="32" width="16" height="48" fill="#ED2939"/>'
     ),
-    "japan": (
-        '<rect width="48" height="48" fill="#FFFFFF"/>'
-        '<circle cx="24" cy="24" r="10.5" fill="#BC002D"/>'
-    ),
+    "japan": ('<rect width="48" height="48" fill="#FFFFFF"/>' '<circle cx="24" cy="24" r="10.5" fill="#BC002D"/>'),
     "qatar": (
         '<rect width="48" height="48" fill="#8A1538"/>'
         '<polygon points="0,0 14,0 19,6 14,12 19,18 14,24 19,30 14,36 19,42 14,48 0,48" fill="#FFFFFF"/>'
@@ -789,8 +787,7 @@ def render_match_center_scoreboard(
     away_badge = get_team_badge_svg(away, size=44)
 
     pills_html = "".join(
-        f'<span class="fta-pill {html.escape(style)}">{html.escape(text)}</span>'
-        for text, style in (extra_pills or [])
+        f'<span class="fta-pill {html.escape(style)}">{html.escape(text)}</span>' for text, style in (extra_pills or [])
     )
 
     st.markdown(

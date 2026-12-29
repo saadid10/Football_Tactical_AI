@@ -2,7 +2,6 @@ import json
 import re
 from pathlib import Path
 import pandas as pd
-import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 WYSCOUT = ROOT / "wyscout_data"
@@ -21,26 +20,28 @@ def load_wyscout_players() -> pd.DataFrame:
     players_path = WYSCOUT / "players.json"
     if not players_path.is_file():
         raise FileNotFoundError(f"Fichier players.json introuvable dans {WYSCOUT}")
-        
+
     with players_path.open("r", encoding="utf-8") as f:
         data = json.load(f)
-        
+
     rows = []
     for p in data:
-        rows.append({
-            "player_id": p.get("wyId"),
-            "short_name": decode_wyscout_text(p.get("shortName")),
-            "first_name": decode_wyscout_text(p.get("firstName")),
-            "last_name": decode_wyscout_text(p.get("lastName")),
-            "birth_date": p.get("birthDate"),
-            "height": p.get("height"),
-            "weight": p.get("weight"),
-            "foot": p.get("foot"),
-            "role": decode_wyscout_text(p.get("role", {}).get("name")),
-            "role_code": p.get("role", {}).get("code2"),
-            "passport_country": decode_wyscout_text(p.get("passportArea", {}).get("name")),
-            "current_team_id": p.get("currentTeamId")
-        })
+        rows.append(
+            {
+                "player_id": p.get("wyId"),
+                "short_name": decode_wyscout_text(p.get("shortName")),
+                "first_name": decode_wyscout_text(p.get("firstName")),
+                "last_name": decode_wyscout_text(p.get("lastName")),
+                "birth_date": p.get("birthDate"),
+                "height": p.get("height"),
+                "weight": p.get("weight"),
+                "foot": p.get("foot"),
+                "role": decode_wyscout_text(p.get("role", {}).get("name")),
+                "role_code": p.get("role", {}).get("code2"),
+                "passport_country": decode_wyscout_text(p.get("passportArea", {}).get("name")),
+                "current_team_id": p.get("currentTeamId"),
+            }
+        )
     return pd.DataFrame(rows)
 
 
@@ -49,19 +50,21 @@ def load_wyscout_teams() -> pd.DataFrame:
     teams_path = WYSCOUT / "teams.json"
     if not teams_path.is_file():
         raise FileNotFoundError(f"Fichier teams.json introuvable dans {WYSCOUT}")
-        
+
     with teams_path.open("r", encoding="utf-8") as f:
         data = json.load(f)
-        
+
     rows = []
     for t in data:
-        rows.append({
-            "team_id": t.get("wyId"),
-            "team_name": decode_wyscout_text(t.get("name")),
-            "official_name": decode_wyscout_text(t.get("officialName")),
-            "country": decode_wyscout_text(t.get("area", {}).get("name")),
-            "type": t.get("type")
-        })
+        rows.append(
+            {
+                "team_id": t.get("wyId"),
+                "team_name": decode_wyscout_text(t.get("name")),
+                "official_name": decode_wyscout_text(t.get("officialName")),
+                "country": decode_wyscout_text(t.get("area", {}).get("name")),
+                "type": t.get("type"),
+            }
+        )
     return pd.DataFrame(rows)
 
 

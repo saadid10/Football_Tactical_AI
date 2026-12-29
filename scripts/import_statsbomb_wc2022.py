@@ -5,6 +5,7 @@
 Resumable, pinned to upstream commit 4b73468fc5b0f1950f9f66fada70ad3a4f9327cb.
 Preserves the 10-match demo and the EPL 2015/16 corpus.
 """
+
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import hashlib
@@ -139,9 +140,14 @@ def main(workers=6):
             except Exception as exc:
                 manifest["errors"][str(pending[fut])] = str(exc)
             if i % 8 == 0 or i == len(matches):
-                print(f"Imported WC 2022: {len(manifest['files'])}/{len(matches)}; errors={len(manifest['errors'])}", flush=True)
+                print(
+                    f"Imported WC 2022: {len(manifest['files'])}/{len(matches)}; errors={len(manifest['errors'])}",
+                    flush=True,
+                )
 
-    manifest["status"] = "complete" if len(manifest["files"]) == len(matches) and not manifest["errors"] else "incomplete"
+    manifest["status"] = (
+        "complete" if len(manifest["files"]) == len(matches) and not manifest["errors"] else "incomplete"
+    )
     manifest["totals"] = {
         "matches": len(manifest["files"]),
         "matches_with_360": sum(1 for v in manifest["files"].values() if v["has_360"]),

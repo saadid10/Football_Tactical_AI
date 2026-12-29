@@ -8,6 +8,7 @@ models on it:
   3. Calibrated xG + 360 + exact SHAP (`src/tactical_simulation.py`)
   4. Expected Threat (xT 12x8) ball progression (`src/tactical_simulation.py`)
 """
+
 from __future__ import annotations
 
 import html
@@ -18,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib
+
 matplotlib.use("Agg")
 from matplotlib.patches import Polygon
 import matplotlib.pyplot as plt
@@ -136,7 +138,8 @@ def load_video_tracking_json(source: str | Path | bytes) -> dict[str, Any]:
 def compute_frame_voronoi(frame: dict[str, Any], attacking_team: str, defending_team: str) -> dict[str, Any]:
     """Compute bounded Voronoi pitch control percentages for a single video-tracking frame."""
     players = [
-        p for p in (frame.get("players") or [])
+        p
+        for p in (frame.get("players") or [])
         if p.get("team") in (attacking_team, defending_team)
         and math.isfinite(float(p.get("x", math.nan)))
         and math.isfinite(float(p.get("y", math.nan)))
@@ -187,7 +190,9 @@ def compute_video_frame_velocities_and_pitch_control(
     prev_pos = {
         int(p["track_id"]): (float(p["x"]), float(p["y"]))
         for p in (prev.get("players") or [])
-        if p.get("track_id") is not None and math.isfinite(float(p.get("x", math.nan))) and math.isfinite(float(p.get("y", math.nan)))
+        if p.get("track_id") is not None
+        and math.isfinite(float(p.get("x", math.nan)))
+        and math.isfinite(float(p.get("y", math.nan)))
     }
 
     att_xy, att_vel, def_xy, def_vel = [], [], [], []
@@ -217,22 +222,26 @@ def compute_video_frame_velocities_and_pitch_control(
         else:
             def_xy.append([x, y])
             def_vel.append([vx, vy])
-        player_kinematics.append({
-            "track_id": tid,
-            "team": team,
-            "x": x,
-            "y": y,
-            "vx": vx,
-            "vy": vy,
-            "speed_kmh": round(sp_mps * 3.6, 1),
-        })
+        player_kinematics.append(
+            {
+                "track_id": tid,
+                "team": team,
+                "x": x,
+                "y": y,
+                "vx": vx,
+                "vy": vy,
+                "speed_kmh": round(sp_mps * 3.6, 1),
+            }
+        )
 
     if not att_xy or not def_xy:
         return None
 
     pc = dynamic_pitch_control(
-        np.asarray(att_xy), np.asarray(att_vel),
-        np.asarray(def_xy), np.asarray(def_vel),
+        np.asarray(att_xy),
+        np.asarray(att_vel),
+        np.asarray(def_xy),
+        np.asarray(def_vel),
     )
     return {
         "attacking_control_pct": pc["home_control_pct"],
@@ -255,7 +264,7 @@ def evaluate_cv_tracking_telemetry(tracking_data: dict[str, Any], camera_elevati
     h_mode = str(meta.get("homography_mode") or meta.get("pipeline") or "")
     is_29kp = "29-Keypoint" in h_mode
     m_err = re.search(r"err\s*=\s*([0-9]+(?:\.[0-9]+)?)\s*u", h_mode)
-    iso_scale = math.sqrt(0.5 * (SB_TO_METERS_X ** 2 + SB_TO_METERS_Y ** 2))
+    iso_scale = math.sqrt(0.5 * (SB_TO_METERS_X**2 + SB_TO_METERS_Y**2))
     if m_err:
         rmse_sb = float(m_err.group(1))
         rmse_m = round(rmse_sb * iso_scale, 3)
@@ -370,7 +379,12 @@ def analyze_video_shot_frame(
     # Determine shooter coordinates: explicit override -> ball position -> attacking player closest to ball -> closest attacker to goal
     if shooter_xy is not None:
         sx, sy = float(shooter_xy[0]), float(shooter_xy[1])
-    elif isinstance(ball, (list, tuple)) and len(ball) >= 2 and math.isfinite(float(ball[0])) and math.isfinite(float(ball[1])):
+    elif (
+        isinstance(ball, (list, tuple))
+        and len(ball) >= 2
+        and math.isfinite(float(ball[0]))
+        and math.isfinite(float(ball[1]))
+    ):
         sx, sy = float(ball[0]), float(ball[1])
     else:
         attackers = [p for p in players if p.get("team") == attacking_team]
@@ -441,7 +455,9 @@ def analyze_video_shot_frame(
     return xg_result
 
 
-def analyze_video_ball_xt(tracking_data: dict[str, Any], shot_frame_idx: int, corpus_key: str = "wc_2022") -> dict[str, Any] | None:
+def analyze_video_ball_xt(
+    tracking_data: dict[str, Any], shot_frame_idx: int, corpus_key: str = "wc_2022"
+) -> dict[str, Any] | None:
     """Compute Expected Threat (xT) added from the first visible ball point up to the shot frame."""
     frames = tracking_data.get("frames") or []
     ball_points = []
@@ -497,8 +513,13 @@ def plot_video_tracking_frame(
                 color = "#F43F5E" if player["team"] == attacking_team else "#38BDF8"
                 ax.add_patch(
                     Polygon(
-                        cell["polygon"], closed=True, facecolor=color,
-                        edgecolor="#ffffff", linewidth=0.5, alpha=0.22, zorder=1,
+                        cell["polygon"],
+                        closed=True,
+                        facecolor=color,
+                        edgecolor="#ffffff",
+                        linewidth=0.5,
+                        alpha=0.22,
+                        zorder=1,
                     )
                 )
 
@@ -506,15 +527,25 @@ def plot_video_tracking_frame(
     cone_origin = None
     if shooter_xy is not None:
         cone_origin = (float(shooter_xy[0]), float(shooter_xy[1]))
-    elif isinstance(ball, (list, tuple)) and len(ball) >= 2 and math.isfinite(float(ball[0])) and math.isfinite(float(ball[1])):
+    elif (
+        isinstance(ball, (list, tuple))
+        and len(ball) >= 2
+        and math.isfinite(float(ball[0]))
+        and math.isfinite(float(ball[1]))
+    ):
         cone_origin = (float(ball[0]), float(ball[1]))
 
     if show_shot_cone and cone_origin is not None:
         ax.add_patch(
             Polygon(
                 [cone_origin, (GOAL_X, GOAL_POST_LEFT), (GOAL_X, GOAL_POST_RIGHT)],
-                closed=True, facecolor="#F59E0B", edgecolor="#F59E0B",
-                linewidth=1.2, alpha=0.18, zorder=2, label="Cône de tir",
+                closed=True,
+                facecolor="#F59E0B",
+                edgecolor="#F59E0B",
+                linewidth=1.2,
+                alpha=0.18,
+                zorder=2,
+                label="Cône de tir",
             )
         )
 
@@ -525,22 +556,49 @@ def plot_video_tracking_frame(
 
     if att:
         pitch.scatter(
-            [float(p["x"]) for p in att], [float(p["y"]) for p in att],
-            s=190, c="#F43F5E", edgecolors="#ffffff", lw=1.4, ax=ax, zorder=4, label=att_label,
+            [float(p["x"]) for p in att],
+            [float(p["y"]) for p in att],
+            s=190,
+            c="#F43F5E",
+            edgecolors="#ffffff",
+            lw=1.4,
+            ax=ax,
+            zorder=4,
+            label=att_label,
         )
     if dfn:
         pitch.scatter(
-            [float(p["x"]) for p in dfn], [float(p["y"]) for p in dfn],
-            s=190, c="#38BDF8", edgecolors="#e2e8f0", lw=1.4, ax=ax, zorder=4, label=def_label,
+            [float(p["x"]) for p in dfn],
+            [float(p["y"]) for p in dfn],
+            s=190,
+            c="#38BDF8",
+            edgecolors="#e2e8f0",
+            lw=1.4,
+            ax=ax,
+            zorder=4,
+            label=def_label,
         )
     if gks:
         pitch.scatter(
-            [float(p["x"]) for p in gks], [float(p["y"]) for p in gks],
-            s=210, c="#00E59B", marker="D", edgecolors="#ffffff", lw=1.4, ax=ax, zorder=5, label=f"Gardien ({def_label})",
+            [float(p["x"]) for p in gks],
+            [float(p["y"]) for p in gks],
+            s=210,
+            c="#00E59B",
+            marker="D",
+            edgecolors="#ffffff",
+            lw=1.4,
+            ax=ax,
+            zorder=5,
+            label=f"Gardien ({def_label})",
         )
 
     placed_boxes: list[tuple[float, float, float, float]] = [(0.0, 0.0, 38.0, 24.0)]
-    if isinstance(ball, (list, tuple)) and len(ball) >= 2 and math.isfinite(float(ball[0])) and math.isfinite(float(ball[1])):
+    if (
+        isinstance(ball, (list, tuple))
+        and len(ball) >= 2
+        and math.isfinite(float(ball[0]))
+        and math.isfinite(float(ball[1]))
+    ):
         bx_f, by_f = float(ball[0]), float(ball[1])
         placed_boxes.append((bx_f - 2.2, by_f - 2.2, bx_f + 2.2, by_f + 2.2))
 
@@ -555,39 +613,80 @@ def plot_video_tracking_frame(
         if tid != "":
             lbl_txt = f"#{tid}"
             lx, ly = _place_pitch_label(
-                float(p["x"]), float(p["y"]), lbl_txt, placed_boxes,
+                float(p["x"]),
+                float(p["y"]),
+                lbl_txt,
+                placed_boxes,
                 candidate_offsets=[
-                    (0.0, -3.2), (0.0, 3.2), (3.4, -2.0), (-3.4, -2.0),
-                    (3.4, 2.0), (-3.4, 2.0), (0.0, -5.8), (0.0, 5.8),
+                    (0.0, -3.2),
+                    (0.0, 3.2),
+                    (3.4, -2.0),
+                    (-3.4, -2.0),
+                    (3.4, 2.0),
+                    (-3.4, 2.0),
+                    (0.0, -5.8),
+                    (0.0, 5.8),
                 ],
-                char_width=0.95, line_height=2.8,
+                char_width=0.95,
+                line_height=2.8,
             )
             ax.text(
-                lx, ly, lbl_txt,
-                color="#f8fafc", fontsize=7.4, weight="bold", ha="center", va="center",
+                lx,
+                ly,
+                lbl_txt,
+                color="#f8fafc",
+                fontsize=7.4,
+                weight="bold",
+                ha="center",
+                va="center",
                 bbox=dict(boxstyle="round,pad=0.12", facecolor="#0f172a", alpha=0.76, edgecolor="none"),
                 zorder=6,
             )
 
     if shooter_xy is not None:
         pitch.scatter(
-            [float(shooter_xy[0])], [float(shooter_xy[1])],
-            s=320, c="#F59E0B", marker="*", edgecolors="#000000", lw=1.4, ax=ax, zorder=7, label=shooter_lbl,
+            [float(shooter_xy[0])],
+            [float(shooter_xy[1])],
+            s=320,
+            c="#F59E0B",
+            marker="*",
+            edgecolors="#000000",
+            lw=1.4,
+            ax=ax,
+            zorder=7,
+            label=shooter_lbl,
         )
     if (
         isinstance(ball, (list, tuple))
         and len(ball) >= 2
         and math.isfinite(float(ball[0]))
         and math.isfinite(float(ball[1]))
-        and (shooter_xy is None or math.hypot(float(ball[0]) - float(shooter_xy[0]), float(ball[1]) - float(shooter_xy[1])) >= 1.8)
+        and (
+            shooter_xy is None
+            or math.hypot(float(ball[0]) - float(shooter_xy[0]), float(ball[1]) - float(shooter_xy[1])) >= 1.8
+        )
     ):
         pitch.scatter(
-            [float(ball[0])], [float(ball[1])],
-            s=125, c="#FDE047", marker="o", edgecolors="#0F172A", lw=1.6, ax=ax, zorder=8, label="Ballon",
+            [float(ball[0])],
+            [float(ball[1])],
+            s=125,
+            c="#FDE047",
+            marker="o",
+            edgecolors="#0F172A",
+            lw=1.6,
+            ax=ax,
+            zorder=8,
+            label="Ballon",
         )
 
     ax.legend(facecolor="#0F172A", edgecolor="#334155", labelcolor="#F8FAFC", loc="upper left", fontsize=8)
-    ax.set_title(title or f"{att_label} vs {def_label} — Frame {frame.get('frame_idx', 0)}", color="#F8FAFC", fontsize=11.5, weight="bold", pad=10)
+    ax.set_title(
+        title or f"{att_label} vs {def_label} — Frame {frame.get('frame_idx', 0)}",
+        color="#F8FAFC",
+        fontsize=11.5,
+        weight="bold",
+        pad=10,
+    )
     return fig
 
 
@@ -1197,4 +1296,3 @@ renderFrame(DATA.shotIdx);
 </script>
 </body>
 </html>"""
-

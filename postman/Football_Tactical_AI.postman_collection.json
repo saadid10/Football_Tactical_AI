@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "8c54f9a2-41e3-4b9c-9a11-7e5c2198f401",
     "name": "Football Tactical AI — API REST Intelligente (FastAPI)",
-    "description": "Collection complète de démonstration pour le module 'Développement d'Applications Intelligentes'. Couvre GET, POST, DELETE, les prédictions IA (xG + 360 + SHAP, xT, Scouting KMeans/Cosinus) ainsi que la validation Pydantic et la gestion des erreurs HTTP (200, 201, 400, 404, 422).",
+    "description": "Collection complète de démonstration pour le module 'Développement d'Applications Intelligentes'. Couvre GET, POST, DELETE, les prédictions IA (xG + 360 + SHAP, xT, Scouting KMeans/Cosinus) ainsi que la validation Pydantic et la gestion des erreurs HTTP (200, 201, 400, 404, 422). Les routes /predict, /watchlist et /history exigent un JWT. Les corpus bruts et le scouting peuvent retourner 503.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -13,6 +13,26 @@
     },
     {
       "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_username",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "admin_password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "analyst_username",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "analyst_password",
       "value": "",
       "type": "string"
     }
@@ -28,8 +48,12 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/health",
-              "host": ["{{base_url}}"],
-              "path": ["health"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
             }
           }
         },
@@ -40,8 +64,12 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/models",
-              "host": ["{{base_url}}"],
-              "path": ["models"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "models"
+              ]
             }
           }
         }
@@ -57,11 +85,21 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/matches?corpus=wc_2022&team=Morocco",
-              "host": ["{{base_url}}"],
-              "path": ["matches"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "matches"
+              ],
               "query": [
-                { "key": "corpus", "value": "wc_2022" },
-                { "key": "team", "value": "Morocco" }
+                {
+                  "key": "corpus",
+                  "value": "wc_2022"
+                },
+                {
+                  "key": "team",
+                  "value": "Morocco"
+                }
               ]
             }
           }
@@ -73,8 +111,13 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/matches/3857276",
-              "host": ["{{base_url}}"],
-              "path": ["matches", "3857276"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "matches",
+                "3857276"
+              ]
             }
           }
         },
@@ -85,8 +128,13 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/matches/9999999",
-              "host": ["{{base_url}}"],
-              "path": ["matches", "9999999"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "matches",
+                "9999999"
+              ]
             }
           }
         }
@@ -102,10 +150,18 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/players/search?q=Mbappe",
-              "host": ["{{base_url}}"],
-              "path": ["players", "search"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "search"
+              ],
               "query": [
-                { "key": "q", "value": "Mbappe" }
+                {
+                  "key": "q",
+                  "value": "Mbappe"
+                }
               ]
             }
           }
@@ -117,11 +173,23 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/players/France:353833/similar?top_k=5&same_cluster=false",
-              "host": ["{{base_url}}"],
-              "path": ["players", "France:353833", "similar"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "France:353833",
+                "similar"
+              ],
               "query": [
-                { "key": "top_k", "value": "5" },
-                { "key": "same_cluster", "value": "false" }
+                {
+                  "key": "top_k",
+                  "value": "5"
+                },
+                {
+                  "key": "same_cluster",
+                  "value": "false"
+                }
               ]
             }
           }
@@ -133,8 +201,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/players/Unknown:000/similar",
-              "host": ["{{base_url}}"],
-              "path": ["players", "Unknown:000", "similar"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "Unknown:000",
+                "similar"
+              ]
             }
           }
         }
@@ -148,7 +222,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -156,8 +237,13 @@
             },
             "url": {
               "raw": "{{base_url}}/predict/xg",
-              "host": ["{{base_url}}"],
-              "path": ["predict", "xg"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "predict",
+                "xg"
+              ]
             }
           }
         },
@@ -166,7 +252,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -174,8 +267,13 @@
             },
             "url": {
               "raw": "{{base_url}}/predict/xg",
-              "host": ["{{base_url}}"],
-              "path": ["predict", "xg"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "predict",
+                "xg"
+              ]
             }
           }
         },
@@ -184,7 +282,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -192,8 +297,13 @@
             },
             "url": {
               "raw": "{{base_url}}/predict/xg",
-              "host": ["{{base_url}}"],
-              "path": ["predict", "xg"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "predict",
+                "xg"
+              ]
             }
           }
         },
@@ -202,7 +312,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -210,8 +327,13 @@
             },
             "url": {
               "raw": "{{base_url}}/predict/xt",
-              "host": ["{{base_url}}"],
-              "path": ["predict", "xt"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "predict",
+                "xt"
+              ]
             }
           }
         }
@@ -225,7 +347,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -233,8 +362,12 @@
             },
             "url": {
               "raw": "{{base_url}}/watchlist",
-              "host": ["{{base_url}}"],
-              "path": ["watchlist"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "watchlist"
+              ]
             }
           }
         },
@@ -242,11 +375,20 @@
           "name": "GET /watchlist — Lister les observations enregistrées",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/watchlist",
-              "host": ["{{base_url}}"],
-              "path": ["watchlist"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "watchlist"
+              ]
             }
           }
         },
@@ -254,11 +396,21 @@
           "name": "DELETE /watchlist/{item_id} — Supprimer une observation",
           "request": {
             "method": "DELETE",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/watchlist/{{item_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["watchlist", "{{item_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "watchlist",
+                "{{item_id}}"
+              ]
             }
           }
         }
@@ -274,8 +426,15 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/reports/match/3857276/pdf",
-              "host": ["{{base_url}}"],
-              "path": ["reports", "match", "3857276", "pdf"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "match",
+                "3857276",
+                "pdf"
+              ]
             }
           }
         }
@@ -303,16 +462,24 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+              "raw": "{\n  \"username\": \"{{admin_username}}\",\n  \"password\": \"{{admin_password}}\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           }
         },
@@ -335,16 +502,24 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"analyst\",\n  \"password\": \"analyst123\"\n}"
+              "raw": "{\n  \"username\": \"{{analyst_username}}\",\n  \"password\": \"{{analyst_password}}\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             }
           }
         },
@@ -353,12 +528,20 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
             ],
             "url": {
               "raw": "{{base_url}}/auth/me",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "me"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
             }
           }
         },
@@ -369,8 +552,13 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/auth/me",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "me"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
             }
           }
         },
@@ -379,12 +567,20 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
             ],
             "url": {
               "raw": "{{base_url}}/auth/users",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "users"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "users"
+              ]
             }
           }
         }
@@ -397,13 +593,25 @@
           "name": "GET /history — Lister les prédictions xG / xT persistées en SQLite",
           "request": {
             "method": "GET",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
             "url": {
               "raw": "{{base_url}}/history?limit=25",
-              "host": ["{{base_url}}"],
-              "path": ["history"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "history"
+              ],
               "query": [
-                { "key": "limit", "value": "25" }
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
               ]
             }
           }
@@ -413,12 +621,19 @@
           "request": {
             "method": "DELETE",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
             ],
             "url": {
               "raw": "{{base_url}}/history",
-              "host": ["{{base_url}}"],
-              "path": ["history"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "history"
+              ]
             }
           }
         }

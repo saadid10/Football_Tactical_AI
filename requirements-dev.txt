@@ -1,6 +1,9 @@
 # Outils de qualité de code, tests et MLOps (CI/CD GitHub Actions)
+-c requirements-mlops-lock.txt
 -r requirements-api.txt
 ruff>=0.8.0
 black>=24.10.0
+pytest-cov>=7.1.0,<8
+streamlit==1.66.1  # CPU-only dashboard smoke test for Sonar coverage
 mlflow>=2.17.0
 prometheus-fastapi-instrumentator>=7.0.0

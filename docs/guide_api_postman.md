@@ -1,5 +1,7 @@
 # Guide API REST FastAPI & Postman — Développement d'Applications Intelligentes
 
+> Mise à jour étape 3 : les routes `/predict/*`, `/watchlist` et `/history` exigent un JWT. Les comptes de démonstration sont désactivés par défaut ; les corpus bruts absents renvoient 503. Voir [le guide de sécurité et de démarrage local](api_security_step03.md) avant de suivre les exemples historiques ci-dessous.
+
 Ce document explique l'architecture **Client–Serveur** ajoutée au projet **Football Tactical AI** pour exposer les modèles d'Intelligence Artificielle (`xG + StatsBomb 360 + SHAP`, `Expected Threat xT`, et `Scouting KMeans / Cosinus`) sous forme de **service web RESTful** avec **FastAPI**, **Pydantic** et **Postman**.
 
 ---
@@ -22,10 +24,13 @@ Ce document explique l'architecture **Client–Serveur** ajoutée au projet **Fo
 
 ## 2. Démarrer le Serveur API FastAPI
 
-Double-cliquer sur **`Lancer_API_FastAPI.cmd`** ou exécuter dans PowerShell :
+Pour un test local avec une base isolée et les comptes de démonstration explicitement activés, exécuter dans PowerShell :
 
 ```powershell
-.\venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
+$env:FOOTBALL_AI_ENV = 'development'
+$env:FOOTBALL_AI_DB_PATH = 'tmp/step03/local_api.db'
+$env:FOOTBALL_AI_ENABLE_DEMO_ACCOUNTS = '1'
+.\.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
 * **Page d'accueil :** http://127.0.0.1:8000/
@@ -38,7 +43,7 @@ Double-cliquer sur **`Lancer_API_FastAPI.cmd`** ou exécuter dans PowerShell :
 
 1. Ouvrir **Postman** → cliquer sur **Import**.
 2. Sélectionner le fichier : `postman/Football_Tactical_AI.postman_collection.json`.
-3. La collection contient **6 dossiers** couvrant l'ensemble des fonctionnalités REST et IA :
+3. La collection contient huit dossiers. Renseigner les variables locales d'identité et de mot de passe, puis appeler `/auth/login` pour remplir `jwt_token` avant les routes protégées.
 
 | Méthode & Route | Rôle Métier / IA | Codes HTTP démontrés |
 | :--- | :--- | :--- |
@@ -59,4 +64,4 @@ Double-cliquer sur **`Lancer_API_FastAPI.cmd`** ou exécuter dans PowerShell :
 1. Garder le serveur FastAPI ouvert sur le port `8000`.
 2. Lancer le dashboard Streamlit (`Lancer_Dashboard.cmd` ou `.\venv\Scripts\python.exe -m streamlit run app.py`).
 3. Ouvrir l'onglet **`02 · xG / xT`**, descendre tout en bas et déplier **`🧪 Simulateur Tactique Interactif « What-If »`**.
-4. Basculer le bouton radio sur **`Client HTTP → API REST FastAPI (http://127.0.0.1:8000)`** : chaque modification de coordonnée `(x, y)` ou du contexte `360` interroge en direct `POST /predict/xg` et `POST /predict/xt`.
+4. Basculer le bouton radio sur **`Client HTTP → API REST FastAPI (http://127.0.0.1:8000)`**, puis saisir le JWT dans le champ masqué. Les requêtes `POST /predict/xg` et `POST /predict/xt` incluent alors le header `Authorization`.

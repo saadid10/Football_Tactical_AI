@@ -1,0 +1,16 @@
+# CPU-only FastAPI inference. Exact direct versions; transitive versions constrained below.
+-c requirements-mlops-lock.txt
+numpy==2.4.6
+pandas==2.3.3
+scipy==1.17.1
+scikit-learn==1.9.1
+joblib==1.6.0
+matplotlib==3.11.2
+mplsoccer==1.8.2
+pillow==13.0.0
+fpdf2==2.9.0
+fastapi==0.163.2
+pydantic==2.14.4
+uvicorn==0.58.0
+python-multipart==0.0.37
+requests==2.34.2

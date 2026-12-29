@@ -272,9 +272,9 @@
     {
       "path": "postman/Football_Tactical_AI.postman_collection.json",
       "format": "json",
-      "size_bytes": 13820,
-      "size_mb": 0.0132,
-      "sha256": "37e97206030256f3ed1b7a396d889ef9d0fd776b5a39e9e6faa408bc57c691f5",
+      "size_bytes": 18540,
+      "size_mb": 0.0177,
+      "sha256": "13d877b00e91b7dcd79e766c672dd9da52b466127c4f4f1226c68b71747f1bf4",
       "distribution": "git_tracked",
       "source_url": null,
       "verified_load": true,

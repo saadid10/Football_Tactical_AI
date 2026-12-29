@@ -1,10 +1,35 @@
 # HANDOVER MLOps — Football Tactical AI
 
+## État de reprise prioritaire — 29 décembre 2026, préparation de l'étape 6
+
+**Étape 6 CI/CD et Docker : PARTIAL, préparation locale terminée ; aucun workflow ou build Docker réel validé.** Lire [le rapport d'audit](reports/mlops_step06_cicd_docker_report.md) et [le guide opérationnel](docs/mlops_step06_cicd_docker.md). Le workflow [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) possède les six jobs demandés, avec gates bloquants et sans publication d'image. Cette section prime sur l'historique des étapes 1–5 ci-dessous.
+
+- **Reproductibilité :** `origin/main` est encore au commit initial `18cd301` et ne contient pas les travaux non commis des étapes 2–6. Le worktree Sonar isolé reste à `d1ff81a`; les nouveaux fichiers de l'étape 6 sont dans le workspace et **aucun commit/push n'a été fait**. Un clone neuf doit recevoir le changement complet, et pas seulement le YAML. Le champion historique exact a été copié, sans toucher à l'original, sous `artifacts/champion_wc2022_v1/` afin de retirer la dépendance des tests au dossier ignoré `tmp/step02/`.
+- **Contrôles locaux Stage6 :** **200 tests réussis, 11 ignorés, 0 échec** avec XML de couverture/JUnit sous `tmp/step06/` ; `pip check`, Ruff et Black PASS (103 fichiers), 28 tests ciblés champion puis 9 tests du vérificateur CI PASS, YAML valide avec six jobs et dépendances. **16/16 artefacts historiques intacts**, modèle champion copié au même SHA-256. Les seuils ML, Sonar et JMeter sont inchangés.
+- **Docker et GitHub :** Docker CLI 29.9.3 présent, moteur indisponible (`docker_engine` absent) ; `com.docker.service` est arrêté et le démarrage a échoué (`Cannot open ... service`). **Aucun build local ni run GitHub Actions**. Le dépôt GitHub est public ; Mehdi a `push=true`, `admin=false`, la liste des secrets Actions contient 0 entrée et la lecture de la politique Actions renvoie HTTP 403. Le propriétaire devra confirmer la politique et ajouter `SONAR_TOKEN` de façon sécurisée si Mehdi ne peut pas le faire dans l'interface. Aucun token n'est affiché ou inscrit dans Git.
+- **À faire après autorisation de Mehdi/Saad :** revue de tous les changements et de la publication éventuelle du binaire champion dans le dépôt public ; dépôt du changement complet via branche/PR, configuration du secret et des permissions Actions, premier run sur `main`, correction de tout échec Linux/Sonar/MLflow/JMeter/Docker sans abaisser les gates. Ne pas déclarer l'image ou le pipeline validés avant le run réel. Aucun déploiement public ni push d'image n'est prévu.
+
+---
+
+## Archive — clôture de l'étape 5
+
+**Étape 5 : PASS ; GO pour préparer l'étape 6.** Lire [l'audit final](reports/mlops_step05_final_audit.md), [le rapport JMeter](reports/mlops_step05_jmeter_report.md) et les [preuves](reports/mlops_step05_evidence/). Cette section est un historique des résultats de l'étape 5.
+
+- Plan `performance/test.jmx` inchangé : JMeter 5.6.3, 20 utilisateurs, ramp-up 5 s, 10 itérations ; 20 connexions JWT, 200 xG `mlflow_champion`, 200 xT `wc_2022`. Trois runs finaux avec **420/420 requêtes**, 0 % d'erreur : xG/xT P95 **421,9/289,35 ms**, **364,9/158,95 ms**, puis **275,65/137,0 ms** après la correction finale. Chacun a conservé **400 prédictions SQLite** ; les anciens rapports HTML/JTL sont intacts.
+- Configuration mesurée : deux workers Uvicorn préchargés, threads numériques à 1, SQLite WAL opt-in et `synchronous=FULL`, cache d'estimateur avec vérification SHA-256 à chaque requête, **fond SHAP 32 uniquement pour le champion**. Les GBDT historiques conservent leur fond 64 ; la comparaison sur 16 tirs calibration/test par modèle montre des probabilités et une additivité identiques, mais des contributions parfois différentes. Les modèles historiques ne sont donc pas affectés par le nouveau budget.
+- Gate JMeter `performance/check_results.py` : effectifs fixes 20/200/200/420, P95 ≤ 500 ms pour xG et xT, erreurs ≤ 1 %. **15 tests** positifs/négatifs passent ; le gate retourne 0 sur les runs PASS et 1 sur un run réel FAIL. Le scénario et les seuils n'ont pas été modifiés.
+- Python : `pip check`, Ruff et Black PASS ; **191 tests réussis, 11 ignorés, 0 échec**. `coverage.xml` et `pytest-report.xml` finaux sont disponibles ; couverture API **94,73 %** lignes, globale **54,14 %** lignes. Les tests ignorés correspondent aux corpus bruts absents et à `cv2` ; ils ne sont pas comptés comme réussis.
+- SonarQube Cloud Free : projet `mehdi77-dev_football-tactical-ai`, baseline historique `18cd301`, Sonar Way inchangé. Le premier scan Stage5 a bloqué à 79,0824 % de couverture du nouveau code. Le scan final du même commit avec le XML exact donne **Quality Gate PASS**, **80,8584 %** de couverture du nouveau code, **0 nouvelle anomalie**, **0 %** de duplication, ratings **A/A/A**, hotspots revus **100 %**. Task `AaLDkCO3GaXeFWH4PXJq`, analyse `ac4a9c72-f159-4ac1-b533-7d0da6260993`.
+- Préservation : **16/16 artefacts historiques et MLflow inchangés** ; 33/33 fichiers JMeter du manifeste inchangés. `main` reste au commit historique ; seul le worktree Sonar isolé porte le commit local `d1ff81a7b130309baa6950a7e72acf34af1c8145`. **Aucun push, aucun commit sur main.** Le token Cloud reste chiffré sous `tmp/step04/` et ne doit jamais être affiché ou versionné.
+- L'étape 6 a ensuite préparé GitHub Actions et Docker à partir de ce code, sans exécuter le workflow ni construire l'image. Le PASS local de l'étape 5 n'autorise toujours pas un déploiement public. La baseline Sonar et tous les seuils doivent être conservés lors du premier run distant.
+
+---
+
 **Destinataire :** Mehdi El Meskini (`Mehdi77-dev`) — Responsable Déploiement & MLOps (5IIR IADATA)  
 **Repository GitHub :** https://github.com/saadid10/Football_Tactical_AI  
 **Branche de travail :** `main` (accès collaborateur `write` déjà configuré pour `Mehdi77-dev`)  
 **Version API :** `3.0.0` (FastAPI + SQLite + JWT HS256 RBAC)  
-**Dernière vérification complète :** 26 décembre 2026 (`70 passed` sous `pytest`, clone vierge validé)
+**Dernière vérification Python locale :** 29 décembre 2026 (`200 passed`, `11 skipped`, Ruff/Black PASS). **Dernières validations réelles Sonar/JMeter :** étape 5 PASS ; aucun nouveau run distant à l'étape 6.
 
 ---
 

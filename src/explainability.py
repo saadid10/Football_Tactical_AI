@@ -106,7 +106,10 @@ def summarize_xg_contributions(
 
     rises = sorted((row for row in rows if row[2] > 0), key=lambda row: row[2], reverse=True)[:top_n]
     falls = sorted((row for row in rows if row[2] < 0), key=lambda row: row[2])[:top_n]
-    render = lambda row: f"{row[0]} [{row[1]}] ({row[2]:+.3f} log-odds)"
+
+    def render(row):
+        return f"{row[0]} [{row[1]}] ({row[2]:+.3f} log-odds)"
+
     return {
         "increase": tuple(render(row) for row in rises),
         "decrease": tuple(render(row) for row in falls),
@@ -165,7 +168,9 @@ def _unwrap_model(model):
         transform = transformer.transform
     else:
         classifier = estimator
-        transform = lambda frame: frame.to_numpy(dtype=float)
+
+        def transform(frame):
+            return frame.to_numpy(dtype=float)
 
     if not isinstance(classifier, LogisticRegression):
         raise TypeError("SHAP linear explanation is supported only for LogisticRegression.")
@@ -257,10 +262,12 @@ def global_linear_shap_importance(
         values = np.asarray(values, dtype=float)
         absolute_sum += np.abs(values).sum(axis=0)
         n_rows += len(values)
-    importance = pd.DataFrame({
-        "feature": list(frame.columns),
-        "mean_abs_shap_log_odds": absolute_sum / n_rows,
-    })
+    importance = pd.DataFrame(
+        {
+            "feature": list(frame.columns),
+            "mean_abs_shap_log_odds": absolute_sum / n_rows,
+        }
+    )
     return importance.sort_values("mean_abs_shap_log_odds", ascending=False, ignore_index=True)
 
 
@@ -311,7 +318,7 @@ def explain_scouting_cluster(
     mu_bar = centers.mean(axis=0)
     weights = mu_c - mu_bar
     mean_z = z_bg.mean(axis=0)
-    constant = 0.5 * (float(np.mean(np.sum(centers ** 2, axis=1))) - float(np.sum(mu_c ** 2)))
+    constant = 0.5 * (float(np.mean(np.sum(centers**2, axis=1))) - float(np.sum(mu_c**2)))
 
     baseline_score = float(np.dot(weights, mean_z) + constant)
     contributions = weights * (z_obs - mean_z)
@@ -351,10 +358,12 @@ def global_scouting_shap_importance(
     mu_bar = centers.mean(axis=0)
     weights = centers[labels] - mu_bar
     contributions = weights * (z - mean_z)
-    importance = pd.DataFrame({
-        "feature": list(frame.columns),
-        "mean_abs_shap_affinity": np.abs(contributions).mean(axis=0),
-    })
+    importance = pd.DataFrame(
+        {
+            "feature": list(frame.columns),
+            "mean_abs_shap_affinity": np.abs(contributions).mean(axis=0),
+        }
+    )
     return importance.sort_values("mean_abs_shap_affinity", ascending=False, ignore_index=True)
 
 
@@ -381,9 +390,11 @@ def explain_cosine_pair(
     if denom <= 0:
         raise ValueError("Zero-norm feature vector cannot be decomposed.")
     contribs = (z_t * z_c) / denom
-    return pd.DataFrame({
-        "feature": list(t_frame.columns),
-        "z_target": z_t,
-        "z_candidate": z_c,
-        "cosine_contribution": contribs,
-    }).sort_values("cosine_contribution", ascending=False, ignore_index=True)
+    return pd.DataFrame(
+        {
+            "feature": list(t_frame.columns),
+            "z_target": z_t,
+            "z_candidate": z_c,
+            "cosine_contribution": contribs,
+        }
+    ).sort_values("cosine_contribution", ascending=False, ignore_index=True)

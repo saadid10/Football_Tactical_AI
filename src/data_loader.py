@@ -29,8 +29,7 @@ def load_match_catalog(statsbomb_root=None) -> pd.DataFrame:
     matches_dir = source / "matches"
     if not matches_dir.is_dir():
         raise FileNotFoundError(
-            f"Dossier introuvable : {matches_dir}\n"
-            "Verifiez que le dossier open-data est bien present."
+            f"Dossier introuvable : {matches_dir}\n" "Verifiez que le dossier open-data est bien present."
         )
 
     rows = []
@@ -42,18 +41,20 @@ def load_match_catalog(statsbomb_root=None) -> pd.DataFrame:
             if not events_path.is_file():
                 continue
 
-            rows.append({
-                "match_id": match_id,
-                "match_date": m.get("match_date"),
-                "competition": m.get("competition", {}).get("competition_name"),
-                "country_name": m.get("competition", {}).get("country_name"),
-                "season": m.get("season", {}).get("season_name"),
-                "home_team": m.get("home_team", {}).get("home_team_name"),
-                "away_team": m.get("away_team", {}).get("away_team_name"),
-                "home_score": m.get("home_score"),
-                "away_score": m.get("away_score"),
-                "label": f"{m.get('match_date', '')} | {m.get('home_team', {}).get('home_team_name')} {m.get('home_score')} - {m.get('away_score')} {m.get('away_team', {}).get('away_team_name')}"
-            })
+            rows.append(
+                {
+                    "match_id": match_id,
+                    "match_date": m.get("match_date"),
+                    "competition": m.get("competition", {}).get("competition_name"),
+                    "country_name": m.get("competition", {}).get("country_name"),
+                    "season": m.get("season", {}).get("season_name"),
+                    "home_team": m.get("home_team", {}).get("home_team_name"),
+                    "away_team": m.get("away_team", {}).get("away_team_name"),
+                    "home_score": m.get("home_score"),
+                    "away_score": m.get("away_score"),
+                    "label": f"{m.get('match_date', '')} | {m.get('home_team', {}).get('home_team_name')} {m.get('home_score')} - {m.get('away_score')} {m.get('away_team', {}).get('away_team_name')}",
+                }
+            )
 
     if not rows:
         raise ValueError("Aucun match avec evenements trouve dans open-data/data/matches.")
@@ -86,16 +87,24 @@ def load_events(match_id: int, statsbomb_root=None) -> pd.DataFrame:
 
     # Extraction des coordonnees de fin de passe (pass.end_location: [x, y])
     if "pass.end_location" in df.columns:
-        df["pass_end_x"] = df["pass.end_location"].apply(lambda loc: loc[0] if isinstance(loc, list) and len(loc) >= 2 else np.nan)
-        df["pass_end_y"] = df["pass.end_location"].apply(lambda loc: loc[1] if isinstance(loc, list) and len(loc) >= 2 else np.nan)
+        df["pass_end_x"] = df["pass.end_location"].apply(
+            lambda loc: loc[0] if isinstance(loc, list) and len(loc) >= 2 else np.nan
+        )
+        df["pass_end_y"] = df["pass.end_location"].apply(
+            lambda loc: loc[1] if isinstance(loc, list) and len(loc) >= 2 else np.nan
+        )
     else:
         df["pass_end_x"] = np.nan
         df["pass_end_y"] = np.nan
 
     # Extraction des coordonnees de tir (shot.end_location: [x, y, z])
     if "shot.end_location" in df.columns:
-        df["shot_end_x"] = df["shot.end_location"].apply(lambda loc: loc[0] if isinstance(loc, list) and len(loc) >= 2 else np.nan)
-        df["shot_end_y"] = df["shot.end_location"].apply(lambda loc: loc[1] if isinstance(loc, list) and len(loc) >= 2 else np.nan)
+        df["shot_end_x"] = df["shot.end_location"].apply(
+            lambda loc: loc[0] if isinstance(loc, list) and len(loc) >= 2 else np.nan
+        )
+        df["shot_end_y"] = df["shot.end_location"].apply(
+            lambda loc: loc[1] if isinstance(loc, list) and len(loc) >= 2 else np.nan
+        )
     else:
         df["shot_end_x"] = np.nan
         df["shot_end_y"] = np.nan
@@ -135,7 +144,27 @@ if __name__ == "__main__":
         # Export test vers data/processed
         PROCESSED.mkdir(parents=True, exist_ok=True)
         sample_path = PROCESSED / f"sample_match_{test_match_id}.csv"
-        cols_preview = [c for c in ["id", "index", "period", "minute", "second", "type.name", "team.name", "player.name", "x", "y", "pass_end_x", "pass_end_y", "shot.outcome.name", "is_goal", "shot.statsbomb_xg"] if c in events_df.columns]
+        cols_preview = [
+            c
+            for c in [
+                "id",
+                "index",
+                "period",
+                "minute",
+                "second",
+                "type.name",
+                "team.name",
+                "player.name",
+                "x",
+                "y",
+                "pass_end_x",
+                "pass_end_y",
+                "shot.outcome.name",
+                "is_goal",
+                "shot.statsbomb_xg",
+            ]
+            if c in events_df.columns
+        ]
         events_df[cols_preview].to_csv(sample_path, index=False)
         print(f"\n[+] Fichier CSV de test exporte dans : {sample_path}")
         print("=== Tout fonctionne parfaitement ! ===")

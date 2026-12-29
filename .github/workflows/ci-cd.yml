@@ -1,0 +1,318 @@
+name: Football Tactical AI CI and Docker
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: football-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  code_quality:
+    name: 1 Code quality
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned quality tools
+        run: python -m pip install -c requirements-mlops-lock.txt ruff black
+      - name: Ruff and Black
+        run: |
+          python -m ruff check api src scripts tests performance app.py
+          python -m black --check api src scripts tests performance app.py
+
+  unit_tests:
+    name: 2 Unit tests and coverage
+    needs: code_quality
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            requirements-mlops-lock.txt
+      - name: Install CPU test environment
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+      - name: Run complete suite with line and branch coverage
+        run: python -m pytest --cov=. --cov-config=.coveragerc --cov-branch --cov-report=xml:coverage.xml --junitxml=pytest-report.xml -rs
+      - name: Preserve JUnit and Cobertura reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-reports
+          path: |
+            coverage.xml
+            pytest-report.xml
+          if-no-files-found: warn
+          retention-days: 7
+
+  sonarqube_cloud:
+    name: 3 SonarQube Cloud gate
+    needs: unit_tests
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-reports
+          path: .
+      - name: Require project analysis token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: test -n "$SONAR_TOKEN"
+      - name: Scan and wait for existing Sonar Way gate
+        uses: SonarSource/sonarqube-scan-action@v8.3.0
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: https://sonarcloud.io
+        with:
+          args: >-
+            -Dsonar.projectVersion=step04-candidate
+            -Dsonar.qualitygate.wait=true
+      - name: Require zero new violations
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from urllib.request import Request, urlopen
+
+          url = 'https://sonarcloud.io/api/measures/component?component=mehdi77-dev_football-tactical-ai&metricKeys=new_violations'
+          request = Request(url, headers={'Authorization': 'Bearer ' + os.environ['SONAR_TOKEN']})
+          with urlopen(request, timeout=30) as response:
+              payload = json.load(response)
+          measures = [m for m in payload['component']['measures'] if m['metric'] == 'new_violations']
+          if len(measures) != 1 or not measures[0].get('periods'):
+              raise SystemExit('Missing new_violations measure')
+          value = float(measures[0]['periods'][0]['value'])
+          if value != 0:
+              raise SystemExit(f'New violations: {value}')
+          print('New violations: 0')
+          PY
+
+  mlflow:
+    name: 4 Real MLflow training and ML gate
+    needs: sonarqube_cloud
+    runs-on: ubuntu-24.04
+    outputs:
+      model_sha: ${{ steps.export.outputs.model_sha }}
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            requirements-mlops-lock.txt
+      - name: Install pinned CPU MLflow environment
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+      - name: Train three candidates, select, validate and register
+        run: python -m scripts.mlops_xg_wc2022
+      - name: Export and verify only the gated model bytes
+        id: export
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import shutil
+
+          root = Path.cwd().resolve()
+          report = json.loads((root / 'tmp/step02/last_success.json').read_text(encoding='utf-8'))
+          if report.get('gate') != 'PASS':
+              raise SystemExit('ML quality gate did not pass')
+          package = (root / report['package']).resolve()
+          if not package.is_relative_to(root / 'tmp/step02/validated'):
+              raise SystemExit('Unexpected MLflow export path')
+          export = root / 'ci-package'
+          export.mkdir(exist_ok=False)
+          for name in ('model.joblib', 'model.sha256', 'model_metadata.json', 'training_metrics.json', 'validation_report.json'):
+              shutil.copy2(package / name, export / name)
+          PY
+          model_sha="$(awk '{print $1}' ci-package/model.sha256)"
+          python -m scripts.ci_verify_package --package ci-package --expected-sha "$model_sha"
+          printf 'model_sha=%s\n' "$model_sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: validated-champion
+          path: ci-package/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-gate-report
+          path: tmp/step02/last_success.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-tracking
+          path: |
+            tmp/step02/mlflow.db
+            tmp/step02/artifacts/
+            tmp/step02/runs/
+          if-no-files-found: error
+          retention-days: 7
+
+  jmeter:
+    name: 5 JMeter performance gate
+    needs: mlflow
+    runs-on: ubuntu-24.04
+    env:
+      MODEL_SHA: ${{ needs.mlflow.outputs.model_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: validated-champion
+          path: ci-package
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            requirements-prod.txt
+            requirements-mlops-lock.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install pinned CPU API dependencies
+        run: |
+          python -m pip install --only-binary=:all: -r requirements-prod.txt
+          python -m pip check
+          python -m scripts.ci_verify_package --package ci-package --expected-sha "$MODEL_SHA"
+      - name: Download and verify Apache JMeter 5.6.3
+        run: |
+          archive="$RUNNER_TEMP/apache-jmeter-5.6.3.tgz"
+          curl -fsSL --retry 3 -o "$archive" https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.3.tgz
+          echo "5978a1a35edb5a7d428e270564ff49d2b1b257a65e17a759d259a9283fc17093e522fe46f474a043864aea6910683486340706d745fcdf3db1505fd71e689083  $archive" | sha512sum -c -
+          tar -xzf "$archive" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/apache-jmeter-5.6.3/bin/jmeter" --version
+      - name: Run unchanged 20-user plan and fixed P95 gate
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+          FOOTBALL_AI_ENV: test
+          FOOTBALL_AI_ENABLE_DEMO_ACCOUNTS: '1'
+          FOOTBALL_AI_SQLITE_WAL: '1'
+        run: |
+          export FOOTBALL_AI_DB_PATH="$RUNNER_TEMP/football-ai-jmeter.db"
+          export FOOTBALL_AI_CHAMPION_PACKAGE="$GITHUB_WORKSPACE/ci-package"
+          export FOOTBALL_AI_CHAMPION_SHA256="$MODEL_SHA"
+          export FOOTBALL_AI_JWT_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          python -c 'from api.database import init_db; init_db()'
+          python -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --workers 2 > "$RUNNER_TEMP/uvicorn.log" 2>&1 &
+          api_pid=$!
+          cleanup() { kill "$api_pid" 2>/dev/null || true; wait "$api_pid" 2>/dev/null || true; }
+          trap cleanup EXIT
+          for attempt in $(seq 1 90); do
+            if [ "$(grep -c 'Application startup complete' "$RUNNER_TEMP/uvicorn.log" || true)" -ge 2 ] && curl -fsS --max-time 2 http://127.0.0.1:8000/health >/dev/null; then break; fi
+            if ! kill -0 "$api_pid" 2>/dev/null; then cat "$RUNNER_TEMP/uvicorn.log"; exit 1; fi
+            sleep 1
+          done
+          test "$(grep -c 'Application startup complete' "$RUNNER_TEMP/uvicorn.log" || true)" -ge 2
+          sleep 5
+          mkdir -p tmp/step06/jmeter
+          "$RUNNER_TEMP/apache-jmeter-5.6.3/bin/jmeter" -n -t performance/test.jmx -l tmp/step06/jmeter/results.jtl -e -o tmp/step06/jmeter/html -j tmp/step06/jmeter/jmeter.log
+          python performance/check_results.py tmp/step06/jmeter
+          python - <<'PY'
+          import os
+          import sqlite3
+
+          connection = sqlite3.connect(os.environ['FOOTBALL_AI_DB_PATH'])
+          assert connection.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+          assert connection.execute('PRAGMA journal_mode').fetchone()[0] == 'wal'
+          assert connection.execute('PRAGMA synchronous').fetchone()[0] == 2
+          assert connection.execute('SELECT COUNT(*) FROM prediction_logs').fetchone()[0] == 400
+          connection.close()
+          PY
+      - name: Preserve actual JMeter samples and HTML
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jmeter-results
+          path: |
+            tmp/step06/jmeter/results.jtl
+            tmp/step06/jmeter/html/
+          if-no-files-found: warn
+          retention-days: 7
+
+  docker:
+    name: 6 Docker build and local smoke
+    needs: [sonarqube_cloud, mlflow, jmeter]
+    runs-on: ubuntu-24.04
+    env:
+      MODEL_SHA: ${{ needs.mlflow.outputs.model_sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: validated-champion
+          path: ci-package
+      - name: Build the image only after every gate
+        run: |
+          test "$(sha256sum ci-package/model.joblib | cut -d ' ' -f 1)" = "$MODEL_SHA"
+          docker build --build-arg MODEL_SHA="$MODEL_SHA" -t football-tactical-ai:ci .
+      - name: Check container startup, JWT inference and SQLite persistence
+        run: |
+          export FOOTBALL_AI_JWT_SECRET="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          docker run --rm --entrypoint python -e FOOTBALL_AI_JWT_SECRET -e FOOTBALL_AI_CORS_ORIGINS=https://example.invalid football-tactical-ai:ci -c 'from api.config import validate_security_config; validate_security_config()'
+          docker run -d --name football-tactical-ai-ci -p 127.0.0.1:8001:8000 \
+            --tmpfs /var/lib/football-ai:rw,uid=10001,gid=10001,mode=0700 \
+            -e FOOTBALL_AI_ENV=test -e FOOTBALL_AI_ENABLE_DEMO_ACCOUNTS=1 \
+            -e FOOTBALL_AI_JWT_SECRET football-tactical-ai:ci
+          cleanup() { docker stop football-tactical-ai-ci >/dev/null 2>&1 || true; docker rm football-tactical-ai-ci >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS --max-time 2 http://127.0.0.1:8001/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8001/health >/dev/null
+          curl -fsS http://127.0.0.1:8001/models >/dev/null
+          python3 - <<'PY'
+          import json
+          from urllib.request import Request, urlopen
+
+          base = 'http://127.0.0.1:8001'
+          def post(path, payload, token=None):
+              headers = {'Content-Type': 'application/json'}
+              if token:
+                  headers['Authorization'] = 'Bearer ' + token
+              request = Request(base + path, json.dumps(payload).encode(), headers, method='POST')
+              with urlopen(request, timeout=30) as response:
+                  return json.load(response)
+          token = post('/auth/login', {'username': 'analyst', 'password': 'analyst123'})['access_token']
+          xg = post('/predict/xg', {'x': 108.0, 'y': 40.0, 'model_key': 'mlflow_champion', 'defenders_in_cone': 1, 'nearest_defender_dist': 2.4, 'opponents_within_3m': 1, 'gk_in_cone': True, 'gk_dist_to_goal': 2.2}, token)
+          xt = post('/predict/xt', {'start_x': 72.0, 'start_y': 24.0, 'end_x': 104.0, 'end_y': 38.0, 'action_type': 'Pass', 'corpus_key': 'wc_2022'}, token)
+          assert 0 <= xg['xg_probability'] <= 1
+          assert isinstance(xt, dict) and xt
+          PY
+          docker exec football-tactical-ai-ci python -c "import sqlite3; c=sqlite3.connect('/var/lib/football-ai/football_ai.db'); assert c.execute('SELECT COUNT(*) FROM prediction_logs').fetchone()[0] == 2; assert c.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'; c.close()"

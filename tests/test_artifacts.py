@@ -31,14 +31,32 @@ class ArtifactIntegrityTests(unittest.TestCase):
             (root / "1.json").write_bytes(b"[]")
             model = root / "model.bin"
             model.write_bytes(b"model")
-            report = {"matches": [{"match_id": 1}], "event_files_sha256": {"1": hashlib.sha256(b"[]").hexdigest()},
-                      "deployment_model": {"sha256": hashlib.sha256(b"model").hexdigest()}}
+            report = {
+                "matches": [{"match_id": 1}],
+                "event_files_sha256": {"1": hashlib.sha256(b"[]").hexdigest()},
+                "deployment_model": {"sha256": hashlib.sha256(b"model").hexdigest()},
+            }
             path = root / "report.json"
             path.write_text(json.dumps(report), encoding="utf-8")
             self.assertIsNotNone(load_verified_report(path, root, [1], model))
             self.assertIsNone(load_verified_report(path, root, [1, 2], model))
             model.write_bytes(b"different model")
             self.assertIsNone(load_verified_report(path, root, [1], model))
+
+    def test_report_match_id_cannot_escape_event_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            events = root / "events"
+            events.mkdir()
+            outside = root / "outside.json"
+            outside.write_bytes(b"[]")
+            report = {
+                "match_ids": ["../outside"],
+                "event_files_sha256": {"../outside": hashlib.sha256(outside.read_bytes()).hexdigest()},
+            }
+            path = root / "report.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            self.assertIsNone(load_verified_report(path, events, ["../outside"]))
 
     def test_cross_competition_report_requires_matching_hashes_and_parity(self):
         with tempfile.TemporaryDirectory() as folder:

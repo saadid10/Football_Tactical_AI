@@ -1,4 +1,5 @@
 """Automated tests for the FastAPI REST service, What-If simulator, and 1-page PDF exporter."""
+
 from __future__ import annotations
 
 import re
@@ -17,8 +18,6 @@ from src.tactical_simulation import (
     ROOT,
     STYLE_FEATURE_LABELS_FR,
     WC2022_CORPUS,
-    simulate_move_xt,
-    simulate_shot_xg,
 )
 from src.wyscout_loader import decode_wyscout_text
 
@@ -37,7 +36,10 @@ _SKIP_NO_WYSCOUT = pytest.mark.skipif(
 @pytest.fixture()
 def api_client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> TestClient:
     monkeypatch.setenv("FOOTBALL_AI_WATCHLIST_PATH", str(tmp_path / "test_watchlist.json"))
-    return TestClient(app)
+    client = TestClient(app)
+    token = client.post("/auth/login", json={"username": "analyst", "password": "analyst123"}).json()["access_token"]
+    client.headers.update({"Authorization": f"Bearer {token}"})
+    return client
 
 
 def test_health_and_models_endpoints(api_client: TestClient) -> None:
@@ -54,7 +56,7 @@ def test_health_and_models_endpoints(api_client: TestClient) -> None:
     models = api_client.get("/models")
     assert models.status_code == 200
     model_ids = {m["model_id"] for m in models.json()}
-    assert "demo" in model_ids
+    assert "demo" not in model_ids or _HAS_WC2022_RAW
     assert "wc_2022_360" in model_ids
 
 
@@ -267,7 +269,9 @@ def test_one_page_match_and_player_pdf_exports() -> None:
         match_label=str(fixture["label"]),
         fixture=fixture,
         shots_df=shots,
-        player_xt_df=pd.DataFrame([{"player.name": "Hakim Ziyech", "team.name": "Morocco", "actions_reussies": 32, "xT_net": 0.1842}]),
+        player_xt_df=pd.DataFrame(
+            [{"player.name": "Hakim Ziyech", "team.name": "Morocco", "actions_reussies": 32, "xT_net": 0.1842}]
+        ),
         corpus_label="Mondial 2022",
         kpi_metric_label="ROC-AUC test (360)",
         kpi_metric_value="0.820",
@@ -319,9 +323,10 @@ def test_api_pdf_and_scouting_alias_endpoints(api_client: TestClient) -> None:
 
 def test_jwt_auth_rbac_and_sqlite_history(api_client: TestClient) -> None:
     # 1. Protected routes reject missing token (401 Unauthorized)
-    assert api_client.get("/auth/me").status_code == 401
-    assert api_client.get("/auth/users").status_code == 401
-    assert api_client.delete("/history").status_code == 401
+    unauth = TestClient(app)
+    assert unauth.get("/auth/me").status_code == 401
+    assert unauth.get("/auth/users").status_code == 401
+    assert unauth.delete("/history").status_code == 401
 
     # 2. Invalid credentials rejected (401)
     bad_login = api_client.post("/auth/login", json={"username": "admin", "password": "wrong"})
@@ -358,12 +363,12 @@ def test_jwt_auth_rbac_and_sqlite_history(api_client: TestClient) -> None:
     # 7. Register new user (201) + duplicate conflict (409)
     reg = api_client.post(
         "/auth/register",
-        json={"username": "scout1", "full_name": "Scout Demo", "password": "password123", "role": "analyst"},
+        json={"username": "scout1", "full_name": "Scout Demo", "password": "test-password-123", "role": "analyst"},
     )
     assert reg.status_code == 201
     dup = api_client.post(
         "/auth/register",
-        json={"username": "scout1", "full_name": "Scout Demo", "password": "password123", "role": "analyst"},
+        json={"username": "scout1", "full_name": "Scout Demo", "password": "test-password-123", "role": "analyst"},
     )
     assert dup.status_code == 409
 

@@ -1,4 +1,5 @@
 """Unit tests for the Botola Broadcast Video Tracking -> Voronoi + xG 360 + SHAP + xT pipeline."""
+
 from __future__ import annotations
 
 import json
@@ -81,6 +82,6 @@ def test_video_tracking_end_to_end_voronoi_xg360_shap_and_xt() -> None:
     plt.close(fig)
 
     radar_html = build_animated_radar_html(data)
-    assert "<canvas id=\"radarCanvas\"" in radar_html
+    assert '<canvas id="radarCanvas"' in radar_html
     assert "btnPlay" in radar_html
     assert "Wydad AC" in radar_html

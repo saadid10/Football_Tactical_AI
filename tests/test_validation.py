@@ -15,9 +15,16 @@ class GroupedValidationTests(unittest.TestCase):
         rows = []
         for match, goals in [(10, 1), (20, 2), (30, 3)]:
             for i in range(4):
-                rows.append(dict(match_id=match, distance_to_goal=5 + 10 * i,
-                                 shot_angle_deg=50 - 10 * i, is_header=i % 2,
-                                 is_penalty=0, is_goal=int(i < goals)))
+                rows.append(
+                    dict(
+                        match_id=match,
+                        distance_to_goal=5 + 10 * i,
+                        shot_angle_deg=50 - 10 * i,
+                        is_header=i % 2,
+                        is_penalty=0,
+                        is_goal=int(i < goals),
+                    )
+                )
         report, output, _, _ = evaluate_grouped(pd.DataFrame(rows))
         self.assertEqual(len(output), len(rows))
         self.assertFalse(output.isna().any().any())

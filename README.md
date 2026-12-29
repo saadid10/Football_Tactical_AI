@@ -10,6 +10,14 @@
 
 > **🚀 Intégration MLOps & Reprise CI/CD :** Consulter [`HANDOVER_MLOPS.md`](HANDOVER_MLOPS.md), [`reports/mlops_readiness_audit.md`](reports/mlops_readiness_audit.md), [`reports/mlops_artifacts_manifest.json`](reports/mlops_artifacts_manifest.json), [`requirements-api.txt`](requirements-api.txt) et [`.env.example`](.env.example).
 
+**Étape 2 MLOps locale :** voir [`docs/mlops_step02.md`](docs/mlops_step02.md) pour lancer MLflow, entraîner les candidats xG WC 2022, appliquer le Quality Gate et récupérer le champion expérimental. Les résultats vérifiés sont dans [`reports/mlops_step02_mlflow_report.md`](reports/mlops_step02_mlflow_report.md).
+
+**Étapes 4–5 validées localement :** le [Quality Gate SonarQube Cloud](reports/mlops_step05_final_audit.md) passe sur le code de l'étape 5 avec **80,8584 %** de couverture du nouveau code, zéro nouvelle anomalie et **191 tests réussis / 11 ignorés**. Le scénario JMeter inchangé donne **420/420 requêtes**, P95 xG **275,65 ms** et xT **137,0 ms** sur le run final. Ces résultats ne constituent pas un déploiement public.
+
+**Étape 6 préparée :** le [guide CI/CD et Docker](docs/mlops_step06_cicd_docker.md) décrit les six jobs, le package champion versionnable, l'image CPU et les actions GitHub nécessaires. Le [rapport d'audit](reports/mlops_step06_cicd_docker_report.md) distingue les vérifications locales des jobs GitHub/Docker encore non exécutés. Aucun workflow n'a été poussé ni lancé.
+
+**Étape 3 API :** voir [`docs/api_security_step03.md`](docs/api_security_step03.md) pour les variables de sécurité, l'initialisation contrôlée du premier administrateur, les JWT requis sur les prédictions, watchlists et historiques, et l'activation facultative du champion MLflow. Les comptes de démonstration sont désormais désactivés par défaut.
+
 ---
 
 ## 🎯 Vue d'Ensemble & Périmètre Vérifié

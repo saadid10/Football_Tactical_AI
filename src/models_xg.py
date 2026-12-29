@@ -19,15 +19,15 @@ def prepare_xg_dataset(shots_df: pd.DataFrame):
     pour l'entrainement et la validation croisee du modele xG.
     """
     features = FEATURE_COLUMNS
-    
+
     clean_df = shots_df.dropna(subset=features + ["is_goal"]).copy()
-    
+
     X = clean_df[features]
     y = clean_df["is_goal"].astype(int)
     if "match_id" not in clean_df or clean_df["match_id"].isna().any():
         raise ValueError("match_id est requis : aucun repli vers une séparation par tir.")
     groups = clean_df["match_id"]
-    
+
     return X, y, groups, clean_df
 
 
@@ -51,14 +51,14 @@ def evaluate_with_group_kfold(X: pd.DataFrame, y: pd.Series, groups: pd.Series, 
     gkf = GroupKFold(n_splits=n_splits)
     oof_preds = np.zeros(len(y))
     constant_preds = np.zeros(len(y))
-    
+
     for train_idx, val_idx in gkf.split(X, y, groups):
         if y.iloc[train_idx].nunique() < 2:
             raise ValueError("Deux classes sont requises dans chaque pli d'entrainement.")
         m = train_baseline_xg(X.iloc[train_idx], y.iloc[train_idx])
         oof_preds[val_idx] = m.predict_proba(X.iloc[val_idx])[:, 1]
         constant_preds[val_idx] = y.iloc[train_idx].mean()
-        
+
     cv_metrics = {
         "cv_roc_auc": float(roc_auc_score(y, oof_preds)),
         "cv_brier_score": float(brier_score_loss(y, oof_preds)),
@@ -68,7 +68,7 @@ def evaluate_with_group_kfold(X: pd.DataFrame, y: pd.Series, groups: pd.Series, 
         "protocol": f"GroupKFold(n_splits={n_splits}) by match_id",
         "n_samples": int(len(y)),
         "n_goals": int(y.sum()),
-        "goal_rate": float(y.mean())
+        "goal_rate": float(y.mean()),
     }
     return cv_metrics, oof_preds
 
@@ -79,28 +79,28 @@ def train_and_export_pipeline(shots_df: pd.DataFrame):
     sauvegarde le modele (.joblib) et exporte le fichier de metriques reproductibles (.json).
     """
     X, y, groups, clean_df = prepare_xg_dataset(shots_df)
-    
+
     # 1. Modele final entraine sur tout le corpus
     final_model = train_baseline_xg(X, y)
     in_sample_probs = final_model.predict_proba(X)[:, 1]
-    
+
     # 2. Evaluation hors-echantillon (Cross-Validation GroupKFold)
     cv_metrics, oof_probs = evaluate_with_group_kfold(X, y, groups, n_splits=min(5, len(groups.unique())))
-    
+
     # Metriques in-sample
     in_sample_metrics = {
         "in_sample_roc_auc": float(roc_auc_score(y, in_sample_probs)),
         "in_sample_brier_score": float(brier_score_loss(y, in_sample_probs)),
-        "in_sample_log_loss": float(log_loss(y, in_sample_probs))
+        "in_sample_log_loss": float(log_loss(y, in_sample_probs)),
     }
-    
+
     all_metrics = {**in_sample_metrics, **cv_metrics}
-    
+
     # 3. Sauvegarde du modele
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     model_path = MODELS_DIR / "xg_baseline.joblib"
     joblib.dump(final_model, model_path)
-    
+
     # 4. Sauvegarde des metriques
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     # This optional GroupKFold experiment has a separate filename from the
@@ -108,7 +108,7 @@ def train_and_export_pipeline(shots_df: pd.DataFrame):
     metrics_path = REPORTS_DIR / "metrics_xg_groupkfold.json"
     with open(metrics_path, "w", encoding="utf-8") as f:
         json.dump(all_metrics, f, indent=2)
-        
+
     return final_model, all_metrics, model_path, metrics_path
 
 

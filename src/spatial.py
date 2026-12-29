@@ -1,4 +1,5 @@
 """Bounded static Voronoi cells: nearest observed player, not interception probabilities."""
+
 import numpy as np
 
 
@@ -6,7 +7,9 @@ def polygon_area(polygon):
     points = np.asarray(polygon, dtype=float)
     if len(points) < 3:
         return 0.0
-    return float(abs(np.dot(points[:, 0], np.roll(points[:, 1], -1)) - np.dot(points[:, 1], np.roll(points[:, 0], -1))) / 2)
+    return float(
+        abs(np.dot(points[:, 0], np.roll(points[:, 1], -1)) - np.dot(points[:, 1], np.roll(points[:, 0], -1))) / 2
+    )
 
 
 def clip_half_plane(polygon, normal, bound, tolerance=1e-9):
@@ -43,7 +46,7 @@ def bounded_voronoi(positions, length=120.0, width=80.0):
         raise ValueError("Pitch dimensions must be positive.")
     cells = []
     for i, player in enumerate(points):
-        polygon = [[0., 0.], [length, 0.], [length, width], [0., width]]
+        polygon = [[0.0, 0.0], [length, 0.0], [length, width], [0.0, width]]
         for j, other in enumerate(points):
             if i == j:
                 continue
@@ -129,9 +132,7 @@ def dynamic_pitch_control(
         t_arr = reaction_time + dists / max(vmax_mps, 1.0)
         # Smooth cooperative minimum via log-sum-exp
         t_min = np.min(t_arr, axis=-1, keepdims=True)
-        lse = t_min[..., 0] - coop_temp * np.log(
-            np.sum(np.exp(-(t_arr - t_min) / max(coop_temp, 1e-3)), axis=-1)
-        )
+        lse = t_min[..., 0] - coop_temp * np.log(np.sum(np.exp(-(t_arr - t_min) / max(coop_temp, 1e-3)), axis=-1))
         return lse
 
     t_home = _effective_arrival(h_proj_m)
