@@ -8,7 +8,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.artifacts import load_verified_report
+from src.artifacts import load_verified_report, resolve_report_path
 from src.data_loader import ROOT
 from src.features_360 import (
     FEATURE_COLUMNS_360,
@@ -133,12 +133,15 @@ class ThreeSixtyFeatureTests(unittest.TestCase):
         features = pd.read_csv(reports_dir / "shots_features_360.csv")
         self.assertEqual(len(features), report["inventory"]["shots_evaluated"])
         self.assertEqual(len(preds), report["inventory"]["partitions"]["test"]["shots"])
-        model = joblib.load(ROOT / report["deployment_model"]["path"])
+        model = joblib.load(resolve_report_path(ROOT, report["deployment_model"]["path"]))
         held = preds[["id"]].merge(features, on="id", validate="one_to_one")
         np.testing.assert_allclose(
             model.predict_proba(held[FEATURE_COLUMNS_360])[:, 1], preds["logistic_360_sigmoid"], atol=1e-12
         )
-        self.assertEqual(sha256(ROOT / report["deployment_model"]["path"]), report["deployment_model"]["sha256"])
+        self.assertEqual(
+            sha256(resolve_report_path(ROOT, report["deployment_model"]["path"])),
+            report["deployment_model"]["sha256"],
+        )
         for variant, expected in report["metrics"].items():
             reproduced = metrics(preds["is_goal"], preds[variant])
             for k, v in expected.items():

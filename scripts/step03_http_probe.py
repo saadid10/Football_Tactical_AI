@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import socket
 import subprocess
+import sys
 import time
 import uuid
 from urllib.error import HTTPError, URLError
@@ -63,7 +64,7 @@ results = {}
 log = (evidence_dir / "uvicorn.log").open("w", encoding="utf-8")
 proc = subprocess.Popen(
     [
-        str(root / ".venv/Scripts/python.exe"),
+        sys.executable,
         "-m",
         "uvicorn",
         "api.main:app",
@@ -78,7 +79,7 @@ proc = subprocess.Popen(
     env=env,
     stdout=log,
     stderr=subprocess.STDOUT,
-    creationflags=subprocess.CREATE_NO_WINDOW,
+    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
 )
 try:
     for _ in range(120):

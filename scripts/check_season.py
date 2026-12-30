@@ -7,6 +7,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score, brier_score_loss, log_loss
 
 from src.data_loader import ROOT
+from src.artifacts import resolve_report_path
 from src.models_xg import FEATURE_COLUMNS
 from src.season_corpus import CORPUS, REPORTS, verified_manifest, sha256, chronological_partitions, write_json
 from src.season_evaluation import validate_partitions
@@ -24,7 +25,7 @@ def main():
     assert report["event_files_sha256"] == {mid: item["sha256"] for mid, item in manifest["files"].items()}
     for name, digest in report["output_files_sha256"].items():
         assert sha256(REPORTS / name) == digest, f"Changed output: {name}"
-    model_path = ROOT / report["deployment_model"]["path"]
+    model_path = resolve_report_path(ROOT, report["deployment_model"]["path"])
     assert sha256(model_path) == report["deployment_model"]["sha256"]
     features = pd.read_csv(REPORTS / "shots_features.csv")
     predictions = pd.read_csv(REPORTS / "test_predictions.csv")

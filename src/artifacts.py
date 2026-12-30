@@ -2,7 +2,25 @@
 
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
+
+
+def resolve_report_path(project_root: str | Path, stored_path: str) -> Path:
+    """Resolve a historical Windows or POSIX relative path inside the project.
+
+    Historical JSON reports contain Windows backslashes. Interpret those as
+    separators on every OS without rewriting or weakening the stored SHA-256.
+    """
+    if not isinstance(stored_path, str) or not stored_path:
+        raise ValueError("Report path must be a nonempty relative string")
+    relative = PurePosixPath(stored_path.replace("\\", "/"))
+    if relative.is_absolute() or PureWindowsPath(stored_path).drive or ".." in relative.parts:
+        raise ValueError("Report path must stay inside the project")
+    root = Path(project_root).resolve()
+    target = root.joinpath(*relative.parts).resolve()
+    if not target.is_relative_to(root):
+        raise ValueError("Report path must stay inside the project")
+    return target
 
 
 def load_verified_report(report_path, events_directory, match_ids, model_path=None, three_sixty_directory=None):
@@ -67,8 +85,8 @@ def load_verified_cross_competition_report(report_path, project_root):
             return None, "Le rapport de transfert ne contient pas les empreintes de ses sources."
         root_resolved = Path(project_root).resolve()
         for relative_path, expected_hash in input_hashes.items():
-            source_path = (root_resolved / relative_path).resolve()
-            if not source_path.is_relative_to(root_resolved) or not source_path.is_file():
+            source_path = resolve_report_path(root_resolved, relative_path)
+            if not source_path.is_file():
                 return None, f"Une source du rapport est absente : {relative_path}"
             if _file_sha256(source_path) != expected_hash:
                 return None, f"Une source du rapport a changé : {relative_path}"
