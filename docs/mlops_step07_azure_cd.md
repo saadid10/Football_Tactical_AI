@@ -29,7 +29,7 @@ PRINCIPAL_ID="$(az identity show -g "$RG" -n "$IDENTITY" --query principalId -o 
 TENANT_ID="$(az account show --query tenantId -o tsv)"
 az identity federated-credential create -g "$RG" --identity-name "$IDENTITY" \
   --name github-production --issuer https://token.actions.githubusercontent.com \
-  --subject 'repo:saadid10/Football_Tactical_AI:environment:production' \
+  --subject 'repo:saadid10@169562054/Football_Tactical_AI@1470401290:environment:production' \
   --audiences api://AzureADTokenExchange
 ```
 
@@ -58,6 +58,8 @@ az role assignment create --assignee-object-id "$PRINCIPAL_ID" \
   --role 'Football AI VM Run Command' --scope "$VM_ID"
 az role assignment list --assignee "$PRINCIPAL_ID" --scope "$VM_ID" -o table
 ```
+
+Le subject ci-dessus reflète le format immuable **réellement observé** pour ce dépôt. L'identité fédérée du backend fonctionne déjà en production : ne pas la recréer pour ajouter Streamlit. Avant tout changement d'identité, contrôler la valeur actuelle via `gh api repos/saadid10/Football_Tactical_AI/actions/oidc/customization/sub` et la configuration Azure existante.
 
 Le rôle Run Command permet de lancer un script **en root sur cette VM** : protéger strictement `main`, les workflows et l'environnement `production`. Le projet public ne doit jamais envoyer une PR non fiable sur un runner auto-hébergé local. L'agent Azure VM doit être opérationnel et la VM doit pouvoir accéder à Azure, GitHub, GHCR et au domaine public en HTTPS sortant. Azure Run Command limite la sortie renvoyée ; le marqueur final `FOOTBALL_DEPLOY_OK` est exigé par le job.
 

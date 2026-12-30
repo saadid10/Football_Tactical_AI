@@ -16,7 +16,8 @@ sample-data
 wyscout_data
 output
 tests
-docs
+docs/*
+!docs/data_sources.json
 notebooks
 postman
 performance

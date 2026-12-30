@@ -1,0 +1,47 @@
+FROM python:3.11-slim-bookworm
+
+LABEL org.opencontainers.image.source="https://github.com/saadid10/Football_Tactical_AI"
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    MPLCONFIGDIR=/tmp/matplotlib \
+    HOME=/tmp/football-home \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    STREAMLIT_BROWSER_GATHER_USAGE_STATS=false \
+    STREAMLIT_SERVER_HEADLESS=true \
+    STREAMLIT_SERVER_FILE_WATCHER_TYPE=none \
+    FOOTBALL_AI_API_BASE_URL=http://football-tactical-ai:8000
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        fonts-dejavu-core libgomp1 \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /opt/app
+COPY requirements-mlops-lock.txt requirements-prod.txt requirements-frontend.txt ./
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-frontend.txt \
+    && python -m pip check
+
+COPY app.py skillcorner_dashboard.py ./
+COPY src/ ./src/
+COPY models/ ./models/
+COPY reports/ ./reports/
+COPY docs/data_sources.json ./docs/data_sources.json
+COPY deployment/__init__.py ./deployment/__init__.py
+COPY deployment/azure/__init__.py deployment/azure/data_inventory.py deployment/azure/bootstrap_public_data.py ./deployment/azure/
+COPY .streamlit/config.toml ./.streamlit/config.toml
+
+RUN groupadd --system --gid 10001 football \
+    && useradd --system --uid 10001 --gid football --home /tmp/football-home football \
+    && mkdir -p /opt/app/data /opt/app/open-data /opt/app/wyscout_data \
+        /opt/app/sample-data /tmp/matplotlib /tmp/football-home \
+    && chown -R football:football /tmp/matplotlib /tmp/football-home /opt/app/sample-data
+
+USER football
+EXPOSE 8501
+HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3).read()" || exit 1
+
+CMD ["python", "-m", "streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]

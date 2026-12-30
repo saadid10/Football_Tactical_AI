@@ -1,0 +1,21 @@
+# Review against the CURRENT /etc/caddy/Caddyfile before installing. Do not
+# replace existing TLS, logging or security directives without preserving them.
+# FOOTBALL_UI_USER and FOOTBALL_UI_PASSWORD_HASH are supplied only by Caddy's
+# root-owned systemd EnvironmentFile, never by Git or GitHub Actions.
+football-tactical-ai-mahdi.austriaeast.cloudapp.azure.com {
+    @api path /health /models /docs /docs/* /openapi.json /redoc /auth /auth/* /predict /predict/* /matches /matches/* /players /players/* /watchlist /watchlist/* /history /history/* /reports /reports/* /scouting /scouting/*
+    handle @api {
+        reverse_proxy 127.0.0.1:8000
+    }
+
+    handle /metrics* {
+        respond 404
+    }
+
+    handle {
+        basic_auth {
+            {$FOOTBALL_UI_USER} {$FOOTBALL_UI_PASSWORD_HASH}
+        }
+        reverse_proxy 127.0.0.1:8501
+    }
+}

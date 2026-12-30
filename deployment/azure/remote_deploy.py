@@ -11,6 +11,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+import urllib.error
 from urllib.request import Request, urlopen
 
 DEPLOY_DIR = Path("/home/azureuser/football-deployment")
@@ -24,10 +25,15 @@ REPOSITORY = "saadid10/Football_Tactical_AI"
 HEX_SHA = re.compile(r"[0-9a-f]{40}")
 MODEL_SHA = re.compile(r"[0-9a-f]{64}")
 IMAGE_REF = re.compile(r"ghcr\.io/saadid10/football_tactical_ai@sha256:[0-9a-f]{64}")
+FRONTEND_REF = re.compile(r"ghcr\.io/saadid10/football_tactical_ai@sha256:[0-9a-f]{64}")
+FRONTEND = "football-tactical-ai-ui"
+FRONTEND_PREVIOUS = f"{FRONTEND}-previous"
+FRONTEND_CANDIDATE = f"{FRONTEND}-candidate"
+NETWORK = "football-ai-internal"
 
 
-def run(*args: str, check: bool = True) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(args, text=True, capture_output=True, check=check, timeout=240)
+def run(*args: str, check: bool = True, timeout: int = 240) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(args, text=True, capture_output=True, check=check, timeout=timeout)
 
 
 def docker_json(*args: str) -> dict:
@@ -43,9 +49,13 @@ def current_main() -> str:
         return json.load(response)["sha"]
 
 
-def validate_args(commit: str, image_ref: str, model_sha: str) -> None:
+def validate_args(commit: str, image_ref: str, model_sha: str, frontend_ref: str | None = None) -> None:
     if not HEX_SHA.fullmatch(commit) or not IMAGE_REF.fullmatch(image_ref) or not MODEL_SHA.fullmatch(model_sha):
         raise ValueError("Invalid deployment commit, image digest or champion SHA-256")
+    if frontend_ref is not None and not FRONTEND_REF.fullmatch(frontend_ref):
+        raise ValueError("Invalid Streamlit image digest")
+    if frontend_ref is not None and frontend_ref == image_ref:
+        raise ValueError("Streamlit image must differ from the API image")
 
 
 def validate_container(info: dict) -> None:
@@ -154,10 +164,131 @@ def validate_credential_dir(docker_config: Path) -> None:
         raise ValueError("Private GHCR credentials must be owned by root and inaccessible to other users")
 
 
-def deploy(commit: str, image_ref: str, model_sha: str) -> None:
+def frontend_mounts() -> list[str]:
+    """Keep raw provider data outside the image, Git and GHCR."""
+    root = DEPLOY_DIR / "corpora"
+    mounts: list[str] = []
+    for directory in ("data", "open-data", "wyscout_data", "sample-data"):
+        source = root / directory
+        if not source.is_dir():
+            raise ValueError(f"Private frontend corpus directory is missing: {directory}")
+        mounts.extend(("--mount", f"type=bind,source={source},target=/opt/app/{directory},readonly"))
+    clips = root / "sample-data" / "clips"
+    if not clips.is_dir():
+        raise ValueError("Private clip library directory is missing")
+    mounts.extend(("--mount", f"type=bind,source={clips},target=/opt/app/sample-data/clips"))
+    return mounts
+
+
+def ensure_network() -> None:
+    if run("docker", "network", "inspect", NETWORK, check=False).returncode != 0:
+        run("docker", "network", "create", NETWORK)
+    current = docker_json("container", "inspect", CONTAINER)
+    if NETWORK not in current.get("NetworkSettings", {}).get("Networks", {}):
+        run("docker", "network", "connect", NETWORK, CONTAINER)
+
+
+def verify_frontend_http(port: int) -> None:
+    for path in ("/_stcore/health", "/"):
+        with urlopen(f"http://127.0.0.1:{port}{path}", timeout=10) as response:
+            if response.status != 200 or not response.read():
+                raise ValueError("Streamlit HTTP check failed")
+
+
+def wait_frontend(name: str, port: int) -> None:
+    for _ in range(90):
+        info = docker_json("container", "inspect", name)
+        if info["State"].get("Health", {}).get("Status") == "healthy":
+            verify_frontend_http(port)
+            return
+        if not info["State"].get("Running"):
+            raise ValueError("Streamlit container exited")
+        time.sleep(2)
+    raise TimeoutError("Streamlit healthcheck did not become healthy")
+
+
+def verify_frontend_public_route() -> None:
+    """An unauthenticated root request must be challenged by Caddy, never leak the UI."""
+    try:
+        urlopen(PUBLIC_URL + "/", timeout=8)
+    except urllib.error.HTTPError as error:
+        if error.code == 401:
+            return
+        raise ValueError("Public Streamlit route did not enforce authentication") from error
+    raise ValueError("Public Streamlit route is not protected by authentication")
+
+
+def existing_frontend() -> dict | None:
+    if run("docker", "container", "inspect", FRONTEND, check=False).returncode != 0:
+        return None
+    info = docker_json("container", "inspect", FRONTEND)
+    bindings = info.get("HostConfig", {}).get("PortBindings", {}).get("8501/tcp", [])
+    if not any(item.get("HostIp") == "127.0.0.1" and item.get("HostPort") == "8501" for item in bindings):
+        raise ValueError("Existing Streamlit container is not bound to loopback port 8501")
+    if not info["State"]["Running"]:
+        raise ValueError("Existing Streamlit container is not running")
+    return info
+
+
+def start_frontend(name: str, port: int, frontend_ref: str, mounts: list[str]) -> None:
+    run(
+        "docker",
+        "run",
+        "-d",
+        "--name",
+        name,
+        "--restart",
+        "unless-stopped",
+        "--network",
+        NETWORK,
+        "-p",
+        f"127.0.0.1:{port}:8501",
+        "-e",
+        f"FOOTBALL_AI_API_BASE_URL=http://{CONTAINER}:8000",
+        *mounts,
+        frontend_ref,
+    )
+
+
+def check_frontend_data_and_api(name: str) -> None:
+    run(
+        "docker",
+        "exec",
+        name,
+        "python",
+        "-m",
+        "deployment.azure.data_inventory",
+        "--root",
+        "/opt/app",
+        "--strict",
+        "--deep",
+        "--summary",
+        timeout=900,
+    )
+    run(
+        "docker",
+        "exec",
+        name,
+        "python",
+        "-c",
+        f"import urllib.request; urllib.request.urlopen('http://{CONTAINER}:8000/health', timeout=8).read()",
+    )
+
+
+def stage_frontend(frontend_ref: str, mounts: list[str]) -> None:
+    run("docker", "rm", "-f", FRONTEND_CANDIDATE, check=False)
+    try:
+        start_frontend(FRONTEND_CANDIDATE, 8502, frontend_ref, mounts)
+        wait_frontend(FRONTEND_CANDIDATE, 8502)
+        check_frontend_data_and_api(FRONTEND_CANDIDATE)
+    finally:
+        run("docker", "rm", "-f", FRONTEND_CANDIDATE, check=False)
+
+
+def deploy(commit: str, image_ref: str, model_sha: str, frontend_ref: str | None = None) -> None:
     import fcntl  # Linux VM only; pure contract and SQLite helpers run on Windows too.
 
-    validate_args(commit, image_ref, model_sha)
+    validate_args(commit, image_ref, model_sha, frontend_ref)
     if current_main() != commit:
         raise ValueError("Deployment commit is no longer the head of main")
     if not ENV_FILE.is_file():
@@ -178,12 +309,28 @@ def deploy(commit: str, image_ref: str, model_sha: str) -> None:
         docker_config = DEPLOY_DIR / "ghcr-auth"
         validate_credential_dir(docker_config)
         os.environ["DOCKER_CONFIG"] = str(docker_config)
+        frontend_old = None
+        frontend_policy = None
+        mounts: list[str] = []
+        if frontend_ref is not None:
+            verify_frontend_public_route()
+            mounts = frontend_mounts()
+            frontend_old = existing_frontend()
+            if frontend_old is not None:
+                frontend_policy = frontend_old["HostConfig"]["RestartPolicy"]["Name"] or "no"
+            ensure_network()
         run("docker", "pull", image_ref)
         image_info = docker_json("image", "inspect", image_ref)
         if image_ref not in image_info.get("RepoDigests", []):
             raise ValueError("Pulled image digest does not match the validated digest")
         if f"FOOTBALL_AI_CHAMPION_SHA256={model_sha}" not in image_info["Config"]["Env"]:
             raise ValueError("Image champion SHA-256 differs from the ML gate output")
+        if frontend_ref is not None:
+            run("docker", "pull", frontend_ref)
+            frontend_image = docker_json("image", "inspect", frontend_ref)
+            if frontend_ref not in frontend_image.get("RepoDigests", []):
+                raise ValueError("Pulled Streamlit image digest does not match the tested digest")
+            stage_frontend(frontend_ref, mounts)
         free_after_pull = min(shutil.disk_usage(DEPLOY_DIR).free, shutil.disk_usage(database.parent).free)
         if free_after_pull < max(2 * database.stat().st_size + 512 * 1024**2, 1024**3):
             raise ValueError("Insufficient disk space after pulling the image")
@@ -195,17 +342,20 @@ def deploy(commit: str, image_ref: str, model_sha: str) -> None:
         # The retained container is the rollback candidate; the named volume is never removed.
         run("docker", "rm", "-f", PREVIOUS, check=False)
         renamed = False
+        frontend_renamed = False
         try:
             run("docker", "stop", CONTAINER)
             run("docker", "update", "--restart=no", CONTAINER)
             run("docker", "rename", CONTAINER, PREVIOUS)
             renamed = True
+            container_network = ("--network", NETWORK) if frontend_ref is not None else ()
             run(
                 "docker",
                 "run",
                 "-d",
                 "--name",
                 CONTAINER,
+                *container_network,
                 "--restart",
                 "unless-stopped",
                 "--env-file",
@@ -247,6 +397,19 @@ def deploy(commit: str, image_ref: str, model_sha: str) -> None:
                 raise ValueError("Existing user records disappeared after deployment")
             if current_main() != commit:
                 raise ValueError("Deployment commit became stale after the switch")
+            if frontend_ref is not None:
+                if frontend_old is not None:
+                    run("docker", "rm", "-f", FRONTEND_PREVIOUS, check=False)
+                    run("docker", "stop", FRONTEND)
+                    run("docker", "update", "--restart=no", FRONTEND)
+                    run("docker", "rename", FRONTEND, FRONTEND_PREVIOUS)
+                    frontend_renamed = True
+                start_frontend(FRONTEND, 8501, frontend_ref, mounts)
+                wait_frontend(FRONTEND, 8501)
+                check_frontend_data_and_api(FRONTEND)
+                verify_frontend_public_route()
+                if current_main() != commit:
+                    raise ValueError("Deployment commit became stale after Streamlit switch")
             state = {
                 "commit": commit,
                 "image_ref": image_ref,
@@ -254,21 +417,47 @@ def deploy(commit: str, image_ref: str, model_sha: str) -> None:
                 "backup": str(backup),
                 "previous_restart_policy": restart_policy,
             }
+            if frontend_ref is not None:
+                state["frontend_ref"] = frontend_ref
+                state["frontend_previous_restart_policy"] = frontend_policy
             state_file = DEPLOY_DIR / "last-deployment.json"
             temporary = DEPLOY_DIR / ".last-deployment.json.tmp"
             temporary.write_text(json.dumps(state, sort_keys=True) + "\n", encoding="utf-8")
             temporary.chmod(0o600)
             temporary.replace(state_file)
         except Exception:
-            if renamed:
-                restore_previous(restart_policy)
-            else:
-                run("docker", "update", f"--restart={restart_policy}", CONTAINER)
-                run("docker", "start", CONTAINER)
-                wait_healthy()
+            rollback_errors = []
+            try:
+                if renamed:
+                    restore_previous(restart_policy)
+                else:
+                    run("docker", "update", f"--restart={restart_policy}", CONTAINER)
+                    run("docker", "start", CONTAINER)
+                    wait_healthy()
+            except Exception as error:
+                rollback_errors.append(f"FastAPI: {type(error).__name__}")
+            if frontend_ref is not None:
+                try:
+                    if frontend_renamed or frontend_old is None:
+                        run("docker", "rm", "-f", FRONTEND, check=False)
+                    if frontend_renamed:
+                        run("docker", "rename", FRONTEND_PREVIOUS, FRONTEND)
+                        run("docker", "update", f"--restart={frontend_policy}", FRONTEND)
+                        run("docker", "start", FRONTEND)
+                        wait_frontend(FRONTEND, 8501)
+                    elif frontend_old is not None:
+                        run("docker", "update", f"--restart={frontend_policy}", FRONTEND)
+                        run("docker", "start", FRONTEND)
+                except Exception as error:
+                    rollback_errors.append(f"Streamlit: {type(error).__name__}")
+            if rollback_errors:
+                raise RuntimeError("Automatic rollback incomplete: " + ", ".join(rollback_errors)) from None
             print("FOOTBALL_ROLLBACK_OK", flush=True)
             raise
-        print(f"FOOTBALL_DEPLOY_OK {commit} {image_ref} {model_sha}", flush=True)
+        marker = f"FOOTBALL_DEPLOY_OK {commit} {image_ref} {model_sha}"
+        if frontend_ref is not None:
+            marker += f" {frontend_ref}"
+        print(marker, flush=True)
 
 
 if __name__ == "__main__":
