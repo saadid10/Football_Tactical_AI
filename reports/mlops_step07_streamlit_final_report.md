@@ -89,3 +89,17 @@ Aucun secret ni corpus prive ne doit etre publie.
 - Interface originale affichee.
 - Chargement complet bloque par les corpus absents.
 - Aucun deploiement distant valide.
+
+## Azure preparation validation
+
+- Public datasets: 530 files downloaded and verified.
+- SkillCorner: actual catalogue contains 20 matches.
+- Strict data inventory: 0 missing, 0 corrupt, exit code 0.
+- Caddy 2.6.2 requires basicauth instead of basic_auth.
+- Existing gzip compression preserved.
+- HTTPS UI without credentials: 401.
+- FastAPI health: 200.
+- Swagger: 200.
+- Public metrics: 404.
+- Streamlit production deployment still pending.
+
