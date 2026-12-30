@@ -1,8 +1,32 @@
 # HANDOVER MLOps — Football Tactical AI
 
-## État de reprise prioritaire — 29 décembre 2026, préparation de l'étape 6
+## Reprise prioritaire — étape 7 Azure Continuous Deployment (30 décembre 2026)
 
-**Étape 6 CI/CD et Docker : PARTIAL, préparation locale terminée ; aucun workflow ou build Docker réel validé.** Lire [le rapport d'audit](reports/mlops_step06_cicd_docker_report.md) et [le guide opérationnel](docs/mlops_step06_cicd_docker.md). Le workflow [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) possède les six jobs demandés, avec gates bloquants et sans publication d'image. Cette section prime sur l'historique des étapes 1–5 ci-dessous.
+**Statut PARTIAL : fichiers préparés localement, aucun commit/push ni premier déploiement automatique.** Lire [le rapport d'étape 7](reports/mlops_step07_azure_cd_report.md) et [le guide Azure/GitHub](docs/mlops_step07_azure_cd.md). Le déploiement manuel Azure décrit par Mehdi est opérationnel, mais il n'a pas été interrogé dans cette session. Le workspace est sur `mlops/ci-cd` à `a22d7e4`, avec des modifications documentaires d'étape 6 préexistantes conservées.
+
+- Workflow : six jobs validés à l'étape 6 conservés ; ajout d'une publication GHCR **après** le smoke test Docker de la même image, tag `sha-<commit>` sans écrasement et déploiement par digest. Le septième job `deploy_azure` attend les six jobs et ne s'exécute que pour un push sur `main`, jamais sur PR ou `workflow_dispatch`.
+- VM : scripts `deployment/azure/` pour Azure OIDC/Run Command, précontrôles du volume `football-ai-data`, `.env`, port loopback et espace libre, verrou, snapshot SQLite cohérent, vérification Docker/HTTPS/champion et rollback. Le `.env`, Caddy, le volume et les comptes restent en place. Les comptes de démonstration sont désactivés en production.
+- Contrôles locaux : YAML lu avec 7 jobs et dépendances correctes ; suite complète **223 passed, 11 skipped, 0 failed** avant les derniers ajustements ciblés ; contrôle ciblé final **21 passed, 0 failed**, **81 %** de couverture lignes/branches de `deployment/`. Ruff, Black et `pip check` PASS. Aucun workflow distant lancé ; sauvegarde, rollback, OIDC, GHCR et version déployée restent non vérifiés sur la VM.
+- **À faire par Mehdi/propriétaire :** créer l'identité managée et le credential fédéré `production`, attribuer le rôle limité à `vm-football-ai`, configurer l'environnement et les trois variables GitHub, protéger `main`, puis préparer un accès GHCR privé en lecture seule sur la VM. Vérifier le contrat du conteneur actuel. Après revue, autoriser séparément commit/PR/push ; le premier push de `main` fournira les preuves. Aucune clé SSH privée ni token ne doit être partagé dans le chat.
+- **Ne pas déclarer PASS** avant 7/7 jobs distants verts et digest/champion/HTTPS/SQLite vérifiés sur Azure. Ne pas commencer Prometheus/Grafana.
+
+---
+
+## État de reprise prioritaire — 30 décembre 2026, étape 6 validée
+
+**Étape 6 CI/CD et Docker : PASS sur GitHub Actions.** Lire le [rapport final](reports/mlops_step06_cicd_docker_report.md), le [guide du pipeline](docs/mlops_step06_cicd_docker.md) et le [contrôle de portabilité](reports/mlops_step06_portability_fix.md). [Run `52658368805`, tentative 2](https://github.com/saadid10/Football_Tactical_AI/actions/runs/52658368805), commit distant `main` `7231b7a72d64fce5cc0b0cfdcada09fe9532bd4f` : **6/6 jobs SUCCESS**, durée de la tentative **3 min 50 s**. Le workspace local est resté sur `mlops/ci-cd` à `a22d7e4` ; cette mise à jour documentaire n'a entraîné ni commit, push, nouveau run, ni changement de code, modèle, workflow ou seuil.
+
+- **Qualité et SonarQube Cloud :** Ruff/Black PASS ; Pytest Linux **203 réussis, 11 ignorés, 0 échec**, 2 avertissements tiers. Le XML JUnit compte 217 cas en incluant 3 subtests séparés. SonarCloud `main` est la branche principale après la correction manuelle de l'interface ; baseline `previous_version=18cd301` et seuils inchangés. Quality Gate **PASSED**, couverture nouveau code **80,88235294117646 %**, duplication nouvelle **0,0 %**, nouveaux hotspots revus **100 %**, nouvelles anomalies **0**, ratings **A/A/A**. Couverture globale Sonar **53,5 %** (lignes 56,5 %, branches 44,1 %).
+- **MLflow et traçabilité :** trois candidats réentraînés sur le runner ; GBDT S9 gagnant, ROC-AUC test **0,8018518519**, Brier **0,0866986706**, Log-Loss **0,3080419903**, gate ML **PASS**. Run gagnant `cc346ca63f40487c93f00643bcd16420`, version Registry **1**, alias `champion`. SHA du modèle CI **`98d46a9961e511b0fe7717bd98084158a4a5d89a49173754022701c90764f5aa`**, identique entre export, run et Registry ; différent du champion historique local `1787d51e...` car il s'agit d'un entraînement Linux distinct.
+- **JMeter et Docker :** les preuves téléchargées donnent **420/420**, 0 % d'erreur, P95 xG **258,95 ms**, xT **59,90 ms** ; `performance/check_results.py` retourne PASS. L'image a été construite et son démarrage, le JWT, xG/xT et SQLite vérifiés sur le runner ; **aucune image publiée, aucun déploiement public**. Les cinq artefacts du run se trouvent sous `tmp/step06/github_actions_success/`.
+- **Avertissements non bloquants :** dépréciations tierces FastAPI/Starlette, Node.js 20 et API Node des actions, avertissement MLflow sur la signature pyfunc non inférée, découverte JMeter de plugins par scan, `pip` root pendant le build et UID 10001 hors plage système. Aucun gate n'a été contourné. Le SHA de `reports/mlops_step03_security_quality_report.md` dans la preuve historique d'étape 5 reste discordant : attendu `9fcd6475...`, réel sur `main` et localement `ff70157a...`. Le rapport d'étape 3 est resté intact ; 15/16 concordances avec cet ancien inventaire, dont **13/13 artefacts ML et données** conformes. Réconcilier la preuve documentaire séparément sans changer les références.
+- **Périmètre de la reprise :** l'étape 6 est close pour le scénario CI vérifié. Les performances sur un hébergement futur, un volume SQLite durable et l'entretien des avertissements demandent des validations distinctes. Les étapes 7 et 8 **n'ont pas été commencées**. Ne pas assimiler ce PASS CI à une autorisation de déploiement public.
+
+---
+
+## Archive — préparation de l'étape 6 au 29 décembre 2026
+
+**À cette date, étape 6 CI/CD et Docker : PARTIAL, préparation locale terminée ; aucun workflow ou build Docker réel encore validé.** Lire [le rapport final](reports/mlops_step06_cicd_docker_report.md) et [le guide opérationnel](docs/mlops_step06_cicd_docker.md). Le workflow [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml) possède les six jobs demandés, avec gates bloquants et sans publication d'image. Cette section est conservée comme historique de la préparation.
 
 - **Reproductibilité :** `origin/main` est encore au commit initial `18cd301` et ne contient pas les travaux non commis des étapes 2–6. Le worktree Sonar isolé reste à `d1ff81a`; les nouveaux fichiers de l'étape 6 sont dans le workspace et **aucun commit/push n'a été fait**. Un clone neuf doit recevoir le changement complet, et pas seulement le YAML. Le champion historique exact a été copié, sans toucher à l'original, sous `artifacts/champion_wc2022_v1/` afin de retirer la dépendance des tests au dossier ignoré `tmp/step02/`.
 - **Contrôles locaux Stage6 :** **200 tests réussis, 11 ignorés, 0 échec** avec XML de couverture/JUnit sous `tmp/step06/` ; `pip check`, Ruff et Black PASS (103 fichiers), 28 tests ciblés champion puis 9 tests du vérificateur CI PASS, YAML valide avec six jobs et dépendances. **16/16 artefacts historiques intacts**, modèle champion copié au même SHA-256. Les seuils ML, Sonar et JMeter sont inchangés.
@@ -29,7 +53,7 @@
 **Repository GitHub :** https://github.com/saadid10/Football_Tactical_AI  
 **Branche de travail :** `main` (accès collaborateur `write` déjà configuré pour `Mehdi77-dev`)  
 **Version API :** `3.0.0` (FastAPI + SQLite + JWT HS256 RBAC)  
-**Dernière vérification Python locale :** 29 décembre 2026 (`200 passed`, `11 skipped`, Ruff/Black PASS). **Dernières validations réelles Sonar/JMeter :** étape 5 PASS ; aucun nouveau run distant à l'étape 6.
+**Vérification Python locale à la date de cette archive :** 29 décembre 2026 (`200 passed`, `11 skipped`, Ruff/Black PASS). **Validations Sonar/JMeter alors connues :** étape 5 PASS ; aucun run distant d'étape 6 encore effectué.
 
 ---
 
