@@ -1,6 +1,6 @@
-# Étape 6 — Préparation CI/CD et Docker : audit de reproductibilité
+# Étape 6 — CI/CD et Docker : rapport final
 
-**Date :** 29 décembre 2026. **Verdict : PARTIAL (pipeline préparé, exécution distante et image non validées).** Aucun commit sur `main`, push, lancement GitHub Actions, déploiement ou publication d'image. Les résultats des étapes 1–5 sont préservés ; la référence de qualité reste [l'audit final de l'étape 5](mlops_step05_final_audit.md).
+**Préparation :** 29 décembre 2026. **Validation réelle :** 30 décembre 2026. **Verdict final : PASS pour l'étape 6** sur GitHub Actions ; [run 52658368805, tentative 2](https://github.com/saadid10/Football_Tactical_AI/actions/runs/52658368805), commit `7231b7a72d64fce5cc0b0cfdcada09fe9532bd4f` sur `main`, six jobs réussis. L'image a été construite et testée dans le runner sans publication ni déploiement. Les sections 1 à 6 ci-dessous conservent l'état de préparation du 29 décembre ; la section 7 contient le résultat final qui prévaut.
 
 ## 1. État initial et clone Linux neuf
 
@@ -70,6 +70,56 @@ docker version  # Le moteur est indisponible sur ce poste pendant cet audit.
 
 Les actions humaines exactes sont détaillées dans [le guide](../docs/mlops_step06_cicd_docker.md) : revue du changement complet et du binaire champion à publier, vérification de la politique Actions par le propriétaire, création sécurisée de `SONAR_TOKEN` dans **Settings → Secrets and variables → Actions**, fusion contrôlée sur `main`, puis premier lancement du workflow depuis l'onglet **Actions**. Ne jamais partager le token dans le chat. Aucun de ces actes distants n'a été effectué ici.
 
-## 6. Verdict et risques restants
+## 6. Verdict initial du 29 décembre, conservé pour traçabilité
 
 **PARTIAL pour l'étape 6, GO pour la revue et un premier run GitHub après autorisation, NO-GO pour déclarer la CI/CD ou l'image validée à ce stade.** Le code, le graphe de jobs et le contrat des artefacts ont passé les vérifications locales possibles. Restent à observer : résolution et installation des wheels Linux du lock, entraînement MLflow réel sur runner, Quality Gate Cloud avec le nouveau code, P95 JMeter sur 2 vCPU, construction et démarrage de l'image, permissions GitHub Actions et volume SQLite non-root. Pour un build sur ce PC, Mehdi devra démarrer Docker Desktop avec les droits système nécessaires ; la tentative automatique d'ouvrir son service a échoué, sans lancer le moteur. Le projet Sonar Cloud a été créé manuellement et n'est pas lié au dépôt GitHub : le scan par clé est préparé, mais la décoration des PR n'est pas présumée disponible. Les tags d'actions et le tag de l'image Python ne sont pas figés par digest ; un durcissement par SHA/digest sera nécessaire avant une chaîne de publication. Aucun seuil n'est assoupli pour ces vérifications futures. Aucun déploiement public n'est prévu par ce workflow.
+
+## 7. Validation finale réelle du 30 décembre
+
+### Run, rapports et Quality Gate
+
+L'API GitHub confirme la **tentative 2** du run `52658368805`, statut `completed/success`, six jobs `success`, sur `7231b7a`. Elle a commencé à **02:05:26 UTC** et s'est terminée à **02:09:16 UTC**, soit **3 min 50 s** pour cette tentative. L'heure de création du run (01:54:28 UTC) inclut la tentative antérieure et ne représente pas sa durée. `main` distant pointe bien sur ce commit. Aucun nouveau workflow n'a été exécuté pendant cet audit.
+
+| Job | Résultat et preuve |
+| --- | --- |
+| 1 Code quality | **SUCCESS** : Ruff et Black |
+| 2 Unit tests and coverage | **SUCCESS** : log Pytest **203 passed, 11 skipped, 0 failed**, 2 avertissements tiers ; JUnit téléchargé : 217 cas, 0 échec, 0 erreur, 11 skips (les 3 subtests sont comptés séparément dans le XML) |
+| 3 SonarQube Cloud gate | **SUCCESS** : log scanner `QUALITY GATE STATUS: PASSED`, contrôle additionnel `New violations: 0` |
+| 4 Real MLflow training and ML gate | **SUCCESS** : trois runs candidats, sélection et gate ML `PASS`, Registry version 1 et alias `champion` |
+| 5 JMeter performance gate | **SUCCESS** : JTL/HTML téléchargés, contrôle local `performance/check_results.py` retournant 0 et `findings=[]` |
+| 6 Docker build and local smoke | **SUCCESS** : build avec l'artefact transféré, démarrage conteneur, JWT, inférences xG/xT et persistance SQLite contrôlés par le job ; aucune image publiée |
+
+L'API SonarQube Cloud confirme une tâche de calcul `AaLEsuDopZo8_JfRFz-0` terminée `SUCCESS` à **02:06:29 UTC**, analyse `903ad78d-43ee-48fd-b077-7728916249b8`. L'API des branches retourne uniquement **`main`, `isMain=true`**. Mehdi a résolu la configuration dans l'interface en supprimant la branche secondaire `main` non analysée puis en renommant `master` en `main` ; aucune condition du gate n'a été changée. La période de nouveau code reste `previous_version=18cd301`.
+
+| Mesure SonarCloud sur `main` | Valeur réelle |
+| --- | ---: |
+| Quality Gate | **OK**, six conditions sur six OK |
+| Couverture du nouveau code | **80,88235294117646 %** (80,9 % affiché), seuil 80 % |
+| Duplication du nouveau code | **0,0 %**, seuil 3 % |
+| Nouveaux Security Hotspots revus | **100,0 %**, seuil 100 % |
+| Nouveaux ratings Reliability / Security / Maintainability | **A / A / A** (`1.0 / 1.0 / 1.0`) |
+| Nouvelles anomalies, contrôle complémentaire | **0** |
+| Ratings globaux Reliability / Security / Maintainability | **A / A / A** |
+| Bugs / vulnérabilités / code smells globaux | **0 / 0 / 0** |
+| Couverture globale Sonar / lignes / branches | **53,5 % / 56,5 % / 44,1 %** |
+| Densité de duplication globale / lignes de code | **0,0 % / 17 634** |
+
+Le XML Cobertura téléchargé indique **5 242 / 9 650 lignes** couvertes (54,32 %) et **1 296 / 3 048 branches** (42,52 %) sur son propre périmètre. Ces pourcentages ne se substituent pas aux valeurs Sonar, dont les sources et le calcul de nouveau code diffèrent. Les cinq artefacts GitHub existent et ont été retrouvés sous `tmp/step06/github_actions_success/` : `python-reports`, `mlflow-gate-report`, `mlflow-tracking`, `validated-champion` et `jmeter-results` (tailles d'archive annoncées par GitHub : 39 005, 892, 814 575, 35 560 et 1 053 556 octets respectivement).
+
+### Artefact ML et performance Linux
+
+Le rapport MLflow téléchargé désigne `gbdt_s9_monotone`, choisi par **Brier OOF groupé 0,0823903818**, devant les deux candidats logistiques (0,0841298548 et 0,0843258760). Seul ce gagnant a été évalué sur le test historique : ROC-AUC **0,8018518519**, Brier **0,0866986706**, Log-Loss **0,3080419903** ; les trois seuils initiaux 0,78 / 0,095 / 0,320 sont satisfaits. Run gagnant `cc346ca63f40487c93f00643bcd16420`, modèle `FootballTacticalXG-WC2022`, version **1**, alias **`champion`** dans le Registry SQLite éphémère du runner. Le test historique demeure un contrôle de non-régression.
+
+Le SHA-256 **`98d46a9961e511b0fe7717bd98084158a4a5d89a49173754022701c90764f5aa`** est identique pour le `model.joblib` exporté, le fichier du run gagnant, le fichier embarqué dans l'artefact Registry et `model.sha256` ; chaque joblib mesure **119 744 octets**. Il diffère du champion local antérieur `1787d51e...` : l'entraînement CI est un nouveau run sur Linux. Les métriques de test sont les mêmes ; l'identité exigée concerne le modèle évalué, enregistré, transféré et placé dans l'image **au sein de ce run**. La base MLflow téléchargée contient la version 1 `READY` et l'alias `champion` pointant sur le run gagnant.
+
+Le JTL et `html/statistics.json` comptent **20 Login JWT, 200 Predict xG, 200 Predict xT**, soit **420/420 réussies et 0 % d'erreur**. Le vérificateur bloquant rejoué en lecture seule sur ces preuves retourne `passed=true` et aucune anomalie. P95 JMeter : **xG 258,95 ms**, **xT 59,90 ms**, sous le seuil de 500 ms. Le calcul direct à partir du JTL donne 258,05 et 58,10 ms ; le gate tient compte des deux. Quelques latences maximales isolées atteignent 1 573 ms (xG) et 1 158 ms (xT) : elles ne changent pas le verdict P95, mais ne permettent aucune promesse de latence en production.
+
+### Avertissements et écart historique
+
+Les logs contiennent des avertissements **non bloquants** : deux dépréciations Python tierces (FastAPI/OpenTelemetry et Starlette/AnyIO) ; dépréciations Node.js 20 dans plusieurs actions GitHub, ainsi que `punycode`, `Buffer()` et `url.parse()` ; avertissement MLflow indiquant l'absence de signature inférée pour le modèle pyfunc sans exemple d'entrée ; avertissement JMeter sur la découverte de plugins par scan de packages ; `pip` exécuté en root pendant le **build** de l'image et avertissement `useradd` concernant UID 10001 hors plage des UID système. Le conteneur est ensuite configuré avec l'utilisateur non-root. Ces messages n'ont entraîné ni test échoué ni assouplissement de gate ; les versions d'actions et la signature MLflow méritent un suivi de maintenance, sans changement dans cette intervention.
+
+Le [contrôle de portabilité de la PR #1](mlops_step06_portability_fix.md) avait identifié **15/16** concordances avec la preuve d'intégrité de l'étape 5. L'unique écart est `reports/mlops_step03_security_quality_report.md` : SHA attendu dans la preuve `9fcd64750280c44eb53eb23fc701f6f67067dfcce41ea8e96f2ec48abd36ed8932b4`, SHA réel **`ff70157ab2a971ad34f21dde297ea099ae7e0df89f3d8d341037427a509115a0`**, confirmé à nouveau sur le checkout local et le fichier publié sur `main`. Il ne provient pas d'une conversion LF/CRLF et préexistait à la correction de portabilité ; aucun rapport historique ni SHA de référence n'a été réécrit pour le masquer. Les **13 artefacts ML et données** de cette preuve étaient intacts. Cet écart documentaire reste à réconcilier séparément ; il n'affecte pas les gates du run réussi.
+
+### Verdict final et limites
+
+**PASS pour l'étape 6 : industrialisation CI/CD et image Docker validées sur le runner GitHub hébergé**, pour le scénario et le commit ci-dessus. Le workflow a réellement bloqué les suites de jobs derrière les gates, entraîné un nouveau modèle, transféré les mêmes octets, mesuré les performances et vérifié l'image en local sur le runner. Aucun build local Windows, aucune publication d'image et aucun déploiement public ne sont déclarés. La reproductibilité sur un autre hébergement, la persistance d'un volume durable et les futurs travaux de déploiement/monitoring restent hors de ce verdict. Aucun test lourd, scan, commit ou push supplémentaire n'a été effectué pendant la vérification des preuves.
