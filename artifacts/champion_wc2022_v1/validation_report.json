@@ -1,0 +1,47 @@
+{
+  "selection_rule": "minimum grouped OOF Brier, then Log-Loss, then maximum ROC-AUC, then name",
+  "selection_uses_test": false,
+  "winner": "gbdt_s9_monotone",
+  "run_ids": {
+    "logistic_g4_sigmoid": "cf8be655fc5c47159445fcdde266e3aa",
+    "logistic_s9_sigmoid": "e909ddbdc3ce46369a5c077c00c8a36b",
+    "gbdt_s9_monotone": "71ce8d5d115149f3b0e79e29c708c94c"
+  },
+  "cv_scores": {
+    "logistic_g4_sigmoid": {
+      "roc_auc": 0.7720304216947709,
+      "brier_score": 0.08412985477073613,
+      "log_loss": 0.29424865144500095
+    },
+    "logistic_s9_sigmoid": {
+      "roc_auc": 0.7721835957271105,
+      "brier_score": 0.08432587599874744,
+      "log_loss": 0.29588639365539
+    },
+    "gbdt_s9_monotone": {
+      "roc_auc": 0.7898585471110044,
+      "brier_score": 0.08239038178123065,
+      "log_loss": 0.28953768017664266
+    }
+  },
+  "test_metrics_chosen_only": {
+    "roc_auc": 0.8018518518518519,
+    "brier_score": 0.08669867063721322,
+    "log_loss": 0.30804199030767687
+  },
+  "test_is_historical_non_regression_only": true,
+  "thresholds": {
+    "roc_auc": 0.78,
+    "brier_score": 0.095,
+    "log_loss": 0.32
+  },
+  "gate": "PASS",
+  "reasons": [],
+  "model_sha256": "1787d51e89ec0164a3224e7a79b1704c8c26e2e52933cbc65b5435afe029c870",
+  "dataset_sha256": "ca158ec00879829d8b0f087cb294b9e8c71f98a991ab01650e624b69354f260c",
+  "git_commit": "18cd301d8d08ca6352064eaa87a604bba8a03561",
+  "git_dirty": "true",
+  "registered_model": "FootballTacticalXG-WC2022",
+  "registered_version": "1",
+  "package": "tmp\\step02\\validated\\71ce8d5d115149f3b0e79e29c708c94c"
+}

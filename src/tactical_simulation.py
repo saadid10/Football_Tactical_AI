@@ -3,11 +3,13 @@
 Used by both the Streamlit dashboard (`app.py`) and the FastAPI backend (`api/`),
 ensuring identical feature calculations, model loading, and SHAP decompositions.
 """
+
 from __future__ import annotations
 
 from functools import lru_cache
 import json
 import math
+import os
 import unicodedata
 from pathlib import Path
 from typing import Any
@@ -37,7 +39,7 @@ from src.models_gbdt import explain_nonlinear_xg_shapley
 from src.models_xg import FEATURE_COLUMNS
 from src.models_xt import PITCH_LENGTH, PITCH_WIDTH, grid_cells, prepare_xt_actions, score_xt_moves
 from src.scouting import STYLE_FEATURES, load_scouting_bundle, similar_players
-from src.season_corpus import CORPUS as SEASON_CORPUS, REPORTS as SEASON_REPORTS, sha256 as file_sha256
+from src.season_corpus import CORPUS as SEASON_CORPUS, REPORTS as SEASON_REPORTS
 from src.wyscout_loader import decode_wyscout_text
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -139,6 +141,22 @@ def normalize_text(value: Any) -> str:
 def corpus_paths(corpus_key: str) -> dict[str, Any]:
     """Resolve data root, xG model path, metrics path, and xT path for a corpus key."""
     key = corpus_key.strip().lower()
+    if key == "mlflow_champion":
+        from src.champion_artifact import verify_champion
+
+        model_path, _ = verify_champion()
+        return {
+            "corpus_key": "wc_2022",
+            "model_id": "mlflow_champion",
+            "label": "Mondial 2022 · Champion MLflow local validé",
+            "data_root": WC2022_CORPUS,
+            "model_path": model_path,
+            "baseline_model_path": ROOT / "models" / "wc_2022_xg_baseline_sigmoid.joblib",
+            "metrics_path": WC2022_REPORTS / "xg_evaluation.json",
+            "xt_path": WC2022_REPORTS / "xt_model.json",
+            "uses_360": True,
+            "is_nonlinear": True,
+        }
     if key in ("demo", "demonstration", "echantillon"):
         return {
             "corpus_key": "demo",
@@ -222,6 +240,14 @@ def _cached_joblib(path_str: str, mtime_ns: int):
     return joblib.load(path_str)
 
 
+@lru_cache(maxsize=4)
+def _cached_champion_model(path_str: str, mtime_ns: int, size: int, expected_sha: str):
+    """Reuse a verified estimator while the public artifact version is unchanged."""
+    from src.champion_artifact import load_champion
+
+    return load_champion(Path(path_str).parent)
+
+
 @lru_cache(maxsize=8)
 def _cached_json(path_str: str, mtime_ns: int) -> dict[str, Any]:
     return json.loads(Path(path_str).read_text(encoding="utf-8"))
@@ -233,13 +259,18 @@ def load_xg_model_and_background(model_key: str) -> tuple[Any, pd.DataFrame, lis
     model_path: Path = cfg["model_path"]
     if not model_path.is_file():
         raise FileNotFoundError(f"Modèle xG introuvable : {model_path.name}")
-    model = _cached_joblib(str(model_path), model_path.stat().st_mtime_ns)
+    if cfg.get("model_id") == "mlflow_champion":
+        model_stat = model_path.stat()
+        model = _cached_champion_model(
+            str(model_path),
+            model_stat.st_mtime_ns,
+            model_stat.st_size,
+            os.environ.get("FOOTBALL_AI_CHAMPION_SHA256", "").lower(),
+        )
+    else:
+        model = _cached_joblib(str(model_path), model_path.stat().st_mtime_ns)
     metrics_path: Path = cfg["metrics_path"]
-    evaluation = (
-        _cached_json(str(metrics_path), metrics_path.stat().st_mtime_ns)
-        if metrics_path.is_file()
-        else {}
-    )
+    evaluation = _cached_json(str(metrics_path), metrics_path.stat().st_mtime_ns) if metrics_path.is_file() else {}
 
     uses_360 = bool(cfg["uses_360"])
     feature_cols = list(FEATURE_COLUMNS_360 if uses_360 else FEATURE_COLUMNS)
@@ -302,7 +333,9 @@ def validate_360_consistency(
                 f"mais le défenseur le plus proche est à {nearest_defender_dist:.2f} u (> 3.0 u)."
             )
     if defenders_in_cone is not None and defenders_in_cone > 0 and nearest_defender_dist is not None:
-        if nearest_defender_dist == 0.0 and (opponents_within_3m is not None and opponents_within_3m == 0):
+        if math.isclose(nearest_defender_dist, 0.0, abs_tol=1e-9) and (
+            opponents_within_3m is not None and opponents_within_3m == 0
+        ):
             raise ValueError("Incohérence tactique 360 : un défenseur à distance 0 doit être compté à ≤ 3 unités.")
 
 
@@ -322,9 +355,7 @@ def simulate_shot_xg(
     if not (math.isfinite(x) and math.isfinite(y)):
         raise ValueError("Les coordonnées (x, y) doivent être des nombres finis.")
     if not (0.0 <= x <= PITCH_LENGTH and 0.0 <= y <= PITCH_WIDTH):
-        raise ValueError(
-            f"Coordonnées hors terrain StatsBomb : ({x}, {y}). Attendu : x ∈ [0, 120], y ∈ [0, 80]."
-        )
+        raise ValueError(f"Coordonnées hors terrain StatsBomb : ({x}, {y}). Attendu : x ∈ [0, 120], y ∈ [0, 80].")
     if is_header and is_penalty:
         raise ValueError("Incohérence tactique : un penalty réglementaire ne peut pas être tiré de la tête.")
     if is_penalty and not (106.0 <= float(x) <= 110.0 and 38.0 <= float(y) <= 42.0):
@@ -336,7 +367,10 @@ def simulate_shot_xg(
     uses_360 = bool(cfg["uses_360"])
 
     if uses_360:
-        if is_penalty and ((defenders_in_cone is not None and defenders_in_cone > 0) or (opponents_within_3m is not None and opponents_within_3m > 0)):
+        if is_penalty and (
+            (defenders_in_cone is not None and defenders_in_cone > 0)
+            or (opponents_within_3m is not None and opponents_within_3m > 0)
+        ):
             raise ValueError(
                 "Incohérence tactique 360 : lors d'un penalty réglementaire, aucun défenseur de champ ne peut être dans le cône ni à ≤ 3 unités."
             )
@@ -354,18 +388,26 @@ def simulate_shot_xg(
         "is_penalty": 1.0 if is_penalty else 0.0,
     }
     if uses_360:
-        row_data.update({
-            "defenders_in_cone": float(defenders_in_cone) if defenders_in_cone is not None else np.nan,
-            "nearest_defender_dist": float(nearest_defender_dist) if nearest_defender_dist is not None else np.nan,
-            "opponents_within_3m": float(opponents_within_3m) if opponents_within_3m is not None else np.nan,
-            "gk_in_cone": (1.0 if gk_in_cone else 0.0) if gk_in_cone is not None else np.nan,
-            "gk_dist_to_goal": float(gk_dist_to_goal) if gk_dist_to_goal is not None else np.nan,
-        })
+        row_data.update(
+            {
+                "defenders_in_cone": float(defenders_in_cone) if defenders_in_cone is not None else np.nan,
+                "nearest_defender_dist": float(nearest_defender_dist) if nearest_defender_dist is not None else np.nan,
+                "opponents_within_3m": float(opponents_within_3m) if opponents_within_3m is not None else np.nan,
+                "gk_in_cone": (1.0 if gk_in_cone else 0.0) if gk_in_cone is not None else np.nan,
+                "gk_dist_to_goal": float(gk_dist_to_goal) if gk_dist_to_goal is not None else np.nan,
+            }
+        )
 
     obs_df = pd.DataFrame([row_data])[feature_cols]
     is_nonlinear = bool(cfg.get("is_nonlinear", False))
     if is_nonlinear:
-        shap_exp = explain_nonlinear_xg_shapley(model, background, obs_df, feature_names=feature_cols)
+        shap_exp = explain_nonlinear_xg_shapley(
+            model,
+            background,
+            obs_df,
+            feature_names=feature_cols,
+            max_background=32 if cfg.get("model_id") == "mlflow_champion" else 64,
+        )
         xg_prob = float(shap_exp.predicted_probability)
         baseline_prob = float(shap_exp.baseline_probability)
     else:
@@ -383,14 +425,16 @@ def simulate_shot_xg(
     raw_values = obs_df.iloc[0]
     factors = []
     for feat, val, contrib in zip(feature_cols, raw_values, contributions):
-        factors.append({
-            "feature": feat,
-            "label": SHAP_FEATURE_LABELS_FR.get(feat, feat),
-            "formatted_value": format_xg_feature_value(feat, val),
-            "raw_value": None if pd.isna(val) else float(val),
-            "shap_log_odds": round(float(contrib), 5),
-            "odds_multiplier": round(float(math.exp(max(-20.0, min(20.0, float(contrib))))), 4),
-        })
+        factors.append(
+            {
+                "feature": feat,
+                "label": SHAP_FEATURE_LABELS_FR.get(feat, feat),
+                "formatted_value": format_xg_feature_value(feat, val),
+                "raw_value": None if pd.isna(val) else float(val),
+                "shap_log_odds": round(float(contrib), 5),
+                "odds_multiplier": round(float(math.exp(max(-20.0, min(20.0, float(contrib))))), 4),
+            }
+        )
     factors.sort(key=lambda item: abs(item["shap_log_odds"]), reverse=True)
 
     summary = summarize_xg_contributions(
@@ -458,9 +502,7 @@ def simulate_move_xt(
         if not (math.isfinite(vx) and math.isfinite(vy)):
             raise ValueError(f"Coordonnées de {name} non finies.")
         if not (0.0 <= vx <= PITCH_LENGTH and 0.0 <= vy <= PITCH_WIDTH):
-            raise ValueError(
-                f"Coordonnées de {name} hors terrain : ({vx}, {vy}). Attendu : x ∈ [0, 120], y ∈ [0, 80]."
-            )
+            raise ValueError(f"Coordonnées de {name} hors terrain : ({vx}, {vy}). Attendu : x ∈ [0, 120], y ∈ [0, 80].")
 
     if abs(end_x - start_x) < 1e-6 and abs(end_y - start_y) < 1e-6:
         raise ValueError("Déplacement nul : les coordonnées de départ et d'arrivée doivent être distinctes.")
@@ -491,7 +533,9 @@ def simulate_move_xt(
     goal_progression = start_goal_dist - end_goal_dist
 
     if xt_added >= 0.015:
-        interpretation = "Progression offensive forte : l'action amène le ballon dans une zone nettement plus dangereuse."
+        interpretation = (
+            "Progression offensive forte : l'action amène le ballon dans une zone nettement plus dangereuse."
+        )
     elif xt_added > 0.001:
         interpretation = "Progression positive modérée : gain léger de menace territoriale."
     elif xt_added >= -0.001:
@@ -524,6 +568,8 @@ def list_models_metadata() -> list[dict[str, Any]]:
     items: list[dict[str, Any]] = []
     for key in ("wc_2022", "epl_2015_16", "demo"):
         cfg = corpus_paths(key)
+        if key == "demo" and not cfg["data_root"].is_dir():
+            continue
         m_path: Path = cfg["model_path"]
         rep_path: Path = cfg["metrics_path"]
         if not m_path.is_file():
@@ -531,16 +577,20 @@ def list_models_metadata() -> list[dict[str, Any]]:
         rep = _cached_json(str(rep_path), rep_path.stat().st_mtime_ns) if rep_path.is_file() else {}
         primary = rep.get("primary_variant") or rep.get("deployment_variant") or "logistic"
         m_scores = rep.get("metrics", {}).get(primary, {})
-        items.append({
-            "model_id": "wc_2022_360" if key == "wc_2022" else key,
-            "task": "Expected Goals (xG linéaire) + Explications SHAP",
-            "corpus": cfg["label"],
-            "uses_360": bool(cfg["uses_360"]),
-            "features_count": len(FEATURE_COLUMNS_360 if cfg["uses_360"] else FEATURE_COLUMNS),
-            "roc_auc": round(float(m_scores["roc_auc"]), 4) if m_scores.get("roc_auc") is not None else None,
-            "brier_score": round(float(m_scores["brier_score"]), 4) if m_scores.get("brier_score") is not None else None,
-            "artifact": m_path.name,
-        })
+        items.append(
+            {
+                "model_id": "wc_2022_360" if key == "wc_2022" else key,
+                "task": "Expected Goals (xG linéaire) + Explications SHAP",
+                "corpus": cfg["label"],
+                "uses_360": bool(cfg["uses_360"]),
+                "features_count": len(FEATURE_COLUMNS_360 if cfg["uses_360"] else FEATURE_COLUMNS),
+                "roc_auc": round(float(m_scores["roc_auc"]), 4) if m_scores.get("roc_auc") is not None else None,
+                "brier_score": (
+                    round(float(m_scores["brier_score"]), 4) if m_scores.get("brier_score") is not None else None
+                ),
+                "artifact": m_path.name,
+            }
+        )
 
     for gb_key in ("wc_2022_360_gbdt", "epl_2015_16_gbdt"):
         gb_cfg = corpus_paths(gb_key)
@@ -549,44 +599,74 @@ def list_models_metadata() -> list[dict[str, Any]]:
         if gb_path.is_file() and gb_rep_path.is_file():
             gb_rep = _cached_json(str(gb_rep_path), gb_rep_path.stat().st_mtime_ns)
             gb_scores = gb_rep.get("metrics", {}).get("reserved_final_test_gbdt_monotone", {})
-            items.append({
-                "model_id": gb_key,
-                "task": "Expected Goals Non-Linéaire (HistGBDT Monotone) + Shapley Exact (2^M)",
-                "corpus": gb_cfg["label"],
-                "uses_360": bool(gb_cfg["uses_360"]),
-                "features_count": len(FEATURE_COLUMNS_360 if gb_cfg["uses_360"] else FEATURE_COLUMNS),
-                "roc_auc": round(float(gb_scores["roc_auc"]), 4) if gb_scores.get("roc_auc") is not None else None,
-                "brier_score": round(float(gb_scores["brier_score"]), 4) if gb_scores.get("brier_score") is not None else None,
-                "artifact": gb_path.name,
-            })
+            items.append(
+                {
+                    "model_id": gb_key,
+                    "task": "Expected Goals Non-Linéaire (HistGBDT Monotone) + Shapley Exact (2^M)",
+                    "corpus": gb_cfg["label"],
+                    "uses_360": bool(gb_cfg["uses_360"]),
+                    "features_count": len(FEATURE_COLUMNS_360 if gb_cfg["uses_360"] else FEATURE_COLUMNS),
+                    "roc_auc": round(float(gb_scores["roc_auc"]), 4) if gb_scores.get("roc_auc") is not None else None,
+                    "brier_score": (
+                        round(float(gb_scores["brier_score"]), 4) if gb_scores.get("brier_score") is not None else None
+                    ),
+                    "artifact": gb_path.name,
+                }
+            )
 
     xt_wc = WC2022_REPORTS / "xt_model.json"
     if xt_wc.is_file():
         xt_data = _cached_json(str(xt_wc), xt_wc.stat().st_mtime_ns)
-        items.append({
-            "model_id": "xt_grid_12x8",
-            "task": "Expected Threat (xT — chaîne de Markov spatiale 12×8)",
-            "corpus": "Mondial 2022 (64 matchs) & Premier League 2015/16 (380 matchs)",
-            "uses_360": False,
-            "features_count": int(xt_data["nx"] * xt_data["ny"]),
-            "roc_auc": None,
-            "brier_score": None,
-            "artifact": "xt_model.json",
-        })
+        items.append(
+            {
+                "model_id": "xt_grid_12x8",
+                "task": "Expected Threat (xT — chaîne de Markov spatiale 12×8)",
+                "corpus": "Mondial 2022 (64 matchs) & Premier League 2015/16 (380 matchs)",
+                "uses_360": False,
+                "features_count": int(xt_data["nx"] * xt_data["ny"]),
+                "roc_auc": None,
+                "brier_score": None,
+                "artifact": "xt_model.json",
+            }
+        )
 
+    try:
+        from src.champion_artifact import load_champion, verify_champion
+
+        champion_path, champion_meta = verify_champion()
+        load_champion()
+    except (ImportError, RuntimeError):
+        pass
+    else:
+        champion_report = json.loads((champion_path.parent / "validation_report.json").read_text(encoding="utf-8"))
+        champion_scores = champion_report["test_metrics_chosen_only"]
+        items.append(
+            {
+                "model_id": "mlflow_champion",
+                "task": "Expected Goals (xG GBDT monotone) + Shapley exact",
+                "corpus": "Mondial 2022 · champion MLflow local validé",
+                "uses_360": True,
+                "features_count": 9,
+                "roc_auc": round(champion_scores["roc_auc"], 4),
+                "brier_score": round(champion_scores["brier_score"], 4),
+                "artifact": champion_path.name,
+            }
+        )
     scout_bundle = get_cached_scouting_bundle()
     if scout_bundle is not None:
         profiles, scout_meta = scout_bundle
-        items.append({
-            "model_id": "scouting_kmeans_cosine",
-            "task": f"Scouting KMeans (k={scout_meta['selected_k']}) & Similarité Cosinus",
-            "corpus": f"Wyscout 2017/18 ({len(profiles)} profils éligibles, 5 championnats)",
-            "uses_360": False,
-            "features_count": len(STYLE_FEATURES),
-            "roc_auc": None,
-            "brier_score": None,
-            "artifact": "scouting_style.joblib",
-        })
+        items.append(
+            {
+                "model_id": "scouting_kmeans_cosine",
+                "task": f"Scouting KMeans (k={scout_meta['selected_k']}) & Similarité Cosinus",
+                "corpus": f"Wyscout 2017/18 ({len(profiles)} profils éligibles, 5 championnats)",
+                "uses_360": False,
+                "features_count": len(STYLE_FEATURES),
+                "roc_auc": None,
+                "brier_score": None,
+                "artifact": "scouting_style.joblib",
+            }
+        )
     return items
 
 
@@ -615,20 +695,22 @@ def search_scouting_players(query: str, competition: str | None = None, limit: i
         searchable = normalize_text(f"{short_name} {teams} {comp}")
         if norm_q in searchable:
             priority = 0 if normalize_text(short_name).startswith(norm_q) else 1
-            hits.append((
-                priority,
-                short_name.casefold(),
-                {
-                    "profile_id": str(row.profile_id),
-                    "player_id": int(row.player_id),
-                    "short_name": short_name,
-                    "competition": comp,
-                    "observed_teams": teams,
-                    "observed_matches": int(row.observed_matches),
-                    "events": int(row.events),
-                    "cluster": int(row.cluster),
-                },
-            ))
+            hits.append(
+                (
+                    priority,
+                    short_name.casefold(),
+                    {
+                        "profile_id": str(row.profile_id),
+                        "player_id": int(row.player_id),
+                        "short_name": short_name,
+                        "competition": comp,
+                        "observed_teams": teams,
+                        "observed_matches": int(row.observed_matches),
+                        "events": int(row.events),
+                        "cluster": int(row.cluster),
+                    },
+                )
+            )
     hits.sort(key=lambda item: (item[0], item[1]))
     return [item[2] for item in hits[:limit]]
 
@@ -679,16 +761,18 @@ def get_similar_scouting_profiles(
                 f"{STYLE_FEATURE_LABELS_FR.get(r.feature, r.feature)} ({r.cosine_contribution:+.3f})"
                 for r in top_cos.itertuples(index=False)
             ]
-        recommendations.append({
-            "profile_id": str(row.profile_id),
-            "short_name": decode_wyscout_text(row.short_name),
-            "competition": str(row.competition),
-            "observed_teams": decode_wyscout_text(row.observed_teams),
-            "cluster": int(row.cluster),
-            "observed_matches": int(row.observed_matches),
-            "cosine_similarity": round(float(row.cosine_similarity), 4),
-            "key_shared_traits": shared_traits,
-        })
+        recommendations.append(
+            {
+                "profile_id": str(row.profile_id),
+                "short_name": decode_wyscout_text(row.short_name),
+                "competition": str(row.competition),
+                "observed_teams": decode_wyscout_text(row.observed_teams),
+                "cluster": int(row.cluster),
+                "observed_matches": int(row.observed_matches),
+                "cosine_similarity": round(float(row.cosine_similarity), 4),
+                "key_shared_traits": shared_traits,
+            }
+        )
 
     return {
         "target": {
@@ -759,15 +843,17 @@ def get_match_analysis_summary(match_id: int, corpus_key: str | None = None) -> 
     if not shots_df.empty and "custom_xg" in shots_df.columns:
         ordered_shots = shots_df.dropna(subset=["custom_xg"]).sort_values("custom_xg", ascending=False).head(5)
         for _, s in ordered_shots.iterrows():
-            top_shots.append({
-                "minute": int(s.get("minute", 0)),
-                "player": str(s.get("player.name", "")),
-                "team": str(s.get("team.name", "")),
-                "x": round(float(s["x"]), 1),
-                "y": round(float(s["y"]), 1),
-                "is_goal": bool(int(s["is_goal"]) == 1),
-                "xg": round(float(s["custom_xg"]), 4),
-            })
+            top_shots.append(
+                {
+                    "minute": int(s.get("minute", 0)),
+                    "player": str(s.get("player.name", "")),
+                    "team": str(s.get("team.name", "")),
+                    "x": round(float(s["x"]), 1),
+                    "y": round(float(s["y"]), 1),
+                    "is_goal": bool(int(s["is_goal"]) == 1),
+                    "xg": round(float(s["custom_xg"]), 4),
+                }
+            )
 
     top_xt_players = []
     xt_path: Path = chosen_cfg["xt_path"]
@@ -783,12 +869,14 @@ def get_match_analysis_summary(match_id: int, corpus_key: str | None = None) -> 
                 .head(5)
             )
             for _, r in agg.iterrows():
-                top_xt_players.append({
-                    "player": str(r["player.name"]),
-                    "team": str(r["team.name"]),
-                    "successful_actions": int(r["successful_actions"]),
-                    "xt_net": round(float(r["xt_net"]), 4),
-                })
+                top_xt_players.append(
+                    {
+                        "player": str(r["player.name"]),
+                        "team": str(r["team.name"]),
+                        "successful_actions": int(r["successful_actions"]),
+                        "xt_net": round(float(r["xt_net"]), 4),
+                    }
+                )
 
     return {
         "match_id": int(match_id),

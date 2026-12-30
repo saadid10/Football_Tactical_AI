@@ -7,6 +7,7 @@ Strict chronological match isolation:
 - 11 calibration matches: FrozenEstimator sigmoid calibration
 - 13 chronological test matches: untouched during fitting/calibration/selection
 """
+
 from datetime import datetime, timezone
 import json
 
@@ -64,11 +65,13 @@ def main():
     manifest, matches = verified_wc2022_manifest()
     split_path = REPORTS / "split.json"
     expected_split = chronological_partitions(matches)
-    expected_split.update({
-        "created_before_event_evaluation": True,
-        "source_commit": manifest["source"]["commit"],
-        "catalogue_sha256": manifest["catalogue_sha256"],
-    })
+    expected_split.update(
+        {
+            "created_before_event_evaluation": True,
+            "source_commit": manifest["source"]["commit"],
+            "catalogue_sha256": manifest["catalogue_sha256"],
+        }
+    )
     if split_path.exists():
         split = json.loads(split_path.read_text(encoding="utf-8"))
         if split != expected_split:
@@ -98,7 +101,9 @@ def main():
             and MODEL_BASE_PATH.exists()
             and previous.get("baseline_model", {}).get("sha256") == sha256(MODEL_BASE_PATH)
             and set(previous.get("output_files_sha256", {})) == required_outputs
-            and all((REPORTS / n).is_file() and sha256(REPORTS / n) == d for n, d in previous["output_files_sha256"].items())
+            and all(
+                (REPORTS / n).is_file() and sha256(REPORTS / n) == d for n, d in previous["output_files_sha256"].items()
+            )
         ):
             print("Existing WC 2022 360 experiment verified and reused; test not rerun.", flush=True)
             return previous
@@ -172,14 +177,18 @@ def main():
         GroupKFold(n_splits=5).split(train[FEATURE_COLUMNS_360], train.is_goal, groups=train.match_id), 1
     ):
         m_base = new_baseline().fit(train.iloc[fit_idx][FEATURE_COLUMNS], train.iloc[fit_idx].is_goal.astype(int))
-        m_360 = new_baseline_360().fit(train.iloc[fit_idx][FEATURE_COLUMNS_360], train.iloc[fit_idx].is_goal.astype(int))
+        m_360 = new_baseline_360().fit(
+            train.iloc[fit_idx][FEATURE_COLUMNS_360], train.iloc[fit_idx].is_goal.astype(int)
+        )
         cv_base[held_idx] = m_base.predict_proba(train.iloc[held_idx][FEATURE_COLUMNS])[:, 1]
         cv_360[held_idx] = m_360.predict_proba(train.iloc[held_idx][FEATURE_COLUMNS_360])[:, 1]
-        folds.append({
-            "fold": fold,
-            "train_match_ids": sorted(int(v) for v in train.iloc[fit_idx].match_id.unique()),
-            "validation_match_ids": sorted(int(v) for v in train.iloc[held_idx].match_id.unique()),
-        })
+        folds.append(
+            {
+                "fold": fold,
+                "train_match_ids": sorted(int(v) for v in train.iloc[fit_idx].match_id.unique()),
+                "validation_match_ids": sorted(int(v) for v in train.iloc[held_idx].match_id.unique()),
+            }
+        )
 
     cv_df = train[["id", "match_id", "is_goal"]].copy()
     cv_df["logistic"] = cv_base
@@ -191,7 +200,9 @@ def main():
 
     calibration_metrics = {
         "logistic_raw_on_cal": metrics(calibration.is_goal, base_raw.predict_proba(calibration[FEATURE_COLUMNS])[:, 1]),
-        "logistic_360_raw_on_cal": metrics(calibration.is_goal, m360_raw.predict_proba(calibration[FEATURE_COLUMNS_360])[:, 1]),
+        "logistic_360_raw_on_cal": metrics(
+            calibration.is_goal, m360_raw.predict_proba(calibration[FEATURE_COLUMNS_360])[:, 1]
+        ),
         "note": "Sigmoid calibration uses calibration labels; post-calibration scores on calibration rows would be in-sample.",
     }
 
@@ -298,13 +309,15 @@ def main():
     }
 
     xt = fit_xt(pd.concat(xt_actions, ignore_index=True))
-    xt.update({
-        "match_ids": report["match_ids"],
-        "fit_match_ids": split["train_match_ids"],
-        "event_files_sha256": ev_hashes,
-        "created_at_utc": report["created_at_utc"],
-        "limitations": "Descriptive xT fitted on the 40 World Cup training matches only.",
-    })
+    xt.update(
+        {
+            "match_ids": report["match_ids"],
+            "fit_match_ids": split["train_match_ids"],
+            "event_files_sha256": ev_hashes,
+            "created_at_utc": report["created_at_utc"],
+            "limitations": "Descriptive xT fitted on the 40 World Cup training matches only.",
+        }
+    )
     write_json(REPORTS / "xt_model.json", xt)
 
     report["output_files_sha256"] = {
@@ -313,6 +326,7 @@ def main():
     }
 
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
@@ -321,7 +335,10 @@ def main():
     report["calibration_bins"] = {}
     for name, label in [("logistic_sigmoid", "Sans 360 + sigmoid"), ("logistic_360_sigmoid", "Avec 360 + sigmoid")]:
         observed, predicted = calibration_curve(test.is_goal, predictions[name], n_bins=6, strategy="quantile")
-        report["calibration_bins"][name] = {"mean_predicted": predicted.tolist(), "fraction_positive": observed.tolist()}
+        report["calibration_bins"][name] = {
+            "mean_predicted": predicted.tolist(),
+            "fraction_positive": observed.tolist(),
+        }
         ax.plot(predicted, observed, "o-", label=label)
     ax.set(
         xlabel="Probabilité moyenne prévue",
@@ -336,12 +353,21 @@ def main():
     plt.close(fig)
 
     write_json(report_path, report)
-    print(json.dumps({
-        "inventory": inventory,
-        "train_cv": {"without_360": report["train_cv"]["metrics_without_360"], "with_360": report["train_cv"]["metrics_with_360"]},
-        "final_test_metrics": scores,
-        "standardized_coefficients_train": coef_360,
-    }, indent=2), flush=True)
+    print(
+        json.dumps(
+            {
+                "inventory": inventory,
+                "train_cv": {
+                    "without_360": report["train_cv"]["metrics_without_360"],
+                    "with_360": report["train_cv"]["metrics_with_360"],
+                },
+                "final_test_metrics": scores,
+                "standardized_coefficients_train": coef_360,
+            },
+            indent=2,
+        ),
+        flush=True,
+    )
     return report
 
 

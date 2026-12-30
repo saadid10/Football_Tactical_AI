@@ -6,6 +6,7 @@ Only successful, in-bounds passes/carries receive delta xT = V(end)-V(start).
 This is descriptive on the fitted corpus, not an independently validated model.
 Reference: https://mplsoccer.readthedocs.io/en/latest/gallery/tutorials/plot_xt.html
 """
+
 import numpy as np
 import pandas as pd
 
@@ -35,7 +36,9 @@ def prepare_xt_actions(events, nx=12, ny=8):
     required = ["type.name", "x", "y", "period", "match_id"]
     if any(c not in events for c in required):
         raise ValueError(f"xT requires columns: {required}")
-    actions = events.loc[events["type.name"].isin(["Shot", "Pass", "Carry"]) & events["period"].isin([1, 2, 3, 4])].copy()
+    actions = events.loc[
+        events["type.name"].isin(["Shot", "Pass", "Carry"]) & events["period"].isin([1, 2, 3, 4])
+    ].copy()
     passes = actions["type.name"].eq("Pass")
     shots = actions["type.name"].eq("Shot")
     carries = actions["type.name"].eq("Carry")
@@ -56,7 +59,9 @@ def prepare_xt_actions(events, nx=12, ny=8):
                 )
     actions["end_cell"] = grid_cells(actions["end_x"], actions["end_y"], nx, ny)
     outcomes = actions.get("pass.outcome.name", pd.Series(index=actions.index, dtype=object))
-    actions["successful_move"] = ((passes & outcomes.isna()) | carries) & actions["end_cell"].ge(0) & actions["start_cell"].ge(0)
+    actions["successful_move"] = (
+        ((passes & outcomes.isna()) | carries) & actions["end_cell"].ge(0) & actions["start_cell"].ge(0)
+    )
     goal_outcomes = actions.get("shot.outcome.name", pd.Series(index=actions.index, dtype=object))
     actions["goal"] = shots & goal_outcomes.eq("Goal")
     return actions.reset_index(drop=True)
@@ -78,8 +83,13 @@ def fit_xt(actions, nx=12, ny=8, tolerance=1e-9, max_iter=2000):
     move_attempts = totals - shots
     transition_counts = np.zeros((size, size))
     successful = valid.loc[valid["successful_move"]]
-    np.add.at(transition_counts, (successful["start_cell"].to_numpy(dtype=int), successful["end_cell"].to_numpy(dtype=int)), 1)
-    divide = lambda numerator, denominator: np.divide(numerator, denominator, out=np.zeros_like(numerator, dtype=float), where=denominator > 0)
+    np.add.at(
+        transition_counts, (successful["start_cell"].to_numpy(dtype=int), successful["end_cell"].to_numpy(dtype=int)), 1
+    )
+
+    def divide(numerator, denominator):
+        return np.divide(numerator, denominator, out=np.zeros_like(numerator, dtype=float), where=denominator > 0)
+
     shot_probability = divide(shots, totals)
     move_probability = divide(move_attempts, totals)
     goal_probability = divide(goals, shots)
@@ -99,16 +109,26 @@ def fit_xt(actions, nx=12, ny=8, tolerance=1e-9, max_iter=2000):
     if not np.isfinite(values).all() or np.any(values < -tolerance) or np.any(values > 1 + tolerance):
         raise ValueError("Invalid xT probabilities.")
     return {
-        "nx": nx, "ny": ny, "pitch_length": PITCH_LENGTH, "pitch_width": PITCH_WIDTH,
-        "values": values.reshape(ny, nx).tolist(), "action_counts": totals.reshape(ny, nx).astype(int).tolist(),
+        "nx": nx,
+        "ny": ny,
+        "pitch_length": PITCH_LENGTH,
+        "pitch_width": PITCH_WIDTH,
+        "values": values.reshape(ny, nx).tolist(),
+        "action_counts": totals.reshape(ny, nx).astype(int).tolist(),
         "shot_probability": shot_probability.reshape(ny, nx).tolist(),
         "move_probability": move_probability.reshape(ny, nx).tolist(),
         "goal_given_shot_probability": goal_probability.reshape(ny, nx).tolist(),
         "move_success_transition": transition.tolist(),
-        "iterations": iteration, "tolerance": tolerance, "bellman_residual": residual,
-        "converged": True, "supported_cells": int(np.count_nonzero(totals)),
-        "actions_used": len(valid), "shots_used": int(shots.sum()), "goals_used": int(goals.sum()),
-        "move_attempts": int(move_attempts.sum()), "successful_moves": len(successful),
+        "iterations": iteration,
+        "tolerance": tolerance,
+        "bellman_residual": residual,
+        "converged": True,
+        "supported_cells": int(np.count_nonzero(totals)),
+        "actions_used": len(valid),
+        "shots_used": int(shots.sum()),
+        "goals_used": int(goals.sum()),
+        "move_attempts": int(move_attempts.sum()),
+        "successful_moves": len(successful),
         "invalid_starts": int(len(actions) - len(valid)),
         "limitations": "Exploratory descriptive model fitted on a small corpus; set plays included; no independent predictive validation.",
         "reference": "https://mplsoccer.readthedocs.io/en/latest/gallery/tutorials/plot_xt.html",
@@ -117,7 +137,9 @@ def fit_xt(actions, nx=12, ny=8, tolerance=1e-9, max_iter=2000):
 
 def score_xt_moves(actions, model):
     """Score completed moves only, retaining signed delta xT (including negatives)."""
-    successful = actions.loc[actions["successful_move"] & actions["start_cell"].ge(0) & actions["end_cell"].ge(0)].copy()
+    successful = actions.loc[
+        actions["successful_move"] & actions["start_cell"].ge(0) & actions["end_cell"].ge(0)
+    ].copy()
     values = np.asarray(model["values"]).ravel()
     successful["xt_start"] = values[successful["start_cell"].to_numpy(dtype=int)]
     successful["xt_end"] = values[successful["end_cell"].to_numpy(dtype=int)]

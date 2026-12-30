@@ -17,17 +17,43 @@ _FRAME_RE = re.compile(rb'^\s*\{\s*"frame"\s*:\s*(-?\d+)')
 _PERIOD_RE = re.compile(rb'"period"\s*:\s*(\d+|null)')
 
 EVENT_COLUMNS = (
-    "event_id", "frame_start", "frame_end", "time_start", "time_end",
-    "minute_start", "second_start", "period", "event_type", "event_subtype",
-    "player_id", "player_name", "team_id", "team_shortname", "x_start",
-    "y_start", "x_end", "y_end", "lead_to_shot", "lead_to_goal",
-    "xthreat", "dangerous", "pass_ahead",
+    "event_id",
+    "frame_start",
+    "frame_end",
+    "time_start",
+    "time_end",
+    "minute_start",
+    "second_start",
+    "period",
+    "event_type",
+    "event_subtype",
+    "player_id",
+    "player_name",
+    "team_id",
+    "team_shortname",
+    "x_start",
+    "y_start",
+    "x_end",
+    "y_end",
+    "lead_to_shot",
+    "lead_to_goal",
+    "xthreat",
+    "dangerous",
+    "pass_ahead",
 )
 
 PHASE_COLUMNS = (
-    "index", "match_id", "frame_start", "frame_end", "time_start", "time_end",
-    "period", "team_in_possession_shortname", "team_in_possession_phase_type",
-    "team_out_of_possession_phase_type", "team_possession_lead_to_shot",
+    "index",
+    "match_id",
+    "frame_start",
+    "frame_end",
+    "time_start",
+    "time_end",
+    "period",
+    "team_in_possession_shortname",
+    "team_in_possession_phase_type",
+    "team_out_of_possession_phase_type",
+    "team_possession_lead_to_shot",
     "team_possession_lead_to_goal",
 )
 
@@ -374,7 +400,16 @@ def load_dynamic_events(match_id: int, data_root: str | Path = DEFAULT_DATA_ROOT
         return pd.DataFrame(columns=EVENT_COLUMNS)
     wanted = set(EVENT_COLUMNS)
     events = pd.read_csv(path, usecols=lambda column: column in wanted)
-    for column in ("frame_start", "frame_end", "minute_start", "second_start", "period", "player_id", "team_id", "xthreat"):
+    for column in (
+        "frame_start",
+        "frame_end",
+        "minute_start",
+        "second_start",
+        "period",
+        "player_id",
+        "team_id",
+        "xthreat",
+    ):
         if column in events:
             events[column] = pd.to_numeric(events[column], errors="coerce")
     return events

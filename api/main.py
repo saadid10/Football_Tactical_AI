@@ -3,10 +3,12 @@
 Expose les modèles d'Intelligence Artificielle du projet (xG, SHAP, xT, Scouting KMeans/Cosinus)
 à travers une architecture Client-Serveur RESTful documentée (Swagger UI `/docs` & Postman).
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import sqlite3
 import uuid
@@ -16,15 +18,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, Response
 import joblib
 import numpy as np
-import pandas as pd
 
 from api.auth import (
-    JWT_EXPIRE_MINUTES,
     create_access_token,
     get_current_user,
-    get_optional_user,
     require_admin,
 )
+from api.config import cors_origins, jwt_expire_minutes, public_registration_enabled, validate_security_config
 from api.database import (
     create_user,
     db_add_watchlist_item,
@@ -62,23 +62,26 @@ from api.schemas import (
     WatchlistItem,
 )
 from src.data_loader import load_events, load_match_catalog
+from src.champion_artifact import ChampionUnavailable
 from src.features import extract_shots_features
 from src.features_360 import FEATURE_COLUMNS_360, extract_360_shot_context
 from src.models_xg import FEATURE_COLUMNS
 from src.models_xt import prepare_xt_actions, score_xt_moves
 from src.pdf_export import build_match_pdf_bytes
 from src.tactical_simulation import (
-    ROOT,
     corpus_paths,
     get_match_analysis_summary,
     get_similar_scouting_profiles,
+    get_cached_scouting_bundle,
     list_models_metadata,
+    load_xg_model_and_background,
     normalize_text,
     search_scouting_players,
     simulate_move_xt,
     simulate_shot_xg,
 )
 
+validate_security_config()
 app = FastAPI(
     title="Football Tactical AI — API REST Intelligente",
     description=(
@@ -99,13 +102,16 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=cors_origins(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 init_db()
+if os.environ.get("FOOTBALL_AI_CHAMPION_PACKAGE"):
+    # Load the configured artifact in each worker before accepting concurrent requests.
+    load_xg_model_and_background("mlflow_champion")
 
 
 # ==============================================================================
@@ -185,7 +191,9 @@ def get_health() -> HealthResponse:
     )
 
 
-@system_router.get("/models", response_model=list[ModelMetadataItem], summary="Lister les modèles IA et leurs performances")
+@system_router.get(
+    "/models", response_model=list[ModelMetadataItem], summary="Lister les modèles IA et leurs performances"
+)
 def get_models() -> list[ModelMetadataItem]:
     return [ModelMetadataItem(**item) for item in list_models_metadata()]
 
@@ -207,7 +215,12 @@ def list_matches(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
-    catalog = load_match_catalog(cfg["data_root"])
+    if not cfg["data_root"].exists():
+        raise HTTPException(status_code=503, detail="Corpus brut optionnel indisponible.")
+    try:
+        catalog = load_match_catalog(cfg["data_root"])
+    except (OSError, ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=503, detail="Corpus brut optionnel indisponible.") from exc
     norm_team = normalize_text(team) if team else ""
 
     items: list[MatchSummaryItem] = []
@@ -237,11 +250,20 @@ def list_matches(
     )
 
 
-@matches_router.get("/{match_id}", response_model=MatchDetailResponse, summary="Obtenir le bilan xG & xT complet d'un match")
+@matches_router.get(
+    "/{match_id}", response_model=MatchDetailResponse, summary="Obtenir le bilan xG & xT complet d'un match"
+)
 def get_match_detail(
     match_id: int,
     corpus: str | None = Query(None, description="Corpus optionnel (auto-détection si omis)."),
 ) -> MatchDetailResponse:
+    if corpus is not None:
+        try:
+            cfg = corpus_paths(corpus)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not cfg["data_root"].is_dir():
+            raise HTTPException(status_code=503, detail="Corpus brut optionnel indisponible.")
     try:
         summary = get_match_analysis_summary(match_id=match_id, corpus_key=corpus)
     except ValueError as exc:
@@ -260,12 +282,18 @@ def get_match_detail(
 players_router = APIRouter(prefix="/players", tags=["3 · Scouting & Profils Wyscout"])
 
 
-@players_router.get("/search", response_model=PlayerSearchResponse, summary="Rechercher un joueur (avec ou sans accents)")
+@players_router.get(
+    "/search", response_model=PlayerSearchResponse, summary="Rechercher un joueur (avec ou sans accents)"
+)
 def search_players(
     q: str = Query(..., min_length=1, description="Nom du joueur ou club (ex: Mbappe, Mbappé, Modric, PSG)."),
-    competition: str | None = Query(None, description="Championnat optionnel (England, France, Germany, Italy, Spain)."),
+    competition: str | None = Query(
+        None, description="Championnat optionnel (England, France, Germany, Italy, Spain)."
+    ),
     limit: int = Query(10, ge=1, le=50, description="Nombre maximal de profils retournés."),
 ) -> PlayerSearchResponse:
+    if get_cached_scouting_bundle() is None:
+        raise HTTPException(status_code=503, detail="Corpus scouting optionnel indisponible.")
     if not q.strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -285,6 +313,8 @@ def get_similar_players_endpoint(
     top_k: int = Query(5, ge=1, le=20, description="Nombre de profils similaires à recommander."),
     same_cluster: bool = Query(False, description="Restreindre au même cluster KMeans que le joueur cible."),
 ) -> PlayerSimilarityResponse:
+    if get_cached_scouting_bundle() is None:
+        raise HTTPException(status_code=503, detail="Corpus scouting optionnel indisponible.")
     try:
         payload = get_similar_scouting_profiles(profile_id=profile_id, top_k=top_k, same_cluster=same_cluster)
     except KeyError as exc:
@@ -308,7 +338,7 @@ predict_router = APIRouter(prefix="/predict", tags=["4 · Prédictions Tactiques
 )
 def predict_shot_xg(
     payload: ShotPredictionRequest,
-    current_user: dict | None = Depends(get_optional_user),
+    current_user: dict = Depends(get_current_user),
 ) -> ShotPredictionResponse:
     try:
         result = simulate_shot_xg(
@@ -325,15 +355,17 @@ def predict_shot_xg(
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except ChampionUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail="Ressource du modèle xG indisponible.") from exc
     db_log_prediction(
         endpoint="/predict/xg",
         model_key=result["model_key"],
         payload=payload.model_dump(),
         primary_metric=float(result["xg_probability"]),
         summary=f"Tir ({payload.x:.1f}, {payload.y:.1f}) → xG={float(result['xg_probability']):.3f}",
-        username=current_user["username"] if current_user else None,
+        username=current_user["username"],
     )
     return ShotPredictionResponse(**result)
 
@@ -345,7 +377,7 @@ def predict_shot_xg(
 )
 def predict_move_xt(
     payload: MoveXtRequest,
-    current_user: dict | None = Depends(get_optional_user),
+    current_user: dict = Depends(get_current_user),
 ) -> MoveXtResponse:
     try:
         result = simulate_move_xt(
@@ -359,14 +391,14 @@ def predict_move_xt(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+        raise HTTPException(status_code=503, detail="Ressource du modèle xT indisponible.") from exc
     db_log_prediction(
         endpoint="/predict/xt",
         model_key=f"xt_{result['corpus_key']}",
         payload=payload.model_dump(),
         primary_metric=float(result["xt_added"]),
         summary=f"{payload.action_type} ({payload.start_x:.0f},{payload.start_y:.0f})→({payload.end_x:.0f},{payload.end_y:.0f}) ΔxT={float(result['xt_added']):+.4f}",
-        username=current_user["username"] if current_user else None,
+        username=current_user["username"],
     )
     return MoveXtResponse(**result)
 
@@ -378,8 +410,9 @@ watchlist_router = APIRouter(prefix="/watchlist", tags=["5 · Watchlist Tactique
 
 
 @watchlist_router.get("", response_model=list[WatchlistItem], summary="Consulter la Watchlist tactique (SQLite)")
-def list_watchlist() -> list[WatchlistItem]:
-    return [WatchlistItem(**item) for item in db_list_watchlist()]
+def list_watchlist(current_user: dict = Depends(get_current_user)) -> list[WatchlistItem]:
+    owner = None if current_user["role"] == "admin" else current_user["username"]
+    return [WatchlistItem(**item) for item in db_list_watchlist(owner)]
 
 
 @watchlist_router.post(
@@ -390,7 +423,7 @@ def list_watchlist() -> list[WatchlistItem]:
 )
 def add_watchlist_item(
     payload: WatchlistCreateRequest,
-    current_user: dict | None = Depends(get_optional_user),
+    current_user: dict = Depends(get_current_user),
 ) -> WatchlistItem:
     new_item = {
         "id": uuid.uuid4().hex[:8],
@@ -399,7 +432,7 @@ def add_watchlist_item(
         "reference": payload.reference.strip(),
         "note": payload.note.strip(),
         "metric_value": payload.metric_value,
-        "created_by": current_user["username"] if current_user else "anonymous",
+        "created_by": current_user["username"],
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
     }
     db_add_watchlist_item(new_item)
@@ -411,8 +444,9 @@ def add_watchlist_item(
     response_model=WatchlistDeleteResponse,
     summary="Supprimer une observation de la Watchlist par son identifiant (SQLite)",
 )
-def delete_watchlist_item(item_id: str) -> WatchlistDeleteResponse:
-    deleted = db_delete_watchlist_item(item_id)
+def delete_watchlist_item(item_id: str, current_user: dict = Depends(get_current_user)) -> WatchlistDeleteResponse:
+    owner = None if current_user["role"] == "admin" else current_user["username"]
+    deleted = db_delete_watchlist_item(item_id, owner)
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -437,7 +471,9 @@ reports_router = APIRouter(prefix="/reports", tags=["6 · Exports PDF"])
 )
 def get_match_pdf_report(
     match_id: int,
-    corpus: str | None = Query(None, description="Corpus optionnel (demo, wc_2022, epl_2015_16 ; auto-détection si omis)."),
+    corpus: str | None = Query(
+        None, description="Corpus optionnel (demo, wc_2022, epl_2015_16 ; auto-détection si omis)."
+    ),
 ) -> Response:
     candidate_corpora = [corpus] if corpus else ["wc_2022", "epl_2015_16", "demo"]
     chosen_cfg = None
@@ -447,7 +483,14 @@ def get_match_pdf_report(
             cfg = corpus_paths(c_key)
         except ValueError as exc:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-        catalog = load_match_catalog(cfg["data_root"])
+        if not cfg["data_root"].is_dir():
+            if corpus is not None:
+                raise HTTPException(status_code=503, detail="Corpus brut optionnel indisponible.")
+            continue
+        try:
+            catalog = load_match_catalog(cfg["data_root"])
+        except (OSError, ValueError, FileNotFoundError):
+            continue
         hit = catalog.loc[catalog["match_id"].eq(int(match_id))]
         if not hit.empty:
             chosen_cfg = cfg
@@ -493,7 +536,11 @@ def get_match_pdf_report(
         except (OSError, ValueError, KeyError):
             player_xt_df = None
 
-    kpi_lbl = "ROC-AUC test (360)" if uses_360 else ("ROC-AUC test" if chosen_cfg["corpus_key"] == "epl_2015_16" else "ROC-AUC CV")
+    kpi_lbl = (
+        "ROC-AUC test (360)"
+        if uses_360
+        else ("ROC-AUC test" if chosen_cfg["corpus_key"] == "epl_2015_16" else "ROC-AUC CV")
+    )
     kpi_val = "StatsBomb 360" if uses_360 else "Géométrique"
     metrics_path = chosen_cfg.get("metrics_path")
     if metrics_path is not None and Path(metrics_path).is_file():
@@ -548,11 +595,11 @@ auth_router = APIRouter(prefix="/auth", tags=["7 · Authentification JWT & Rôle
 @auth_router.post(
     "/login",
     response_model=TokenResponse,
-    summary="Se connecter et recevoir un token JWT Bearer (ex: admin/admin123 ou analyst/analyst123)",
+    summary="Se connecter et recevoir un token JWT Bearer",
 )
 def login_user(payload: LoginRequest) -> TokenResponse:
     user = get_user_by_username(payload.username)
-    if user is None or not verify_password(payload.password, user["password_hash"]):
+    if user is None or not user["is_active"] or not verify_password(payload.password, user["password_hash"]):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Identifiants invalides (username ou mot de passe incorrect).",
@@ -566,7 +613,7 @@ def login_user(payload: LoginRequest) -> TokenResponse:
     return TokenResponse(
         access_token=token,
         token_type="bearer",
-        expires_in_minutes=JWT_EXPIRE_MINUTES,
+        expires_in_minutes=jwt_expire_minutes(),
         username=user["username"],
         full_name=user["full_name"],
         role=user["role"],
@@ -580,12 +627,16 @@ def login_user(payload: LoginRequest) -> TokenResponse:
     summary="Créer un nouveau compte utilisateur dans SQLite",
 )
 def register_user(payload: RegisterRequest) -> UserPublicResponse:
+    if payload.role != "analyst":
+        raise HTTPException(status_code=403, detail="L'inscription publique est limitée au rôle analyst.")
+    if not public_registration_enabled():
+        raise HTTPException(status_code=403, detail="L'inscription publique est désactivée.")
     try:
         created = create_user(
             username=payload.username,
             full_name=payload.full_name,
             password=payload.password,
-            role=payload.role,
+            role="analyst",
         )
     except sqlite3.IntegrityError as exc:
         raise HTTPException(
@@ -627,8 +678,10 @@ history_router = APIRouter(prefix="/history", tags=["8 · Historique SQLite des 
 def list_prediction_history(
     endpoint: str | None = Query(None, description="Filtrer par endpoint : /predict/xg ou /predict/xt."),
     limit: int = Query(25, ge=1, le=200, description="Nombre maximal d'entrées retournées."),
+    current_user: dict = Depends(get_current_user),
 ) -> PredictionHistoryResponse:
-    rows = db_list_prediction_logs(limit=limit, endpoint=endpoint)
+    owner = None if current_user["role"] == "admin" else current_user["username"]
+    rows = db_list_prediction_logs(limit=limit, endpoint=endpoint, username=owner)
     return PredictionHistoryResponse(
         total_returned=len(rows),
         database="sqlite",

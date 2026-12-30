@@ -10,6 +10,7 @@ Upgrades the baseline 3-cluster event-share scouting module by:
   4. Partitioning outfield players into 7 position-conditioned tactical archetypes with
      percentile ranks and a Dark Stadium Pro dual-player polar radar comparison chart.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -20,6 +21,7 @@ from typing import Any
 import zipfile
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -159,7 +161,12 @@ def _name_defender_clusters(centers_df: pd.DataFrame) -> dict[int, str]:
 
 
 def _name_forward_clusters(centers_df: pd.DataFrame) -> dict[int, str]:
-    wing_score = centers_df["wide_share"] + centers_df["accelerations_per90"] + centers_df["crosses_per90"] - centers_df["aerial_duels_per90"]
+    wing_score = (
+        centers_df["wide_share"]
+        + centers_df["accelerations_per90"]
+        + centers_df["crosses_per90"]
+        - centers_df["aerial_duels_per90"]
+    )
     winger_id = int(wing_score.idxmax())
     return {
         winger_id: "Ailier de Percussion & Dribble",
@@ -180,7 +187,11 @@ def _name_midfielder_clusters(centers_df: pd.DataFrame) -> dict[int, str]:
     # 2. Deep-lying playmaker / Regista: higher passes_per90 + progressive_passes_per90 + pass_accuracy among remaining
     rem_list = sorted(remaining)
     regista_score = {
-        cid: float(centers_df.loc[cid, "passes_per90"] + centers_df.loc[cid, "progressive_passes_per90"] + centers_df.loc[cid, "pass_accuracy"])
+        cid: float(
+            centers_df.loc[cid, "passes_per90"]
+            + centers_df.loc[cid, "progressive_passes_per90"]
+            + centers_df.loc[cid, "pass_accuracy"]
+        )
         for cid in rem_list
     }
     regista_id = max(rem_list, key=lambda cid: regista_score[cid])
@@ -253,7 +264,7 @@ def build_per90_tactical_profiles(
         X_line = StandardScaler().fit_transform(df.loc[sub_idx, PER90_FEATURES].to_numpy(dtype=float))
         km = KMeans(n_clusters=k_sub, random_state=42, n_init=15)
         sub_labels = km.fit_predict(X_line)
-        sil = float(silhouette_score(X_line, sub_labels))
+        sil = float(silhouette_score(X_line, sub_labels, random_state=42))
         line_silhouettes[line_role] = round(sil, 4)
 
         centers_df = pd.DataFrame(km.cluster_centers_, columns=PER90_FEATURES)
@@ -263,29 +274,26 @@ def build_per90_tactical_profiles(
             df.loc[chosen, "tactical_role"] = r_name
             df.loc[chosen, "tactical_role_id"] = role_counter
             top_sig = centers_df.loc[local_cid].sort_values(ascending=False).head(3)
-            role_summaries.append({
-                "role_id": role_counter,
-                "tactical_role": r_name,
-                "positional_line": line_role,
-                "count": int(len(chosen)),
-                "signature_traits": [RADAR_LABELS_FR.get(f, f) for f in top_sig.index],
-            })
+            role_summaries.append(
+                {
+                    "role_id": role_counter,
+                    "tactical_role": r_name,
+                    "positional_line": line_role,
+                    "count": int(len(chosen)),
+                    "signature_traits": [RADAR_LABELS_FR.get(f, f) for f in top_sig.index],
+                }
+            )
             role_counter += 1
 
     # 4. Positional-line percentiles (0..99) for Polar Radar rendering
     for feat in PER90_FEATURES:
         df[f"pct_{feat}"] = (
-            df.groupby("role")[feat]
-            .rank(pct=True, method="average")
-            .mul(100.0)
-            .clip(1.0, 99.0)
-            .round(1)
+            df.groupby("role")[feat].rank(pct=True, method="average").mul(100.0).clip(1.0, 99.0).round(1)
         )
 
-    weighted_sil = sum(
-        line_silhouettes.get(lr, 0.0) * int(df["role"].eq(lr).sum())
-        for lr, _, _ in line_specs
-    ) / max(1, len(df))
+    weighted_sil = sum(line_silhouettes.get(lr, 0.0) * int(df["role"].eq(lr).sum()) for lr, _, _ in line_specs) / max(
+        1, len(df)
+    )
 
     meta = {
         "features_per90": PER90_FEATURES,
@@ -372,11 +380,19 @@ def plot_player_comparison_radar(
     pos_line = str(target_row.get("role", "Joueur de champ"))
     ax.set_title(
         f"Radar Centiles Per-90 (référentiel ligne : {pos_line})",
-        color="#F8FAFC", fontsize=10.8, weight="bold", pad=18,
+        color="#F8FAFC",
+        fontsize=10.8,
+        weight="bold",
+        pad=18,
     )
     ax.legend(
-        loc="upper center", bbox_to_anchor=(0.5, -0.08), ncol=2,
-        facecolor="#0B1220", edgecolor="#334155", labelcolor="#F8FAFC", fontsize=8.5,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.08),
+        ncol=2,
+        facecolor="#0B1220",
+        edgecolor="#334155",
+        labelcolor="#F8FAFC",
+        fontsize=8.5,
     )
     fig.tight_layout()
     return fig

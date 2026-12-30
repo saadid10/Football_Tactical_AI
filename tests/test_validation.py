@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 
 from scripts.evaluate_xg import evaluate_grouped, file_sha256, probability_metrics
+from src.artifacts import resolve_report_path
 from src.data_loader import ROOT
 from src.models_xg import evaluate_xg_model, train_baseline_xg, prepare_xg_dataset, evaluate_with_group_kfold
 
@@ -15,9 +16,16 @@ class GroupedValidationTests(unittest.TestCase):
         rows = []
         for match, goals in [(10, 1), (20, 2), (30, 3)]:
             for i in range(4):
-                rows.append(dict(match_id=match, distance_to_goal=5 + 10 * i,
-                                 shot_angle_deg=50 - 10 * i, is_header=i % 2,
-                                 is_penalty=0, is_goal=int(i < goals)))
+                rows.append(
+                    dict(
+                        match_id=match,
+                        distance_to_goal=5 + 10 * i,
+                        shot_angle_deg=50 - 10 * i,
+                        is_header=i % 2,
+                        is_penalty=0,
+                        is_goal=int(i < goals),
+                    )
+                )
         report, output, _, _ = evaluate_grouped(pd.DataFrame(rows))
         self.assertEqual(len(output), len(rows))
         self.assertFalse(output.isna().any().any())
@@ -62,7 +70,10 @@ class GroupedValidationTests(unittest.TestCase):
             measured = probability_metrics(predictions.is_goal, predictions[variant])
             for metric in expected:
                 self.assertAlmostEqual(expected[metric], measured[metric], places=10)
-        self.assertEqual(file_sha256(ROOT / report["deployment_model"]["path"]), report["deployment_model"]["sha256"])
+        self.assertEqual(
+            file_sha256(resolve_report_path(ROOT, report["deployment_model"]["path"])),
+            report["deployment_model"]["sha256"],
+        )
 
 
 if __name__ == "__main__":

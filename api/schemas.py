@@ -1,4 +1,5 @@
 """Pydantic v2 request and response schemas for the Football Tactical AI REST API."""
+
 from __future__ import annotations
 
 import math
@@ -144,31 +145,47 @@ class ShotPredictionRequest(BaseModel):
         }
     )
 
-    x: float = Field(..., ge=0.0, le=120.0, description="Coordonnée longitudinale StatsBomb (0 à 120, but adverse à x=120).")
+    x: float = Field(
+        ..., ge=0.0, le=120.0, description="Coordonnée longitudinale StatsBomb (0 à 120, but adverse à x=120)."
+    )
     y: float = Field(..., ge=0.0, le=80.0, description="Coordonnée latérale StatsBomb (0 à 80, centre du but à y=40).")
     is_header: bool = Field(False, description="True si le tir est effectué de la tête.")
     is_penalty: bool = Field(False, description="True s'il s'agit d'un penalty.")
     model_key: str = Field(
         "wc_2022_360",
+        max_length=80,
         description=(
             "Modèle xG à interroger : wc_2022_360, wc_2022_360_gbdt (Gradient Boosting Monotone + Shapley Exact), "
             "wc_2022_baseline, epl_2015_16, epl_2015_16_gbdt ou demo."
         ),
     )
     defenders_in_cone: int | None = Field(
-        None, ge=0, le=10, description="Nombre de défenseurs de champ situés dans le cône de tir (mode 360 ; médiane train si omis)."
+        None,
+        ge=0,
+        le=10,
+        description="Nombre de défenseurs de champ situés dans le cône de tir (mode 360 ; médiane train si omis).",
     )
     nearest_defender_dist: float | None = Field(
-        None, ge=0.0, le=120.0, description="Distance au défenseur de champ le plus proche en unités StatsBomb (mode 360 ; médiane train si omis)."
+        None,
+        ge=0.0,
+        le=120.0,
+        description="Distance au défenseur de champ le plus proche en unités StatsBomb (mode 360 ; médiane train si omis).",
     )
     opponents_within_3m: int | None = Field(
-        None, ge=0, le=10, description="Nombre d'adversaires (hors gardien) à ≤ 3.0 unités du tireur (mode 360 ; médiane train si omis)."
+        None,
+        ge=0,
+        le=10,
+        description="Nombre d'adversaires (hors gardien) à ≤ 3.0 unités du tireur (mode 360 ; médiane train si omis).",
     )
     gk_in_cone: bool | None = Field(
-        None, description="True si le gardien adverse est positionné dans le cône de tir (mode 360 ; médiane train si omis)."
+        None,
+        description="True si le gardien adverse est positionné dans le cône de tir (mode 360 ; médiane train si omis).",
     )
     gk_dist_to_goal: float | None = Field(
-        None, ge=0.0, le=120.0, description="Distance du gardien adverse au centre de sa ligne de but (mode 360 ; médiane train si omis)."
+        None,
+        ge=0.0,
+        le=120.0,
+        description="Distance du gardien adverse au centre de sa ligne de but (mode 360 ; médiane train si omis).",
     )
 
 
@@ -221,7 +238,7 @@ class MoveXtRequest(BaseModel):
     end_x: float = Field(..., ge=0.0, le=120.0, description="Abscisse d'arrivée (0 à 120).")
     end_y: float = Field(..., ge=0.0, le=80.0, description="Ordonnée d'arrivée (0 à 80).")
     action_type: str = Field("Pass", description="Type d'action : Pass ou Carry.")
-    corpus_key: str = Field("wc_2022", description="Grille xT du corpus : wc_2022, epl_2015_16 ou demo.")
+    corpus_key: str = Field("wc_2022", max_length=80, description="Grille xT du corpus : wc_2022, epl_2015_16 ou demo.")
 
 
 class GridZoneItem(BaseModel):
@@ -266,10 +283,15 @@ class WatchlistCreateRequest(BaseModel):
         ..., description="Catégorie d'élément sauvegardé : 'player' ou 'shot_scenario'."
     )
     title: str = Field(..., min_length=2, max_length=120, description="Titre lisible de l'observation tactique.")
-    reference: str = Field(..., min_length=1, max_length=80, description="Identifiant joueur (ex: France:353833) ou coordonnées.")
+    reference: str = Field(
+        ..., min_length=1, max_length=80, description="Identifiant joueur (ex: France:353833) ou coordonnées."
+    )
     note: str = Field("", max_length=400, description="Commentaire tactique de l'analyste.")
     metric_value: float | None = Field(
-        None, ge=-5.0, le=100.0, description="Valeur clé associée (ex: xG prédit dans [0,1] ou score cosinus dans [-1,1])."
+        None,
+        ge=-5.0,
+        le=100.0,
+        description="Valeur clé associée (ex: xG prédit dans [0,1] ou score cosinus dans [-1,1]).",
     )
 
     @field_validator("title", "reference", "note", mode="before")
@@ -305,13 +327,15 @@ class LoginRequest(BaseModel):
     model_config = ConfigDict(
         json_schema_extra={
             "example": {
-                "username": "admin",
-                "password": "admin123",
+                "username": "your-username",
+                "password": "your-password",
             }
         }
     )
 
-    username: str = Field(..., min_length=2, max_length=60, description="Identifiant utilisateur (ex: admin ou analyst).")
+    username: str = Field(
+        ..., min_length=2, max_length=60, description="Identifiant utilisateur (ex: admin ou analyst)."
+    )
     password: str = Field(..., min_length=4, max_length=128, description="Mot de passe utilisateur.")
 
 
@@ -321,7 +345,7 @@ class RegisterRequest(BaseModel):
             "example": {
                 "username": "scout_maroc",
                 "full_name": "Analyste Recrutement",
-                "password": "password123",
+                "password": "choose-a-long-password",
                 "role": "analyst",
             }
         }
@@ -329,8 +353,10 @@ class RegisterRequest(BaseModel):
 
     username: str = Field(..., min_length=3, max_length=60, description="Nom d'utilisateur unique.")
     full_name: str = Field(..., min_length=2, max_length=120, description="Nom complet.")
-    password: str = Field(..., min_length=6, max_length=128, description="Mot de passe (≥ 6 caractères).")
-    role: Literal["admin", "analyst"] = Field("analyst", description="Rôle RBAC attribué : 'analyst' ou 'admin'.")
+    password: str = Field(..., min_length=12, max_length=128, description="Mot de passe (≥ 12 caractères).")
+    role: Literal["admin", "analyst"] = Field(
+        "analyst", description="L'inscription publique est limitée à analyst ; admin est refusé (403)."
+    )
 
     @field_validator("username", "full_name", mode="before")
     @classmethod

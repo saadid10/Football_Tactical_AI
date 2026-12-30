@@ -1,4 +1,5 @@
 """Automated tests for Tactical Formations (Starting XI / Tactical Shifts) and Goal Autopsy."""
+
 from __future__ import annotations
 
 from pathlib import Path

@@ -16,8 +16,14 @@ class ExpectedThreatTests(unittest.TestCase):
 
     def test_two_cell_chain_has_known_solution_and_loss_probability(self):
         # A -> B succeeds once, fails once. At B, one of two shots scores.
-        actions = self.actions([("Pass", 0, 1, True, False), ("Pass", 0, -1, False, False),
-                                ("Shot", 1, -1, False, True), ("Shot", 1, -1, False, False)])
+        actions = self.actions(
+            [
+                ("Pass", 0, 1, True, False),
+                ("Pass", 0, -1, False, False),
+                ("Shot", 1, -1, False, True),
+                ("Shot", 1, -1, False, False),
+            ]
+        )
         model = fit_xt(actions, nx=2, ny=1)
         np.testing.assert_allclose(model["values"], [[0.25, 0.5]], atol=1e-9)
         self.assertAlmostEqual(np.sum(model["move_success_transition"][0]), 0.5)
@@ -27,8 +33,9 @@ class ExpectedThreatTests(unittest.TestCase):
         self.assertAlmostEqual(scored.iloc[0].xt_added, 0.25)
 
     def test_same_cell_loop_converges_to_analytical_probability(self):
-        actions = self.actions([("Carry", 0, 0, True, False), ("Shot", 0, -1, False, True),
-                                ("Shot", 0, -1, False, False)])
+        actions = self.actions(
+            [("Carry", 0, 0, True, False), ("Shot", 0, -1, False, True), ("Shot", 0, -1, False, False)]
+        )
         model = fit_xt(actions, nx=1, ny=1)
         self.assertAlmostEqual(model["values"][0][0], 0.5, places=8)
         with self.assertRaises(RuntimeError):
@@ -40,15 +47,19 @@ class ExpectedThreatTests(unittest.TestCase):
         self.assertAlmostEqual(scored.iloc[0].xt_added, -0.3)
 
     def test_shootouts_and_unsuccessful_moves_are_not_scored(self):
-        events = pd.DataFrame({
-            "type.name": ["Shot", "Shot", "Pass", "Carry", "Pass"],
-            "period": [5, 1, 1, 1, 1], "match_id": [1] * 5,
-            "x": [110, 110, 20, 30, 20], "y": [40] * 5,
-            "shot.outcome.name": ["Goal", "Goal", None, None, None],
-            "pass.outcome.name": [None, None, "Incomplete", None, None],
-            "pass.end_location": [None, None, [40, 40], None, [121, 40]],
-            "carry.end_location": [None, None, None, [50, 40], None],
-        })
+        events = pd.DataFrame(
+            {
+                "type.name": ["Shot", "Shot", "Pass", "Carry", "Pass"],
+                "period": [5, 1, 1, 1, 1],
+                "match_id": [1] * 5,
+                "x": [110, 110, 20, 30, 20],
+                "y": [40] * 5,
+                "shot.outcome.name": ["Goal", "Goal", None, None, None],
+                "pass.outcome.name": [None, None, "Incomplete", None, None],
+                "pass.end_location": [None, None, [40, 40], None, [121, 40]],
+                "carry.end_location": [None, None, None, [50, 40], None],
+            }
+        )
         actions = prepare_xt_actions(events)
         self.assertEqual(len(actions), 4)
         self.assertEqual(int(actions.goal.sum()), 1)

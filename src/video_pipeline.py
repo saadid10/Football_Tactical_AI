@@ -6,6 +6,7 @@ track voting, stabilizes camera pan via ORB homography, projects coordinates ont
 the standardized 120x80 pitch, encodes a browser-ready H.264 Faststart MP4 via
 FFmpeg (`imageio-ffmpeg`), and saves clips persistently under `sample-data/clips/`.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -36,35 +37,35 @@ BALL_MODEL_URL = "https://huggingface.co/Adit-jain/soccana/resolve/main/Model/we
 
 # Official 29 SoccerNet/Soccana pitch keypoint indices mapped to StatsBomb 120x80 coordinates
 SOCCANA_29_PITCH_COORDS: dict[int, tuple[float, float]] = {
-    0: (0.0, 0.0),       # sideline_top_left
-    1: (0.0, 18.0),      # big_rect_left_top_pt1 (goal line)
-    2: (18.0, 18.0),     # big_rect_left_top_pt2 (inner corner)
-    3: (0.0, 62.0),      # big_rect_left_bottom_pt1
-    4: (18.0, 62.0),     # big_rect_left_bottom_pt2
-    5: (0.0, 30.0),      # small_rect_left_top_pt1
-    6: (6.0, 30.0),      # small_rect_left_top_pt2
-    7: (0.0, 50.0),      # small_rect_left_bottom_pt1
-    8: (6.0, 50.0),      # small_rect_left_bottom_pt2
-    9: (0.0, 80.0),      # sideline_bottom_left
-    10: (22.0, 40.0),    # left_semicircle_right (penalty arc apex)
-    11: (60.0, 0.0),     # center_line_top
-    12: (60.0, 80.0),    # center_line_bottom
-    13: (60.0, 30.0),    # center_circle_top
-    14: (60.0, 50.0),    # center_circle_bottom
-    15: (60.0, 40.0),    # field_center
-    16: (120.0, 0.0),    # sideline_top_right
-    17: (120.0, 18.0),   # big_rect_right_top_pt1 (goal line)
-    18: (102.0, 18.0),   # big_rect_right_top_pt2 (inner corner)
-    19: (120.0, 62.0),   # big_rect_right_bottom_pt1
-    20: (102.0, 62.0),   # big_rect_right_bottom_pt2
-    21: (120.0, 30.0),   # small_rect_right_top_pt1
-    22: (114.0, 30.0),   # small_rect_right_top_pt2
-    23: (120.0, 50.0),   # small_rect_right_bottom_pt1
-    24: (114.0, 50.0),   # small_rect_right_bottom_pt2
-    25: (120.0, 80.0),   # sideline_bottom_right
-    26: (98.0, 40.0),    # right_semicircle_left (penalty arc apex)
-    27: (50.0, 40.0),    # center_circle_left
-    28: (70.0, 40.0),    # center_circle_right
+    0: (0.0, 0.0),  # sideline_top_left
+    1: (0.0, 18.0),  # big_rect_left_top_pt1 (goal line)
+    2: (18.0, 18.0),  # big_rect_left_top_pt2 (inner corner)
+    3: (0.0, 62.0),  # big_rect_left_bottom_pt1
+    4: (18.0, 62.0),  # big_rect_left_bottom_pt2
+    5: (0.0, 30.0),  # small_rect_left_top_pt1
+    6: (6.0, 30.0),  # small_rect_left_top_pt2
+    7: (0.0, 50.0),  # small_rect_left_bottom_pt1
+    8: (6.0, 50.0),  # small_rect_left_bottom_pt2
+    9: (0.0, 80.0),  # sideline_bottom_left
+    10: (22.0, 40.0),  # left_semicircle_right (penalty arc apex)
+    11: (60.0, 0.0),  # center_line_top
+    12: (60.0, 80.0),  # center_line_bottom
+    13: (60.0, 30.0),  # center_circle_top
+    14: (60.0, 50.0),  # center_circle_bottom
+    15: (60.0, 40.0),  # field_center
+    16: (120.0, 0.0),  # sideline_top_right
+    17: (120.0, 18.0),  # big_rect_right_top_pt1 (goal line)
+    18: (102.0, 18.0),  # big_rect_right_top_pt2 (inner corner)
+    19: (120.0, 62.0),  # big_rect_right_bottom_pt1
+    20: (102.0, 62.0),  # big_rect_right_bottom_pt2
+    21: (120.0, 30.0),  # small_rect_right_top_pt1
+    22: (114.0, 30.0),  # small_rect_right_top_pt2
+    23: (120.0, 50.0),  # small_rect_right_bottom_pt1
+    24: (114.0, 50.0),  # small_rect_right_bottom_pt2
+    25: (120.0, 80.0),  # sideline_bottom_right
+    26: (98.0, 40.0),  # right_semicircle_left (penalty arc apex)
+    27: (50.0, 40.0),  # center_circle_left
+    28: (70.0, 40.0),  # center_circle_right
 }
 
 # Reference Lab colors (OpenCV 8-bit Lab scale: L in [0..255], a,b centered at 128)
@@ -103,7 +104,7 @@ def get_pipeline_status() -> dict[str, Any]:
             status["device"] = "cuda"
             status["gpu_name"] = str(torch.cuda.get_device_name(0))
             props = torch.cuda.get_device_properties(0)
-            status["vram_gb"] = round(float(props.total_memory) / (1024.0 ** 3), 1)
+            status["vram_gb"] = round(float(props.total_memory) / (1024.0**3), 1)
     except Exception:
         status["missing"].append("torch")
 
@@ -151,19 +152,21 @@ def list_saved_clips(root: Path = ROOT) -> list[dict[str, Any]]:
             shooter = str(meta.get("shooter_name") or "")
             h_mode = str(meta.get("homography_mode") or "")
             is_calibrated = "29-Keypoint" in h_mode
-            clips.append({
-                "id": f"custom::{d.name}",
-                "slug": d.name,
-                "label": f"🎬 {title}" if is_calibrated else f"⚠️ {title} (ancien calibrage)",
-                "match_title": title,
-                "attacking_team": att,
-                "defending_team": dfn,
-                "shooter_name": shooter,
-                "json_path": jpath,
-                "video_path": vpath if vpath.is_file() else None,
-                "is_builtin": False,
-                "is_calibrated": is_calibrated,
-            })
+            clips.append(
+                {
+                    "id": f"custom::{d.name}",
+                    "slug": d.name,
+                    "label": f"🎬 {title}" if is_calibrated else f"⚠️ {title} (ancien calibrage)",
+                    "match_title": title,
+                    "attacking_team": att,
+                    "defending_team": dfn,
+                    "shooter_name": shooter,
+                    "json_path": jpath,
+                    "video_path": vpath if vpath.is_file() else None,
+                    "is_builtin": False,
+                    "is_calibrated": is_calibrated,
+                }
+            )
 
     builtin_json = root / "sample-data" / "wydad_tracking.json"
     builtin_vid = root / "sample-data" / "wydad_tracked.mp4"
@@ -176,19 +179,21 @@ def list_saved_clips(root: Path = ROOT) -> list[dict[str, Any]]:
             raw = json.loads(builtin_json.read_text(encoding="utf-8"))
             meta = raw.get("metadata") or {}
             title = str(meta.get("match_title") or "Wydad AC vs AS FAR (Exemple)")
-            clips.append({
-                "id": "builtin::wydad_sample",
-                "slug": "wydad_sample",
-                "label": f"⭐ {title}",
-                "match_title": title,
-                "attacking_team": str(meta.get("attacking_team") or "Wydad AC"),
-                "defending_team": str(meta.get("defending_team") or "AS FAR"),
-                "shooter_name": str(meta.get("shooter_name") or "Hakim Ziyech"),
-                "json_path": builtin_json,
-                "video_path": builtin_vid if builtin_vid.is_file() else None,
-                "is_builtin": True,
-                "is_calibrated": True,
-            })
+            clips.append(
+                {
+                    "id": "builtin::wydad_sample",
+                    "slug": "wydad_sample",
+                    "label": f"⭐ {title}",
+                    "match_title": title,
+                    "attacking_team": str(meta.get("attacking_team") or "Wydad AC"),
+                    "defending_team": str(meta.get("defending_team") or "AS FAR"),
+                    "shooter_name": str(meta.get("shooter_name") or "Hakim Ziyech"),
+                    "json_path": builtin_json,
+                    "video_path": builtin_vid if builtin_vid.is_file() else None,
+                    "is_builtin": True,
+                    "is_calibrated": True,
+                }
+            )
         except (OSError, ValueError, TypeError):
             pass
 
@@ -267,8 +272,7 @@ def swap_tracking_teams(tracking_payload: dict[str, Any]) -> dict[str, Any]:
     if swapped_frames:
         shot_idx = min(max(0, int(meta.get("shot_frame_idx", len(swapped_frames) - 1))), len(swapped_frames) - 1)
         shot_att = [
-            p for p in swapped_frames[shot_idx].get("players") or []
-            if p.get("team") == att and not p.get("is_gk")
+            p for p in swapped_frames[shot_idx].get("players") or [] if p.get("team") == att and not p.get("is_gk")
         ]
         if shot_att:
             best_sh = min(shot_att, key=lambda p: math.hypot(float(p["x"]) - 104.0, float(p["y"]) - 40.0))
@@ -313,10 +317,19 @@ def assign_teams_from_track_colors(
     # the GK's second track ID as a Referee outlier!
     gk_ids: set[int] = set()
     goal_candidates = [
-        tid for tid in all_ids
+        tid
+        for tid in all_ids
         if (
-            (track_x_medians.get(tid, 0.0) >= 102.0 and 20.0 <= track_y_medians.get(tid, 40.0) <= 60.0 and init_dists[tid] >= 25.0)
-            or (track_x_medians.get(tid, 0.0) >= 108.0 and 25.0 <= track_y_medians.get(tid, 40.0) <= 55.0 and init_dists[tid] >= 18.0)
+            (
+                track_x_medians.get(tid, 0.0) >= 102.0
+                and 20.0 <= track_y_medians.get(tid, 40.0) <= 60.0
+                and init_dists[tid] >= 25.0
+            )
+            or (
+                track_x_medians.get(tid, 0.0) >= 108.0
+                and 25.0 <= track_y_medians.get(tid, 40.0) <= 55.0
+                and init_dists[tid] >= 18.0
+            )
         )
     ]
     if goal_candidates:
@@ -349,13 +362,15 @@ def assign_teams_from_track_colors(
 
     # 3. Detect Referee outlier(s): distinct jersey far from BOTH team centroids (e.g. cyan ref vs red/black teams)
     if len(outfield_ids) >= 6:
-        dists_to_nearest = np.array([
-            min(
-                float(np.linalg.norm(track_lab_medians[tid] * weights - centers[0])),
-                float(np.linalg.norm(track_lab_medians[tid] * weights - centers[1])),
-            )
-            for tid in outfield_ids
-        ])
+        dists_to_nearest = np.array(
+            [
+                min(
+                    float(np.linalg.norm(track_lab_medians[tid] * weights - centers[0])),
+                    float(np.linalg.norm(track_lab_medians[tid] * weights - centers[1])),
+                )
+                for tid in outfield_ids
+            ]
+        )
         med_d = float(np.median(dists_to_nearest))
         ref_thresh = max(34.0, 2.15 * med_d)
         outlier_pairs = sorted(
@@ -407,7 +422,9 @@ def _build_pitch_mask(frame_bgr: np.ndarray) -> np.ndarray:
     scale = 4
     small = cv2.resize(frame_bgr, (max(1, w // scale), max(1, h // scale)), interpolation=cv2.INTER_AREA)
     hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
-    grass = ((hsv[:, :, 0] >= 28) & (hsv[:, :, 0] <= 90) & (hsv[:, :, 1] >= 36) & (hsv[:, :, 2] >= 36)).astype(np.uint8) * 255
+    grass = ((hsv[:, :, 0] >= 28) & (hsv[:, :, 0] <= 90) & (hsv[:, :, 1] >= 36) & (hsv[:, :, 2] >= 36)).astype(
+        np.uint8
+    ) * 255
 
     k_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
     k_open = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
@@ -452,7 +469,9 @@ def _is_on_pitch(frame_bgr: np.ndarray, pitch_mask: np.ndarray, xyxy: np.ndarray
     if patch.size == 0:
         return False
     hsv = cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)
-    grass_ratio = float(np.mean((hsv[:, :, 0] >= 28) & (hsv[:, :, 0] <= 90) & (hsv[:, :, 1] >= 35) & (hsv[:, :, 2] >= 35)))
+    grass_ratio = float(
+        np.mean((hsv[:, :, 0] >= 28) & (hsv[:, :, 0] <= 90) & (hsv[:, :, 1] >= 35) & (hsv[:, :, 2] >= 35))
+    )
     return grass_ratio >= 0.16
 
 
@@ -901,7 +920,9 @@ def _fit_sideline_homography_ransac(
     for idxs in subsets:
         sub_s = src_arr[list(idxs)]
         sub_d = dst_arr[list(idxs)]
-        if (float(sub_d[:, 0].max() - sub_d[:, 0].min()) < 6.0) or (float(sub_d[:, 1].max() - sub_d[:, 1].min()) < 10.0):
+        if (float(sub_d[:, 0].max() - sub_d[:, 0].min()) < 6.0) or (
+            float(sub_d[:, 1].max() - sub_d[:, 1].min()) < 10.0
+        ):
             continue
         H_cand = _solve_sideline_homography_lsq(sub_s, sub_d, width, height)
         if H_cand is None:
@@ -963,7 +984,9 @@ def compute_homography_from_keypoints(
     src_arr = np.asarray(src_pts, dtype=np.float32)
     dst_arr = np.asarray(dst_pts, dtype=np.float32)
     # Require genuine 2D non-collinear spread on the pitch
-    if (float(dst_arr[:, 0].max() - dst_arr[:, 0].min()) < 6.0) or (float(dst_arr[:, 1].max() - dst_arr[:, 1].min()) < 10.0):
+    if (float(dst_arr[:, 0].max() - dst_arr[:, 0].min()) < 6.0) or (
+        float(dst_arr[:, 1].max() - dst_arr[:, 1].min()) < 10.0
+    ):
         return None, None, len(src_pts)
     hull_area = float(cv2.contourArea(cv2.convexHull(dst_arr)))
     if hull_area < 60.0:
@@ -1205,18 +1228,29 @@ def _encode_frames_h264_faststart(frames_bgr: list[np.ndarray], fps: float, out_
     cmd = [
         ffmpeg_exe,
         "-y",
-        "-f", "rawvideo",
-        "-vcodec", "rawvideo",
-        "-pix_fmt", "bgr24",
-        "-s", f"{even_w}x{even_h}",
-        "-r", f"{max(1.0, fps):.3f}",
-        "-i", "-",
+        "-f",
+        "rawvideo",
+        "-vcodec",
+        "rawvideo",
+        "-pix_fmt",
+        "bgr24",
+        "-s",
+        f"{even_w}x{even_h}",
+        "-r",
+        f"{max(1.0, fps):.3f}",
+        "-i",
+        "-",
         "-an",
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-crf", "23",
-        "-pix_fmt", "yuv420p",
-        "-movflags", "+faststart",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "fast",
+        "-crf",
+        "23",
+        "-pix_fmt",
+        "yuv420p",
+        "-movflags",
+        "+faststart",
         str(out_path),
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -1363,7 +1397,10 @@ def process_broadcast_video(
 
         for f_idx, fr in enumerate(frames_bgr):
             if f_idx % 8 == 0:
-                _prog(0.20 + 0.46 * (f_idx / max(1, n_frames)), f"Tracking IA Joueurs & Ballon ({gpu_label}) : frame {f_idx + 1}/{n_frames}…")
+                _prog(
+                    0.20 + 0.46 * (f_idx / max(1, n_frames)),
+                    f"Tracking IA Joueurs & Ballon ({gpu_label}) : frame {f_idx + 1}/{n_frames}…",
+                )
 
             # Compute green-grass pitch mask (every 3 frames for speed, reused smoothly)
             if f_idx % 3 == 0:
@@ -1414,18 +1451,22 @@ def process_broadcast_video(
                         track_labs[int(tid)].append(lab_vec)
                     track_xs[int(tid)].append(px)
                     track_ys[int(tid)].append(py)
-                    f_dets.append({
-                        "track_id": int(tid),
-                        "xyxy": xyxy.tolist(),
-                        "x": px,
-                        "y": py,
-                    })
+                    f_dets.append(
+                        {
+                            "track_id": int(tid),
+                            "xyxy": xyxy.tolist(),
+                            "x": px,
+                            "y": py,
+                        }
+                    )
             raw_detections.append(f_dets)
 
             # Specialized football ball detection (filtered strictly inside inner pitch + Viterbi kinematics)
             f_balls: list[tuple[float, float, float]] = []
             if ball_model is not None and H_cur is not None:
-                b_res = ball_model.predict(fr, conf=0.22, imgsz=ball_imgsz, classes=[1], device=device, verbose=False)[0]
+                b_res = ball_model.predict(fr, conf=0.22, imgsz=ball_imgsz, classes=[1], device=device, verbose=False)[
+                    0
+                ]
                 if b_res.boxes is not None and len(b_res.boxes) > 0:
                     for b_xyxy, b_conf in zip(b_res.boxes.xyxy.cpu().numpy(), b_res.boxes.conf.cpu().numpy()):
                         bw_b = float(b_xyxy[2] - b_xyxy[0])
@@ -1456,9 +1497,7 @@ def process_broadcast_video(
         _prog(0.68, "Classification automatique des maillots (KMeans Lab + détection gardien & arbitre)…")
         min_track_obs = 1 if use_soccana_players else 2
         track_lab_medians = {
-            tid: np.median(np.vstack(vecs), axis=0)
-            for tid, vecs in track_labs.items()
-            if len(vecs) >= min_track_obs
+            tid: np.median(np.vstack(vecs), axis=0) for tid, vecs in track_labs.items() if len(vecs) >= min_track_obs
         }
         track_x_medians = {tid: float(np.median(xs)) for tid, xs in track_xs.items()}
         track_y_medians = {tid: float(np.median(ys)) for tid, ys in track_ys.items()}
@@ -1489,7 +1528,16 @@ def process_broadcast_video(
                 if tid in ref_ids:
                     # Draw referee subtly on video, exclude from 120x80 tactical players
                     cv2.rectangle(canvas, (x1, y1), (x2, y2), (180, 180, 180), 1)
-                    cv2.putText(canvas, "REF", (x1, max(16, y1 - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1, cv2.LINE_AA)
+                    cv2.putText(
+                        canvas,
+                        "REF",
+                        (x1, max(16, y1 - 6)),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.5,
+                        (200, 200, 200),
+                        1,
+                        cv2.LINE_AA,
+                    )
                     continue
                 if tid not in team_map:
                     continue
@@ -1524,21 +1572,25 @@ def process_broadcast_video(
                     cv2.LINE_AA,
                 )
 
-                frame_players.append({
-                    "track_id": tid,
-                    "team": team,
-                    "is_gk": bool(is_gk),
-                    "x": round(float(np.clip(sx, 0.0, 120.0)), 2),
-                    "y": round(float(np.clip(sy, 0.0, 80.0)), 2),
-                })
+                frame_players.append(
+                    {
+                        "track_id": tid,
+                        "team": team,
+                        "is_gk": bool(is_gk),
+                        "x": round(float(np.clip(sx, 0.0, 120.0)), 2),
+                        "y": round(float(np.clip(sy, 0.0, 80.0)), 2),
+                    }
+                )
 
             annotated_frames.append(canvas)
-            tracked_frames.append({
-                "frame_idx": f_idx,
-                "time_s": round(f_idx / fps, 3),
-                "players": frame_players,
-                "ball": clean_ball_track[f_idx] if f_idx < len(clean_ball_track) else None,
-            })
+            tracked_frames.append(
+                {
+                    "frame_idx": f_idx,
+                    "time_s": round(f_idx / fps, 3),
+                    "players": frame_players,
+                    "ball": clean_ball_track[f_idx] if f_idx < len(clean_ball_track) else None,
+                }
+            )
 
         # Select default shot frame and most dangerous attacking shooter on that frame
         shot_idx = min(max(0, int(round(shot_time_fraction * (n_frames - 1)))), n_frames - 1)

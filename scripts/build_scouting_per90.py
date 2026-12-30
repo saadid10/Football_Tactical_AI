@@ -5,6 +5,7 @@ so all existing SHA-256 checks remain valid, and exports:
   - reports/scouting_per90_roles.csv
   - reports/scouting_per90_roles.json
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -28,11 +29,13 @@ def main() -> None:
     out_json = ROOT / "reports/scouting_per90_roles.json"
     enriched_df.to_csv(out_csv, index=False)
 
-    meta.update({
-        "created_at_utc": datetime.now(timezone.utc).isoformat(),
-        "base_scouting_profiles_sha256": sha256(base_csv),
-        "output_csv_sha256": sha256(out_csv),
-    })
+    meta.update(
+        {
+            "created_at_utc": datetime.now(timezone.utc).isoformat(),
+            "base_scouting_profiles_sha256": sha256(base_csv),
+            "output_csv_sha256": sha256(out_csv),
+        }
+    )
     write_json(out_json, meta)
     print(json.dumps(meta, indent=2, ensure_ascii=False))
 

@@ -6,7 +6,8 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib
-matplotlib.use('Agg')  # Streamlit renders images; no desktop GUI backend is needed.
+
+matplotlib.use("Agg")  # Streamlit renders images; no desktop GUI backend is needed.
 import matplotlib.pyplot as plt
 from mplsoccer import Pitch
 import joblib
@@ -38,8 +39,6 @@ from src.models_xt import prepare_xt_actions, score_xt_moves
 from src.spatial import bounded_voronoi, compute_contextual_epv, dynamic_pitch_control
 from src.scouting import load_scouting_bundle, similar_players
 from src.scouting_per90 import (
-    PER90_FEATURES,
-    RADAR_LABELS_FR,
     plot_player_comparison_radar,
     similar_players_per90,
 )
@@ -162,50 +161,50 @@ def normalize_search_text(value):
     text = unicodedata.normalize("NFKD", "" if value is None else str(value)).casefold()
     return "".join(char for char in text if not unicodedata.combining(char))
 
+
 st.set_page_config(
-    page_title="Football Tactical AI — Tactical Hub",
-    page_icon="⚽",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    page_title="Football Tactical AI — Tactical Hub", page_icon="⚽", layout="wide", initial_sidebar_state="expanded"
 )
 inject_dark_stadium_css()
 render_sidebar_brand()
 
 corpus_options = []
-if (WC2022_REPORTS / 'xg_evaluation.json').is_file() and WC2022_MODEL_PATH.is_file():
-    corpus_options.append('Mondial 2022 complet (+ StatsBomb 360)')
-season_model_path = ROOT / 'models/epl_2015_16_xg_sigmoid.joblib'
-if (SEASON_REPORTS / 'xg_evaluation.json').is_file() and season_model_path.is_file():
-    corpus_options.append('Saison complète - Premier League 2015/16')
-corpus_options.append('Démonstration - Mondial 2022')
+if (WC2022_REPORTS / "xg_evaluation.json").is_file() and WC2022_MODEL_PATH.is_file():
+    corpus_options.append("Mondial 2022 complet (+ StatsBomb 360)")
+season_model_path = ROOT / "models/epl_2015_16_xg_sigmoid.joblib"
+if (SEASON_REPORTS / "xg_evaluation.json").is_file() and season_model_path.is_file():
+    corpus_options.append("Saison complète - Premier League 2015/16")
+corpus_options.append("Démonstration - Mondial 2022")
 st.sidebar.markdown("### 1 · Choisir le corpus")
 selected_corpus = st.sidebar.radio(
-    'Corpus de données',
+    "Corpus de données",
     corpus_options,
     format_func=lambda corpus: {
-        'Mondial 2022 complet (+ StatsBomb 360)': 'Mondial 2022 · 64 matchs + 360',
-        'Saison complète - Premier League 2015/16': 'Premier League 2015/16 · 380 matchs',
-        'Démonstration - Mondial 2022': 'Échantillon LOMO · Mondial 2022 (10 matchs)',
+        "Mondial 2022 complet (+ StatsBomb 360)": "Mondial 2022 · 64 matchs + 360",
+        "Saison complète - Premier League 2015/16": "Premier League 2015/16 · 380 matchs",
+        "Démonstration - Mondial 2022": "Échantillon LOMO · Mondial 2022 (10 matchs)",
     }.get(corpus, corpus),
-    key='active_corpus',
+    key="active_corpus",
 )
-is_season = selected_corpus.startswith('Saison complète')
-is_wc360 = selected_corpus.startswith('Mondial 2022 complet')
+is_season = selected_corpus.startswith("Saison complète")
+is_wc360 = selected_corpus.startswith("Mondial 2022 complet")
 is_chronological = is_season or is_wc360
 if is_wc360:
     DATA_ROOT = WC2022_CORPUS
     MODEL_PATH = WC2022_MODEL_PATH
-    METRICS_PATH = WC2022_REPORTS / 'xg_evaluation.json'
-    XT_PATH = WC2022_REPORTS / 'xt_model.json'
+    METRICS_PATH = WC2022_REPORTS / "xg_evaluation.json"
+    XT_PATH = WC2022_REPORTS / "xt_model.json"
 elif is_season:
     DATA_ROOT = SEASON_CORPUS
     MODEL_PATH = season_model_path
-    METRICS_PATH = SEASON_REPORTS / 'xg_evaluation.json'
-    XT_PATH = SEASON_REPORTS / 'xt_model.json'
+    METRICS_PATH = SEASON_REPORTS / "xg_evaluation.json"
+    XT_PATH = SEASON_REPORTS / "xt_model.json"
 else:
     DATA_ROOT = STATSBOMB
-    XT_PATH = (ROOT / 'reports') / 'xt_model.json'
-st.sidebar.caption('Les profils Wyscout et le tracking Metrica constituent des bases indépendantes du corpus StatsBomb actif.')
+    XT_PATH = (ROOT / "reports") / "xt_model.json"
+st.sidebar.caption(
+    "Les profils Wyscout et le tracking Metrica constituent des bases indépendantes du corpus StatsBomb actif."
+)
 if is_wc360:
     st.sidebar.info(
         "Corpus actif : Mondial 2022 complet — 64 matchs avec contexte spatial StatsBomb 360 sur 64/64 rencontres "
@@ -242,19 +241,23 @@ st.sidebar.markdown(
     "5. **Rapport** — Benchmark non-linéaire & XAI"
 )
 
+
 # Chargement mis en cache
 def get_catalog():
     return load_match_catalog(DATA_ROOT)
 
+
 @st.cache_data
 def get_events(match_id: int, event_stamp, data_root):
     return load_events(match_id, data_root)
+
 
 @st.cache_resource
 def get_xg_model(model_path, model_stamp):
     if Path(model_path).is_file():
         return joblib.load(model_path)
     return None
+
 
 @st.cache_data(show_spinner="Préparation des tirs d'entraînement pour SHAP…", max_entries=6)
 def get_xg_explanation_background(corpus_key, data_root, match_ids, source_stamp, expected_sha256=None):
@@ -282,6 +285,7 @@ def get_xg_explanation_background(corpus_key, data_root, match_ids, source_stamp
         frame = pd.concat(shots, ignore_index=True)[FEATURE_COLUMNS]
     return frame.reset_index(drop=True)
 
+
 @st.cache_data
 def get_wyscout_data():
     try:
@@ -290,6 +294,7 @@ def get_wyscout_data():
         return players, teams
     except Exception:
         return None, None
+
 
 @st.cache_data
 def get_scouting_data(stamp):
@@ -325,21 +330,28 @@ def get_scouting_model(model_path, model_stamp):
 
 @st.cache_data
 def verified_report(report_path, events_directory, match_ids, model_path, stamps, three_sixty_directory=None):
-    return load_verified_report(report_path, events_directory, match_ids, model_path, three_sixty_directory=three_sixty_directory)
+    return load_verified_report(
+        report_path, events_directory, match_ids, model_path, three_sixty_directory=three_sixty_directory
+    )
 
 
 def artifact_stamps(report_path, model_path=None, include_360=False):
     paths = [report_path] + ([model_path] if model_path is not None else [])
-    paths += [DATA_ROOT / 'events' / f'{int(mid)}.json' for mid in catalog.match_id]
+    paths += [DATA_ROOT / "events" / f"{int(mid)}.json" for mid in catalog.match_id]
     if include_360:
-        paths += [DATA_ROOT / 'three-sixty' / f'{int(mid)}.json' for mid in catalog.match_id]
-    return tuple((str(path), path.stat().st_mtime_ns, path.stat().st_size) if path.exists() else (str(path), None) for path in paths)
+        paths += [DATA_ROOT / "three-sixty" / f"{int(mid)}.json" for mid in catalog.match_id]
+    return tuple(
+        (str(path), path.stat().st_mtime_ns, path.stat().st_size) if path.exists() else (str(path), None)
+        for path in paths
+    )
 
 
 def current_xg_explanation_background():
     if is_wc360:
         corpus_key, background_path = "wc2022_360", WC2022_REPORTS / "shots_features_360.csv"
-        expected_sha256 = evaluation.get("output_files_sha256", {}).get("shots_features_360.csv") if evaluation else None
+        expected_sha256 = (
+            evaluation.get("output_files_sha256", {}).get("shots_features_360.csv") if evaluation else None
+        )
     elif is_season:
         corpus_key, background_path = "epl_2015_16", SEASON_REPORTS / "shots_features.csv"
         expected_sha256 = evaluation.get("output_files_sha256", {}).get("shots_features.csv") if evaluation else None
@@ -350,8 +362,7 @@ def current_xg_explanation_background():
         stamp = (background_path.stat().st_mtime_ns, background_path.stat().st_size)
     else:
         stamp = tuple(
-            (int(mid), (DATA_ROOT / "events" / f"{int(mid)}.json").stat().st_mtime_ns)
-            for mid in catalog.match_id
+            (int(mid), (DATA_ROOT / "events" / f"{int(mid)}.json").stat().st_mtime_ns) for mid in catalog.match_id
         )
     return get_xg_explanation_background(
         corpus_key,
@@ -406,9 +417,19 @@ def get_match_tactical_autopsy(match_id: int, ev_stamp, ts_stamp, data_root: str
     autopsies = extract_goal_autopsies(raw_ev, three_sixty_map=ts_map)
     return formations, autopsies
 
-scouting_paths = [ROOT / path for path in ["reports/scouting_model.json", "reports/scouting_profiles.csv",
-                  "reports/player_season_profiles.csv", "models/scouting_style.joblib", "wyscout_data/events.zip",
-                  "wyscout_data/players.json", "wyscout_data/teams.json"]]
+
+scouting_paths = [
+    ROOT / path
+    for path in [
+        "reports/scouting_model.json",
+        "reports/scouting_profiles.csv",
+        "reports/player_season_profiles.csv",
+        "models/scouting_style.joblib",
+        "wyscout_data/events.zip",
+        "wyscout_data/players.json",
+        "wyscout_data/teams.json",
+    ]
+]
 scouting_stamp = tuple((p.stat().st_mtime_ns, p.stat().st_size) if p.exists() else None for p in scouting_paths)
 scouting_bundle = get_scouting_data(scouting_stamp)
 
@@ -421,9 +442,9 @@ except Exception as e:
     st.stop()
 
 corpus_short_name = {
-    'Démonstration - Mondial 2022': 'MONDIAL 2022 · ÉCHANTILLON LOMO',
-    'Mondial 2022 complet (+ StatsBomb 360)': 'MONDIAL 2022 · 360',
-    'Saison complète - Premier League 2015/16': 'PREMIER LEAGUE 2015/16',
+    "Démonstration - Mondial 2022": "MONDIAL 2022 · ÉCHANTILLON LOMO",
+    "Mondial 2022 complet (+ StatsBomb 360)": "MONDIAL 2022 · 360",
+    "Saison complète - Premier League 2015/16": "PREMIER LEAGUE 2015/16",
 }.get(selected_corpus, selected_corpus.upper())
 
 render_hero_banner(
@@ -432,6 +453,7 @@ render_hero_banner(
     is_wc360=is_wc360,
     video_studio_open=video_studio_open,
 )
+
 
 @st.cache_resource(show_spinner=False)
 def _cached_pipeline_status() -> dict:
@@ -461,11 +483,13 @@ if video_studio_open:
     def _load_local_video_faststart(path_str: str, mtime_ns: int) -> bytes:
         return ensure_mp4_faststart(Path(path_str).read_bytes())
 
-    studio_tab_lib, studio_tab_gpu, studio_tab_import = st.tabs([
-        "📚 Bibliothèque de Clips",
-        "🚀 Analyser une vidéo (.mp4 → IA GPU)",
-        "📂 Importer un JSON externe",
-    ])
+    studio_tab_lib, studio_tab_gpu, studio_tab_import = st.tabs(
+        [
+            "📚 Bibliothèque de Clips",
+            "🚀 Analyser une vidéo (.mp4 → IA GPU)",
+            "📂 Importer un JSON externe",
+        ]
+    )
 
     # ---- TAB 2 : NOUVELLE VIDÉO -> TRACKING IA LOCAL (GPU) -------------------
     with studio_tab_gpu:
@@ -487,11 +511,19 @@ if video_studio_open:
             placeholder="Ex. : Botola — Raja CA 2 - 1 Wydad AC",
             key="gpu_clip_title",
         )
-        g_att = g_c2.text_input("Équipe attaquante :", value="Équipe Attaque", key="gpu_clip_att").strip() or "Équipe Attaque"
-        g_def = g_c3.text_input("Équipe défensive :", value="Équipe Défense", key="gpu_clip_def").strip() or "Équipe Défense"
+        g_att = (
+            g_c2.text_input("Équipe attaquante :", value="Équipe Attaque", key="gpu_clip_att").strip()
+            or "Équipe Attaque"
+        )
+        g_def = (
+            g_c3.text_input("Équipe défensive :", value="Équipe Défense", key="gpu_clip_def").strip()
+            or "Équipe Défense"
+        )
 
         g_c4, g_c5, g_c6, g_c7 = st.columns([1.1, 1.0, 1.0, 1.1])
-        g_shooter = g_c4.text_input("Nom du buteur (optionnel) :", value="", placeholder="Ex. : H. Ziyech…", key="gpu_clip_shooter")
+        g_shooter = g_c4.text_input(
+            "Nom du buteur (optionnel) :", value="", placeholder="Ex. : H. Ziyech…", key="gpu_clip_shooter"
+        )
         g_color_hint = g_c5.selectbox(
             "Couleur maillot (attaque) :",
             ["Auto"] + list(JERSEY_COLOR_HINTS_LAB.keys()),
@@ -502,7 +534,9 @@ if video_studio_open:
             ["Vers la droite →", "Vers la gauche ←"],
             key="gpu_clip_dir",
         )
-        g_shot_pct = g_c7.slider("Moment du tir (% clip) :", min_value=15, max_value=95, value=72, step=1, key="gpu_clip_shot_pct")
+        g_shot_pct = g_c7.slider(
+            "Moment du tir (% clip) :", min_value=15, max_value=95, value=72, step=1, key="gpu_clip_shot_pct"
+        )
 
         run_gpu_disabled = (new_vid_file is None) or (not pipe_status["available"])
         if st.button(
@@ -544,8 +578,17 @@ if video_studio_open:
         imp_c1, imp_c2 = st.columns(2)
         imp_vid = imp_c1.file_uploader("Vidéo (.mp4) :", type=["mp4", "mov", "mkv", "webm"], key="imp_colab_vid")
         imp_json = imp_c2.file_uploader("Fichier tracking JSON (120×80) :", type=["json"], key="imp_colab_json")
-        imp_name = st.text_input("Nom de sauvegarde dans la bibliothèque :", value="", placeholder="Ex. : Derby Casablanca 2026", key="imp_colab_name")
-        if st.button("💾 Enregistrer ce clip dans ma bibliothèque (persiste après F5)", disabled=(imp_json is None), key="btn_save_imported_clip"):
+        imp_name = st.text_input(
+            "Nom de sauvegarde dans la bibliothèque :",
+            value="",
+            placeholder="Ex. : Derby Casablanca 2026",
+            key="imp_colab_name",
+        )
+        if st.button(
+            "💾 Enregistrer ce clip dans ma bibliothèque (persiste après F5)",
+            disabled=(imp_json is None),
+            key="btn_save_imported_clip",
+        ):
             try:
                 parsed = load_video_tracking_json(imp_json.getvalue())
                 if imp_name.strip():
@@ -640,16 +683,22 @@ if video_studio_open:
                 value=str(v_meta.get("match_title", f"{att_team_raw} vs {def_team_raw}")),
                 key=f"studio_title_{source_signature}",
             )
-            custom_att = meta_c2.text_input(
-                "Équipe attaquante :",
-                value=att_team_raw,
-                key=f"studio_att_{source_signature}",
-            ).strip() or att_team_raw
-            custom_def = meta_c3.text_input(
-                "Équipe défensive :",
-                value=def_team_raw,
-                key=f"studio_def_{source_signature}",
-            ).strip() or def_team_raw
+            custom_att = (
+                meta_c2.text_input(
+                    "Équipe attaquante :",
+                    value=att_team_raw,
+                    key=f"studio_att_{source_signature}",
+                ).strip()
+                or att_team_raw
+            )
+            custom_def = (
+                meta_c3.text_input(
+                    "Équipe défensive :",
+                    value=def_team_raw,
+                    key=f"studio_def_{source_signature}",
+                ).strip()
+                or def_team_raw
+            )
             custom_shooter_name = meta_c4.text_input(
                 "Nom du buteur / tireur (libre) :",
                 value=str(v_meta.get("shooter_name", "")),
@@ -695,22 +744,45 @@ if video_studio_open:
                 shooter_name=custom_shooter_name,
             )
             if hasattr(st, "iframe"):
-                st.iframe(radar_html, height=565, alt="Radar tactique 2D animé avec contrôle Voronoï, lignes défensives, bloc équipe et vitesse")
+                st.iframe(
+                    radar_html,
+                    height=565,
+                    alt="Radar tactique 2D animé avec contrôle Voronoï, lignes défensives, bloc équipe et vitesse",
+                )
             else:
                 import streamlit.components.v1 as _legacy_components
+
                 _legacy_components.html(radar_html, height=565, scrolling=False)
 
         with st.expander("📐 Audit Quantitatif Computer Vision & Garde-Fou Parallaxe 3D (z > 0)", expanded=False):
             cv_telem = evaluate_cv_tracking_telemetry(tracking_payload)
             cv_k1, cv_k2, cv_k3, cv_k4 = st.columns(4)
-            cv_k1.metric("RMSE Homographie (UEFA)", f"{cv_telem['homography_rmse_m']:.2f} m", f"±{cv_telem['homography_rmse_sb']:.2f} u (120×80)")
-            cv_k2.metric("Plausibilité Cinématique", f"{cv_telem['kinematic_plausibility_pct']:.1f} %", "seuil ≤ 11,5 m/s")
-            cv_k3.metric("Persistance ByteTrack", f"{cv_telem['track_persistence_pct']:.1f} %", f"{cv_telem['unique_tracks']} pistes · {cv_telem['mean_track_duration_s']} s moy.")
-            cv_k4.metric("Couverture Ballon", f"{cv_telem['ball_coverage_pct']:.1f} %", f"v_95 = {cv_telem['peak_ball_speed_mps']} m/s")
-            st.caption(f"**Niveau de calibration :** `{cv_telem['calibration_tier']}` · **Joueurs détectés / frame :** `{cv_telem['mean_players_per_frame']}`")
+            cv_k1.metric(
+                "RMSE Homographie (UEFA)",
+                f"{cv_telem['homography_rmse_m']:.2f} m",
+                f"±{cv_telem['homography_rmse_sb']:.2f} u (120×80)",
+            )
+            cv_k2.metric(
+                "Plausibilité Cinématique", f"{cv_telem['kinematic_plausibility_pct']:.1f} %", "seuil ≤ 11,5 m/s"
+            )
+            cv_k3.metric(
+                "Persistance ByteTrack",
+                f"{cv_telem['track_persistence_pct']:.1f} %",
+                f"{cv_telem['unique_tracks']} pistes · {cv_telem['mean_track_duration_s']} s moy.",
+            )
+            cv_k4.metric(
+                "Couverture Ballon",
+                f"{cv_telem['ball_coverage_pct']:.1f} %",
+                f"v_95 = {cv_telem['peak_ball_speed_mps']} m/s",
+            )
+            st.caption(
+                f"**Niveau de calibration :** `{cv_telem['calibration_tier']}` · **Joueurs détectés / frame :** `{cv_telem['mean_players_per_frame']}`"
+            )
             st.info(f"**Diagnostic physique 3D ($z > 0$) :** {cv_telem['aerial_warning']}")
 
-        st.markdown("#### 4 · Inspection Détaillée de la Frame, Pitch Control Dynamique & Inférence IA (`xG 360 + SHAP`)")
+        st.markdown(
+            "#### 4 · Inspection Détaillée de la Frame, Pitch Control Dynamique & Inférence IA (`xG 360 + SHAP`)"
+        )
         vc1, vc2, vc3 = st.columns([1.15, 1.35, 0.85])
         v_frame_idx = int(
             vc1.number_input(
@@ -732,7 +804,9 @@ if video_studio_open:
             index=0,
             key=f"studio_spatial_mode_{source_signature}",
         )
-        v_show_cone = vc3.checkbox("Afficher cône de tir", value=(v_frame_idx == shot_f_default), key=f"studio_show_cone_{source_signature}")
+        v_show_cone = vc3.checkbox(
+            "Afficher cône de tir", value=(v_frame_idx == shot_f_default), key=f"studio_show_cone_{source_signature}"
+        )
 
         cur_frame = v_frames[v_frame_idx]
         vor_info = compute_frame_voronoi(cur_frame, att_team_raw, def_team_raw)
@@ -757,7 +831,11 @@ if video_studio_open:
             shooter_choices["Automatique"] = (None, None)
 
         default_sh_idx = next(
-            (i for i, k in enumerate(shooter_choices) if default_tid is not None and k.startswith(f"Joueur #{default_tid} ")),
+            (
+                i
+                for i, k in enumerate(shooter_choices)
+                if default_tid is not None and k.startswith(f"Joueur #{default_tid} ")
+            ),
             0,
         )
         chosen_shooter_lbl = st.selectbox(
@@ -812,9 +890,16 @@ if video_studio_open:
                 if pk["speed_kmh"] >= 4.0:
                     q_col = "#FDA4AF" if pk["team"] == att_team_raw else "#7DD3FC"
                     v_ax.quiver(
-                        [pk["x"]], [pk["y"]], [pk["vx"] * 0.55], [pk["vy"] * 0.55],
-                        angles="xy", scale_units="xy", scale=1.0,
-                        color=q_col, width=0.0042, zorder=4.5,
+                        [pk["x"]],
+                        [pk["y"]],
+                        [pk["vx"] * 0.55],
+                        [pk["vy"] * 0.55],
+                        angles="xy",
+                        scale_units="xy",
+                        scale=1.0,
+                        color=q_col,
+                        width=0.0042,
+                        zorder=4.5,
                     )
         st.pyplot(v_fig)
         plt.close(v_fig)
@@ -840,14 +925,21 @@ if video_studio_open:
             )
             sk_v1, sk_v2, sk_v3, sk_v4 = st.columns(4)
             sk_v1.metric("xG estimé (modèle 360)", f"{shot_res['xg_probability']:.1%}")
-            sk_v2.metric("xG sans 360", f"{shot_res['xg_without_360']:.1%}" if shot_res.get("xg_without_360") is not None else "N/D")
-            sk_v3.metric("Distance / Angle", f"{shot_res['distance_to_goal']:.1f} u · {shot_res['shot_angle_deg']:.1f}°")
+            sk_v2.metric(
+                "xG sans 360",
+                f"{shot_res['xg_without_360']:.1%}" if shot_res.get("xg_without_360") is not None else "N/D",
+            )
+            sk_v3.metric(
+                "Distance / Angle", f"{shot_res['distance_to_goal']:.1f} u · {shot_res['shot_angle_deg']:.1f}°"
+            )
             ext360 = shot_res["extracted_360"]
             sk_v4.metric("Défenseurs dans cône", f"{ext360['defenders_in_cone']}")
 
             shap_v_df = pd.DataFrame(shot_res["shap_factors"]).sort_values("shap_log_odds", ascending=True)
             shap_v_df = shap_v_df.rename(columns={"label": "Variable", "shap_log_odds": "Contribution SHAP (log-odds)"})
-            shap_v_df["Sens"] = np.where(shap_v_df["Contribution SHAP (log-odds)"] >= 0, "Augmente le xG", "Diminue le xG")
+            shap_v_df["Sens"] = np.where(
+                shap_v_df["Contribution SHAP (log-odds)"] >= 0, "Augmente le xG", "Diminue le xG"
+            )
             st.bar_chart(
                 shap_v_df,
                 x="Variable",
@@ -930,7 +1022,13 @@ with st.container(border=True):
                 if normalized_query in searchable:
                     result_id = f"player::{row.profile_id}"
                     display = f"👤 Joueur · {player_name} · {competition} · {team_name}"
-                    search_hits.append((0 if normalize_search_text(player_name).startswith(normalized_query) else 1, display, result_id))
+                    search_hits.append(
+                        (
+                            0 if normalize_search_text(player_name).startswith(normalized_query) else 1,
+                            display,
+                            result_id,
+                        )
+                    )
                     search_actions[result_id] = {
                         "kind": "player",
                         "id": row.profile_id,
@@ -946,7 +1044,9 @@ with st.container(border=True):
             selected_search_result = st.selectbox(
                 "Résultats",
                 result_ids,
-                format_func=lambda result_id: "Choisir un résultat…" if not result_id else search_labels.get(result_id, result_id),
+                format_func=lambda result_id: (
+                    "Choisir un résultat…" if not result_id else search_labels.get(result_id, result_id)
+                ),
                 key="global_search_result",
                 label_visibility="collapsed",
             )
@@ -963,14 +1063,18 @@ with st.container(border=True):
 
                 if action["kind"] == "match":
                     if st.session_state.get("xg_match_selector") == action["label"]:
-                        st.success(f"Match présélectionné : {action['label']} — ouvrez l’onglet 02 · xG / xT pour l’analyser.")
+                        st.success(
+                            f"Match présélectionné : {action['label']} — ouvrez l’onglet 02 · xG / xT pour l’analyser."
+                        )
                     else:
                         st.caption("Sélectionnez à nouveau le résultat pour présélectionner ce match.")
                 elif (
                     st.session_state.get("profile_league") == action["competition"]
                     and st.session_state.get("profile_target") == action["id"]
                 ):
-                    st.success(f"Joueur présélectionné : {search_labels[selected_search_result]} — ouvrez l’onglet 04 · Joueurs pour l’analyser.")
+                    st.success(
+                        f"Joueur présélectionné : {search_labels[selected_search_result]} — ouvrez l’onglet 04 · Joueurs pour l’analyser."
+                    )
                 else:
                     st.caption("Sélectionnez à nouveau le résultat pour présélectionner ce joueur.")
             else:
@@ -981,13 +1085,18 @@ with st.container(border=True):
         st.caption("Saisissez un club, une sélection, une date ou un joueur pour accéder directement à son analyse.")
 
 # Suppress stale artifacts when either the corpus or the exported model changes.
-ts_dir = str(DATA_ROOT / 'three-sixty') if is_wc360 else None
+ts_dir = str(DATA_ROOT / "three-sixty") if is_wc360 else None
 evaluation = verified_report(
-    str(METRICS_PATH), str(DATA_ROOT / 'events'), tuple(catalog.match_id),
-    str(MODEL_PATH), artifact_stamps(METRICS_PATH, MODEL_PATH, include_360=is_wc360),
+    str(METRICS_PATH),
+    str(DATA_ROOT / "events"),
+    tuple(catalog.match_id),
+    str(MODEL_PATH),
+    artifact_stamps(METRICS_PATH, MODEL_PATH, include_360=is_wc360),
     three_sixty_directory=ts_dir,
 )
-xt_model = verified_report(str(XT_PATH), str(DATA_ROOT / 'events'), tuple(catalog.match_id), None, artifact_stamps(XT_PATH))
+xt_model = verified_report(
+    str(XT_PATH), str(DATA_ROOT / "events"), tuple(catalog.match_id), None, artifact_stamps(XT_PATH)
+)
 wc_base_model = None
 if evaluation is None:
     xg_model = None
@@ -998,7 +1107,11 @@ elif is_wc360 and WC2022_BASE_MODEL_PATH.is_file():
 if xt_model is not None:
     try:
         xt_values = np.asarray(xt_model["values"], dtype=float)
-        if xt_values.shape != (xt_model["ny"], xt_model["nx"]) or not np.isfinite(xt_values).all() or not xt_model["converged"]:
+        if (
+            xt_values.shape != (xt_model["ny"], xt_model["nx"])
+            or not np.isfinite(xt_values).all()
+            or not xt_model["converged"]
+        ):
             xt_model = None
     except (KeyError, ValueError, TypeError):
         xt_model = None
@@ -1006,13 +1119,9 @@ if xt_model is not None:
 # Navigation courte ; les titres complets et explications restent dans chaque page.
 st.markdown("#### Parcours d’analyse")
 st.caption("Sélectionnez un module pour consulter ses modélisations, visualisations spatiales et explications SHAP.")
-tab_eda, tab_xg, tab_spatial, tab_scouting, tab_report = st.tabs([
-    "01 · Données",
-    "02 · xG / xT",
-    "03 · Tactique",
-    "04 · Joueurs",
-    "05 · Rapport"
-])
+tab_eda, tab_xg, tab_spatial, tab_scouting, tab_report = st.tabs(
+    ["01 · Données", "02 · xG / xT", "03 · Tactique", "04 · Joueurs", "05 · Rapport"]
+)
 
 # ==============================================================================
 # TAB 1 : MODULE 1 - STANDARDISATION & INGENIERIE DES DONNEES
@@ -1023,15 +1132,21 @@ with tab_eda:
         "Ce module centralise et convertit les trois sources de données ouvertes mondiales "
         "dans un référentiel unique normalisé de **120 × 80 unités**."
     )
-    
+
     col_d1, col_d2, col_d3 = st.columns(3)
     col_d1.metric("StatsBomb Open Data", f"{len(catalog)} Matchs annotés", "Events vérifiés")
-    col_d2.metric("Wyscout / Figshare", f"{len(wyscout_players) if wyscout_players is not None else 0:,} fiches joueurs", "Profils : cinq championnats 2017/18")
+    col_d2.metric(
+        "Wyscout / Figshare",
+        f"{len(wyscout_players) if wyscout_players is not None else 0:,} fiches joueurs",
+        "Profils : cinq championnats 2017/18",
+    )
     col_d3.metric("Metrica Sports", f"{len(available_metrica_games())} matchs CSV lisibles", "Tracking 25 FPS")
-    
+
     st.markdown("#### Formule de Standardisation des Coordonnées :")
-    st.latex(r"x_{\text{std}} = x_{\text{source}} \times \frac{120}{L_{\text{source}}}, \quad y_{\text{std}} = y_{\text{source}} \times \frac{80}{W_{\text{source}}}")
-    
+    st.latex(
+        r"x_{\text{std}} = x_{\text{source}} \times \frac{120}{L_{\text{source}}}, \quad y_{\text{std}} = y_{\text{source}} \times \frac{80}{W_{\text{source}}}"
+    )
+
     if is_wc360:
         st.success(
             "💡 **Conformité technique & StatsBomb 360 activé :** "
@@ -1046,27 +1161,30 @@ with tab_eda:
             "Les positions de tracking Metrica [0-1] sont projetées par x × 120 et y × 80. "
             "*(Les captures spatiales StatsBomb 360 sont activées sur le corpus « Mondial 2022 · 64 matchs + 360 »)*."
         )
-    
+
     st.markdown("---")
     st.markdown(f"#### Catalogue des {len(catalog)} Matchs StatsBomb actuellement disponibles :")
     dataframe_full_width(catalog[["match_id", "competition", "season", "label"]], width="stretch")
     if is_chronological and evaluation is not None:
-        parts = evaluation['inventory']['partitions']
+        parts = evaluation["inventory"]["partitions"]
         extra_360 = (
             f" ; **{evaluation['inventory']['shots_with_360']} / {evaluation['inventory']['shots_evaluated']} tirs** "
             f"avec capture 360 ({evaluation['inventory']['frames_360']:,} frames)"
-            if is_wc360 else ""
+            if is_wc360
+            else ""
         )
-        st.info(f"Corpus complet importé et vérifié : {len(catalog)} matchs. "
-                f"Répartition : {parts['train']['matches']} matchs d'entraînement, "
-                f"{parts['calibration']['matches']} de calibration et {parts['test']['matches']} de test réservé{extra_360}.")
+        st.info(
+            f"Corpus complet importé et vérifié : {len(catalog)} matchs. "
+            f"Répartition : {parts['train']['matches']} matchs d'entraînement, "
+            f"{parts['calibration']['matches']} de calibration et {parts['test']['matches']} de test réservé{extra_360}."
+        )
 
 # ==============================================================================
 # TAB 2 : MODULE 2 - EXPECTED GOALS (xG) & SHOT MAP
 # ==============================================================================
 with tab_xg:
     st.subheader("Module 2 : Modélisation Prédictive des Actions — Expected Goals (xG)")
-    
+
     # Sélecteur de match
     available_match_labels = list(match_options.keys())
     if st.session_state.get("xg_match_selector") not in match_options:
@@ -1077,7 +1195,7 @@ with tab_xg:
         key="xg_match_selector",
     )
     match_id = match_options[selected_label]
-    
+
     ev_stamp = (DATA_ROOT / "events" / f"{match_id}.json").stat().st_mtime_ns
     events_df = get_events(match_id, ev_stamp, str(DATA_ROOT))
     if is_wc360:
@@ -1086,7 +1204,7 @@ with tab_xg:
         shots_df = get_shots_with_360(match_id, ev_stamp, ts_stamp, str(DATA_ROOT))
     else:
         shots_df = extract_shots_features(events_df)
-    
+
     # Appliquer le modèle xG
     if xg_model is not None and not shots_df.empty:
         feat_cols = FEATURE_COLUMNS_360 if is_wc360 else FEATURE_COLUMNS
@@ -1095,30 +1213,47 @@ with tab_xg:
         valid_features = np.isfinite(shots_df[FEATURE_COLUMNS].to_numpy(dtype=float)).all(axis=1)
         valid_features &= shots_df.x.between(0, 120) & shots_df.y.between(0, 80)
         if valid_features.any():
-            shots_df.loc[valid_features, "custom_xg"] = xg_model.predict_proba(shots_df.loc[valid_features, feat_cols])[:, 1]
+            shots_df.loc[valid_features, "custom_xg"] = xg_model.predict_proba(shots_df.loc[valid_features, feat_cols])[
+                :, 1
+            ]
             if is_wc360 and wc_base_model is not None:
                 shots_df["xg_sans_360"] = np.nan
                 shots_df.loc[valid_features, "xg_sans_360"] = wc_base_model.predict_proba(
                     shots_df.loc[valid_features, FEATURE_COLUMNS]
                 )[:, 1]
         if not valid_features.all():
-            st.warning(f"{int((~valid_features).sum())} tir(s) non évalué(s) : coordonnées hors terrain ou variables manquantes. "
-                       "Le total xG porte seulement sur les tirs évaluables.")
+            st.warning(
+                f"{int((~valid_features).sum())} tir(s) non évalué(s) : coordonnées hors terrain ou variables manquantes. "
+                "Le total xG porte seulement sur les tirs évaluables."
+            )
         if is_chronological:
-            role = next(label for key,label in [('train','entraînement'),('calibration','calibration'),('test','test réservé')]
-                        if int(match_id) in evaluation['split'][key+'_match_ids'])
-            test_count = len(evaluation['split']['test_match_ids'])
-            model_desc = "logistique + StatsBomb 360 avec calibration sigmoid" if is_wc360 else "logistique avec calibration sigmoid"
-            st.caption(f"Source xG : {model_desc}. Ce match appartient à la partition {role}. "
-                       f"Les métriques globales ci-dessous portent uniquement sur les {test_count} matchs du test réservé.")
+            role = next(
+                label
+                for key, label in [("train", "entraînement"), ("calibration", "calibration"), ("test", "test réservé")]
+                if int(match_id) in evaluation["split"][key + "_match_ids"]
+            )
+            test_count = len(evaluation["split"]["test_match_ids"])
+            model_desc = (
+                "logistique + StatsBomb 360 avec calibration sigmoid"
+                if is_wc360
+                else "logistique avec calibration sigmoid"
+            )
+            st.caption(
+                f"Source xG : {model_desc}. Ce match appartient à la partition {role}. "
+                f"Les métriques globales ci-dessous portent uniquement sur les {test_count} matchs du test réservé."
+            )
         else:
-            st.caption("Source xG : modèle logistique local réentraîné sur le corpus disponible. "
-                       "Les métriques CV ci-dessous proviennent de modèles entraînés sans le match évalué.")
+            st.caption(
+                "Source xG : modèle logistique local réentraîné sur le corpus disponible. "
+                "Les métriques CV ci-dessous proviennent de modèles entraînés sans le match évalué."
+            )
     else:
         if not shots_df.empty:
             shots_df["custom_xg"] = shots_df["shot.statsbomb_xg"] if "shot.statsbomb_xg" in shots_df.columns else np.nan
-            st.warning("Modèle local absent ou non vérifié : source xG = StatsBomb si disponible. Aucun xG constant n'est inventé.")
-            
+            st.warning(
+                "Modèle local absent ou non vérifié : source xG = StatsBomb si disponible. Aucun xG constant n'est inventé."
+            )
+
     fixture = catalog.loc[catalog.match_id.eq(match_id)].iloc[0]
     sb_pills = (
         [("StatsBomb 360 Actif", "neon")]
@@ -1133,24 +1268,37 @@ with tab_xg:
     official_goals = int(fixture.home_score) + int(fixture.away_score)
     total_xg = shots_df["custom_xg"].sum(min_count=1) if not shots_df.empty else 0.0
     total_xg_str = f"{total_xg:.2f}" if pd.notna(total_xg) else "N/D"
-    
+
     col_kpi1.metric("Tirs du match", f"{total_shots}")
     col_kpi2.metric("Buts du match", f"{official_goals} ⚽")
     col_kpi3.metric("Total xG estimé", total_xg_str)
     if evaluation is not None:
-        score = evaluation["metrics"][evaluation.get('primary_variant', 'logistic')]
-        kpi_label = "ROC-AUC test réservé (360)" if is_wc360 else ("ROC-AUC test réservé" if is_season else "ROC-AUC hors match (CV)")
-        col_kpi4.metric(kpi_label, f"{score['roc_auc']:.3f}" if score['roc_auc'] is not None else "N/D",
-                        f"Brier : {score['brier_score']:.3f}")
+        score = evaluation["metrics"][evaluation.get("primary_variant", "logistic")]
+        kpi_label = (
+            "ROC-AUC test réservé (360)"
+            if is_wc360
+            else ("ROC-AUC test réservé" if is_season else "ROC-AUC hors match (CV)")
+        )
+        col_kpi4.metric(
+            kpi_label,
+            f"{score['roc_auc']:.3f}" if score["roc_auc"] is not None else "N/D",
+            f"Brier : {score['brier_score']:.3f}",
+        )
         if is_chronological:
-            st.caption("Test chronologique réservé : strictement exclu de l'entraînement, de la calibration et du choix du modèle. "
-                       "Évaluation inter-compétitions disponible dans l'onglet 05 · Rapport.")
+            st.caption(
+                "Test chronologique réservé : strictement exclu de l'entraînement, de la calibration et du choix du modèle. "
+                "Évaluation inter-compétitions disponible dans l'onglet 05 · Rapport."
+            )
         else:
-            st.caption(f"Validation croisée Leave-One-Match-Out ({len(evaluation['folds'])} plis) ; pour les tests finaux réservés, sélectionnez Mondial 2022 (64 matchs) ou Premier League (380 matchs).")
+            st.caption(
+                f"Validation croisée Leave-One-Match-Out ({len(evaluation['folds'])} plis) ; pour les tests finaux réservés, sélectionnez Mondial 2022 (64 matchs) ou Premier League (380 matchs)."
+            )
     else:
         col_kpi4.metric("Validation locale", "Non disponible")
-    st.caption(f"Score : {fixture.home_team} {fixture.home_score} - {fixture.away_score} {fixture.away_team}. "
-               f"{total_goals} but(s) issus d'un tir ; les buts contre son camp ne sont pas des tirs convertis du modèle xG.")
+    st.caption(
+        f"Score : {fixture.home_team} {fixture.home_score} - {fixture.away_score} {fixture.away_team}. "
+        f"{total_goals} but(s) issus d'un tir ; les buts contre son camp ne sont pas des tirs convertis du modèle xG."
+    )
 
     def _export_current_match_pdf() -> bytes:
         xt_summary_df = None
@@ -1166,7 +1314,9 @@ with tab_xg:
         if evaluation is not None:
             _sc = evaluation["metrics"][evaluation.get("primary_variant", "logistic")]
             _m_lbl = "ROC-AUC test (360)" if is_wc360 else ("ROC-AUC test" if is_season else "ROC-AUC CV")
-            _m_val = f"{_sc['roc_auc']:.3f} (Brier {_sc['brier_score']:.3f})" if _sc.get("roc_auc") is not None else "N/D"
+            _m_val = (
+                f"{_sc['roc_auc']:.3f} (Brier {_sc['brier_score']:.3f})" if _sc.get("roc_auc") is not None else "N/D"
+            )
         else:
             _m_lbl, _m_val = "Validation locale", "Non disponible"
         return build_match_pdf_bytes(
@@ -1208,51 +1358,96 @@ with tab_xg:
             t_g = t_shots[t_shots["is_goal"] == 1]
             if not t_ng.empty:
                 pitch.scatter(
-                    t_ng["x"], t_ng["y"],
+                    t_ng["x"],
+                    t_ng["y"],
                     s=t_ng["custom_xg"].fillna(0) * 900 + 70,
-                    c=t_color, alpha=0.80, edgecolors="#FFFFFF", linewidth=1.1,
-                    ax=ax, label=f"Tir · {t_name}",
+                    c=t_color,
+                    alpha=0.80,
+                    edgecolors="#FFFFFF",
+                    linewidth=1.1,
+                    ax=ax,
+                    label=f"Tir · {t_name}",
                 )
             if not t_g.empty:
                 pitch.scatter(
-                    t_g["x"], t_g["y"],
+                    t_g["x"],
+                    t_g["y"],
                     s=t_g["custom_xg"].fillna(0) * 900 + 150,
-                    c=t_color, marker="*", alpha=0.98, edgecolors="#F59E0B", linewidth=1.8,
-                    ax=ax, label=f"But (★) · {t_name}",
+                    c=t_color,
+                    marker="*",
+                    alpha=0.98,
+                    edgecolors="#F59E0B",
+                    linewidth=1.8,
+                    ax=ax,
+                    label=f"But (★) · {t_name}",
                 )
 
         other_shots = shots_df[~shots_df["team.name"].isin([home_name_sm, away_name_sm])]
         if not other_shots.empty:
             pitch.scatter(
-                other_shots["x"], other_shots["y"],
+                other_shots["x"],
+                other_shots["y"],
                 s=other_shots["custom_xg"].fillna(0) * 900 + 75,
-                c="#F59E0B", alpha=0.85, edgecolors="#FFFFFF", linewidth=1.1,
-                ax=ax, label="Autre tir",
+                c="#F59E0B",
+                alpha=0.85,
+                edgecolors="#FFFFFF",
+                linewidth=1.1,
+                ax=ax,
+                label="Autre tir",
             )
 
         home_xg_tot = float(shots_df.loc[shots_df["team.name"].eq(home_name_sm), "custom_xg"].sum())
         away_xg_tot = float(shots_df.loc[shots_df["team.name"].eq(away_name_sm), "custom_xg"].sum())
-        ax.legend(facecolor="#0F172A", edgecolor="#334155", labelcolor="#F8FAFC", loc="upper left", markerscale=0.45, labelspacing=0.85, fontsize=8.5)
+        ax.legend(
+            facecolor="#0F172A",
+            edgecolor="#334155",
+            labelcolor="#F8FAFC",
+            loc="upper left",
+            markerscale=0.45,
+            labelspacing=0.85,
+            fontsize=8.5,
+        )
         ax.set_title(
             f"Shot Map : {home_name_sm} ({home_xg_tot:.2f} xG) vs {away_name_sm} ({away_xg_tot:.2f} xG) | Total : {total_xg_str} xG",
-            fontsize=12.2, color="#F8FAFC", pad=12,
+            fontsize=12.2,
+            color="#F8FAFC",
+            pad=12,
         )
         st.pyplot(fig)
         plt.close(fig)
-        st.caption("Lecture : un cercle représente un tir non converti ; une étoile bordée d'or (★) représente un but sur tir. "
-                   "Bleu : équipe domicile ; Vert émeraude : équipe extérieure. Les deux équipes sont projetées vers la droite pour comparer la qualité géométrique des occasions.")
-        
+        st.caption(
+            "Lecture : un cercle représente un tir non converti ; une étoile bordée d'or (★) représente un but sur tir. "
+            "Bleu : équipe domicile ; Vert émeraude : équipe extérieure. Les deux équipes sont projetées vers la droite pour comparer la qualité géométrique des occasions."
+        )
+
         # Tableau détaillé
         st.markdown("#### Détail des Tirs et Calcul Géométrique (Distance & Angle Al-Kashi) :")
-        extra_360_cols = [
-            "xg_sans_360", "has_360", "defenders_in_cone", "nearest_defender_dist",
-            "opponents_within_3m", "gk_in_cone", "gk_dist_to_goal"
-        ] if is_wc360 else []
+        extra_360_cols = (
+            [
+                "xg_sans_360",
+                "has_360",
+                "defenders_in_cone",
+                "nearest_defender_dist",
+                "opponents_within_3m",
+                "gk_in_cone",
+                "gk_dist_to_goal",
+            ]
+            if is_wc360
+            else []
+        )
         cols_disp = [
-            c for c in [
-                "minute", "player.name", "team.name", "distance_to_goal",
-                "shot_angle_deg", "body_part", "is_goal"
-            ] + extra_360_cols + ["custom_xg", "shot.statsbomb_xg"]
+            c
+            for c in [
+                "minute",
+                "player.name",
+                "team.name",
+                "distance_to_goal",
+                "shot_angle_deg",
+                "body_part",
+                "is_goal",
+            ]
+            + extra_360_cols
+            + ["custom_xg", "shot.statsbomb_xg"]
             if c in shots_df.columns
         ]
         dataframe_full_width(shots_df[cols_disp].round(3 if is_wc360 else 2), width="stretch")
@@ -1299,12 +1494,14 @@ with tab_xg:
                         raw_values = shots_df.loc[selected_shap_idx, background_cols]
                         explanation_rows = []
                         for feature, value, contribution in zip(background_cols, raw_values, contributions):
-                            explanation_rows.append({
-                                "Variable": shap_names_fr.get(feature, feature),
-                                "Valeur du tir": format_xg_feature_value(feature, value),
-                                "Contribution SHAP (log-odds)": float(contribution),
-                                "Multiplicateur des cotes (odds)": float(np.exp(np.clip(contribution, -20, 20))),
-                            })
+                            explanation_rows.append(
+                                {
+                                    "Variable": shap_names_fr.get(feature, feature),
+                                    "Valeur du tir": format_xg_feature_value(feature, value),
+                                    "Contribution SHAP (log-odds)": float(contribution),
+                                    "Multiplicateur des cotes (odds)": float(np.exp(np.clip(contribution, -20, 20))),
+                                }
+                            )
                         explanation_table = pd.DataFrame(explanation_rows)
                         explanation_table = explanation_table.reindex(
                             explanation_table["Contribution SHAP (log-odds)"].abs().sort_values(ascending=False).index
@@ -1317,10 +1514,16 @@ with tab_xg:
                             "La référence est la probabilité calculée au profil moyen des variables train, après transformation. "
                             "Ce n’est ni la moyenne des xG du train ni le taux réel de buts."
                         )
-                        dataframe_full_width(explanation_table.round({
-                            "Contribution SHAP (log-odds)": 4,
-                            "Multiplicateur des cotes (odds)": 3,
-                        }), hide_index=True, width="stretch")
+                        dataframe_full_width(
+                            explanation_table.round(
+                                {
+                                    "Contribution SHAP (log-odds)": 4,
+                                    "Multiplicateur des cotes (odds)": 3,
+                                }
+                            ),
+                            hide_index=True,
+                            width="stretch",
+                        )
                         contribution_col = "Contribution SHAP (log-odds)"
                         local_plot = explanation_table[["Variable", contribution_col]].copy()
                         local_plot["Sens"] = np.where(
@@ -1394,17 +1597,39 @@ with tab_xg:
             frame = ts_map.get(srow["id"])
             if frame is not None:
                 from matplotlib.patches import Polygon
+
                 p360 = Pitch(pitch_type="statsbomb", pitch_color=DARK_PITCH_BG, line_color="#94A3B8", goal_type="box")
                 f360, ax360 = p360.draw(figsize=(10, 6))
                 f360.patch.set_facecolor(DARK_PITCH_BG)
                 vis = frame.get("visible_area") or []
                 if len(vis) >= 6:
                     vis_pts = list(zip(vis[0::2], vis[1::2]))
-                    ax360.add_patch(Polygon(vis_pts, closed=True, facecolor="#38bdf8", edgecolor="#38bdf8",
-                                            linestyle="--", linewidth=1.0, alpha=0.10, zorder=1, label="Zone caméra 360"))
+                    ax360.add_patch(
+                        Polygon(
+                            vis_pts,
+                            closed=True,
+                            facecolor="#38bdf8",
+                            edgecolor="#38bdf8",
+                            linestyle="--",
+                            linewidth=1.0,
+                            alpha=0.10,
+                            zorder=1,
+                            label="Zone caméra 360",
+                        )
+                    )
                 sx, sy = float(srow["x"]), float(srow["y"])
-                ax360.add_patch(Polygon([(sx, sy), (120.0, 36.0), (120.0, 44.0)], closed=True,
-                                        facecolor="#eab308", edgecolor="#eab308", linewidth=1.2, alpha=0.14, zorder=2, label="Cône de tir"))
+                ax360.add_patch(
+                    Polygon(
+                        [(sx, sy), (120.0, 36.0), (120.0, 44.0)],
+                        closed=True,
+                        facecolor="#eab308",
+                        edgecolor="#eab308",
+                        linewidth=1.2,
+                        alpha=0.14,
+                        zorder=2,
+                        label="Cône de tir",
+                    )
+                )
 
                 ff = frame.get("freeze_frame") or []
                 mates_x, mates_y = [], []
@@ -1432,16 +1657,75 @@ with tab_xg:
                         out_cone_y.append(py)
 
                 if mates_x:
-                    p360.scatter(mates_x, mates_y, s=110, c="#22c55e", edgecolors="white", lw=1.0, ax=ax360, zorder=3, label="Coéquipiers visibles")
+                    p360.scatter(
+                        mates_x,
+                        mates_y,
+                        s=110,
+                        c="#22c55e",
+                        edgecolors="white",
+                        lw=1.0,
+                        ax=ax360,
+                        zorder=3,
+                        label="Coéquipiers visibles",
+                    )
                 if out_cone_x:
-                    p360.scatter(out_cone_x, out_cone_y, s=110, c="#ef4444", edgecolors="white", lw=1.0, ax=ax360, zorder=3, label="Défenseurs (hors cône)")
+                    p360.scatter(
+                        out_cone_x,
+                        out_cone_y,
+                        s=110,
+                        c="#ef4444",
+                        edgecolors="white",
+                        lw=1.0,
+                        ax=ax360,
+                        zorder=3,
+                        label="Défenseurs (hors cône)",
+                    )
                 if in_cone_x:
-                    p360.scatter(in_cone_x, in_cone_y, s=180, c="#f43f5e", marker="X", edgecolors="#fef08a", lw=1.3, ax=ax360, zorder=4, label="Défenseurs DANS le cône")
+                    p360.scatter(
+                        in_cone_x,
+                        in_cone_y,
+                        s=180,
+                        c="#f43f5e",
+                        marker="X",
+                        edgecolors="#fef08a",
+                        lw=1.3,
+                        ax=ax360,
+                        zorder=4,
+                        label="Défenseurs DANS le cône",
+                    )
                 if gk_x:
-                    p360.scatter(gk_x, gk_y, s=180, c="#a855f7", marker="D", edgecolors="white", lw=1.2, ax=ax360, zorder=4, label="Gardien adverse")
-                p360.scatter([sx], [sy], s=240, c="#F59E0B", marker="*", edgecolors="white", lw=1.4, ax=ax360, zorder=5, label=f"Tireur ({srow['player.name']})")
-                ax360.legend(facecolor="#0F172A", edgecolor="#334155", labelcolor="#F8FAFC", loc="upper left", fontsize=8)
-                ax360.set_title(f"StatsBomb 360 — {int(srow['minute'])}' {srow['player.name']} ({srow['team.name']})", fontsize=12, color="#F8FAFC")
+                    p360.scatter(
+                        gk_x,
+                        gk_y,
+                        s=180,
+                        c="#a855f7",
+                        marker="D",
+                        edgecolors="white",
+                        lw=1.2,
+                        ax=ax360,
+                        zorder=4,
+                        label="Gardien adverse",
+                    )
+                p360.scatter(
+                    [sx],
+                    [sy],
+                    s=240,
+                    c="#F59E0B",
+                    marker="*",
+                    edgecolors="white",
+                    lw=1.4,
+                    ax=ax360,
+                    zorder=5,
+                    label=f"Tireur ({srow['player.name']})",
+                )
+                ax360.legend(
+                    facecolor="#0F172A", edgecolor="#334155", labelcolor="#F8FAFC", loc="upper left", fontsize=8
+                )
+                ax360.set_title(
+                    f"StatsBomb 360 — {int(srow['minute'])}' {srow['player.name']} ({srow['team.name']})",
+                    fontsize=12,
+                    color="#F8FAFC",
+                )
                 st.pyplot(f360)
                 plt.close(f360)
 
@@ -1451,43 +1735,73 @@ with tab_xg:
                 delta_str = f"{xg_360_v - xg_base_v:+.3f}" if (pd.notna(xg_360_v) and pd.notna(xg_base_v)) else None
                 c360_1.metric("xG avec 360", f"{xg_360_v:.3f}" if pd.notna(xg_360_v) else "N/D", delta_str)
                 c360_2.metric("xG sans 360", f"{xg_base_v:.3f}" if pd.notna(xg_base_v) else "N/D")
-                c360_3.metric("Défenseurs (cône)", f"{int(srow['defenders_in_cone'])}" if pd.notna(srow.get("defenders_in_cone")) else "N/D")
+                c360_3.metric(
+                    "Défenseurs (cône)",
+                    f"{int(srow['defenders_in_cone'])}" if pd.notna(srow.get("defenders_in_cone")) else "N/D",
+                )
                 nd = srow.get("nearest_defender_dist")
                 c360_4.metric("Défenseur proche", f"{nd:.1f} u" if pd.notna(nd) else "N/D")
-                st.caption("Variables 360 calculées sur tous les défenseurs de champ enregistrés dans `freeze_frame` (hors gardien) ; le polygone `visible_area` est tracé à titre indicatif uniquement.")
+                st.caption(
+                    "Variables 360 calculées sur tous les défenseurs de champ enregistrés dans `freeze_frame` (hors gardien) ; le polygone `visible_area` est tracé à titre indicatif uniquement."
+                )
             else:
-                st.info("Aucune capture StatsBomb 360 disponible pour ce tir précis (traité par imputation médiane apprise sur l'entraînement).")
+                st.info(
+                    "Aucune capture StatsBomb 360 disponible pour ce tir précis (traité par imputation médiane apprise sur l'entraînement)."
+                )
 
     st.divider()
     st.subheader("Expected Threat (xT) — valeur offensive des zones")
     if xt_model is not None:
-        st.caption((f"Grille ajustée sur {len(xt_model['fit_match_ids'])} matchs d'entraînement uniquement. " if is_chronological else
-                    "Prototype descriptif ajusté sur le corpus disponible. ") +
-                   "Aucune validation prédictive indépendante du xT. "
-                   "La valeur ajoutée d'une passe ou conduite réussie est xT(arrivée) − xT(départ).")
+        st.caption(
+            (
+                f"Grille ajustée sur {len(xt_model['fit_match_ids'])} matchs d'entraînement uniquement. "
+                if is_chronological
+                else "Prototype descriptif ajusté sur le corpus disponible. "
+            )
+            + "Aucune validation prédictive indépendante du xT. "
+            "La valeur ajoutée d'une passe ou conduite réussie est xT(arrivée) − xT(départ)."
+        )
         xt_pitch = Pitch(pitch_type="statsbomb", pitch_color=DARK_PITCH_BG, line_color="#E2E8F0", line_zorder=2)
         xt_fig, xt_ax = xt_pitch.draw(figsize=(10, 6))
         xt_fig.patch.set_facecolor(DARK_PITCH_BG)
-        mesh = xt_ax.pcolormesh(np.linspace(0, 120, xt_model["nx"] + 1), np.linspace(0, 80, xt_model["ny"] + 1),
-                               np.asarray(xt_model["values"]), cmap="inferno", shading="flat", alpha=0.92, zorder=1)
+        mesh = xt_ax.pcolormesh(
+            np.linspace(0, 120, xt_model["nx"] + 1),
+            np.linspace(0, 80, xt_model["ny"] + 1),
+            np.asarray(xt_model["values"]),
+            cmap="inferno",
+            shading="flat",
+            alpha=0.92,
+            zorder=1,
+        )
         cb = xt_fig.colorbar(mesh, ax=xt_ax)
         cb.set_label("xT de la zone", color="#F8FAFC", fontsize=10)
         cb.ax.yaxis.set_tick_params(color="#CBD5E1")
         plt.setp(cb.ax.get_yticklabels(), color="#CBD5E1")
         cb.outline.set_edgecolor("#334155")
-        xt_ax.set_title(f"Expected Threat — grille {xt_model['nx']} × {xt_model['ny']}", color="#F8FAFC", fontsize=12, pad=10)
+        xt_ax.set_title(
+            f"Expected Threat — grille {xt_model['nx']} × {xt_model['ny']}", color="#F8FAFC", fontsize=12, pad=10
+        )
         st.pyplot(xt_fig)
         plt.close(xt_fig)
         match_moves = score_xt_moves(prepare_xt_actions(events_df, xt_model["nx"], xt_model["ny"]), xt_model)
-        player_xt = match_moves.groupby(["player.name", "team.name"]).agg(
-            actions_reussies=("xt_added", "size"), xT_net=("xt_added", "sum")
-        ).reset_index().sort_values("xT_net", ascending=False)
+        player_xt = (
+            match_moves.groupby(["player.name", "team.name"])
+            .agg(actions_reussies=("xt_added", "size"), xT_net=("xt_added", "sum"))
+            .reset_index()
+            .sort_values("xT_net", ascending=False)
+        )
         st.markdown("#### Contribution xT sur le match sélectionné")
         dataframe_full_width(player_xt.round(4), width="stretch")
-        st.caption("Sommes sur les actions réussies du match, sans normalisation par temps de jeu. "
-                   "Les valeurs négatives sont conservées ; aucune comparaison de niveau entre joueurs n'est validée.")
+        st.caption(
+            "Sommes sur les actions réussies du match, sans normalisation par temps de jeu. "
+            "Les valeurs négatives sont conservées ; aucune comparaison de niveau entre joueurs n'est validée."
+        )
     else:
-        cmd_xt = 'python -m scripts.evaluate_wc2022' if is_wc360 else ('python -m scripts.evaluate_season' if is_season else 'python -m scripts.train_xt')
+        cmd_xt = (
+            "python -m scripts.evaluate_wc2022"
+            if is_wc360
+            else ("python -m scripts.evaluate_season" if is_season else "python -m scripts.train_xt")
+        )
         st.info(f"Modèle xT absent ou différent du corpus courant : {cmd_xt}")
 
     st.divider()
@@ -1506,21 +1820,31 @@ with tab_xg:
             key="whatif_backend_mode",
         )
         use_fastapi_client = whatif_backend.startswith("Client HTTP")
+        api_token = (
+            st.text_input("Token JWT de l'API", type="password", key="whatif_api_jwt") if use_fastapi_client else ""
+        )
+        api_headers = {"Authorization": f"Bearer {api_token}"} if api_token else {}
         default_sim_model = "wc_2022_360" if is_wc360 else ("epl_2015_16" if is_season else "demo")
         active_xt_key = "wc_2022" if is_wc360 else ("epl_2015_16" if is_season else "demo")
 
         st.markdown("#### 1 · Simulation « What-If » d'un Tir (xG & Explication SHAP)")
         if xg_model is None:
-            st.info("Modèle xG local absent ou non vérifié pour ce corpus : activez un corpus vérifié pour lancer la simulation.")
+            st.info(
+                "Modèle xG local absent ou non vérifié pour ce corpus : activez un corpus vérifié pour lancer la simulation."
+            )
         else:
             sim_model_choices = {
                 "wc_2022_360": "Mondial 2022 · Logistique + 360 + Sigmoid",
             }
             if (ROOT / "models/wc_2022_xg_360_gbdt.joblib").is_file():
-                sim_model_choices["wc_2022_360_gbdt"] = "Mondial 2022 · Gradient Boosting Monotone + 360 (Shapley Exact)"
+                sim_model_choices["wc_2022_360_gbdt"] = (
+                    "Mondial 2022 · Gradient Boosting Monotone + 360 (Shapley Exact)"
+                )
             sim_model_choices["epl_2015_16"] = "Premier League 2015/16 · Logistique + Sigmoid (380 matchs)"
             if (ROOT / "models/epl_2015_16_xg_gbdt.joblib").is_file():
-                sim_model_choices["epl_2015_16_gbdt"] = "Premier League 2015/16 · Gradient Boosting Monotone (380 matchs)"
+                sim_model_choices["epl_2015_16_gbdt"] = (
+                    "Premier League 2015/16 · Gradient Boosting Monotone (380 matchs)"
+                )
             sim_model_choices["demo"] = "Échantillon LOMO · Logistique géométrique (10 matchs)"
             top_sim_c1, top_sim_c2 = st.columns([1.15, 1.0])
             preset_names = ["Personnalisé", *list(SHOT_PRESETS.keys())]
@@ -1570,22 +1894,42 @@ with tab_xg:
                 st.session_state["_last_whatif_preset"] = "Personnalisé"
 
             sim_c1, sim_c2, sim_c3, sim_c4 = st.columns([1.1, 1.1, 0.9, 0.9], vertical_alignment="bottom")
-            sim_x = sim_c1.number_input("Abscisse X (0–120)", min_value=0.0, max_value=120.0, step=0.5, key="whatif_shot_x")
-            sim_y = sim_c2.number_input("Ordonnée Y (0–80)", min_value=0.0, max_value=80.0, step=0.5, key="whatif_shot_y")
+            sim_x = sim_c1.number_input(
+                "Abscisse X (0–120)", min_value=0.0, max_value=120.0, step=0.5, key="whatif_shot_x"
+            )
+            sim_y = sim_c2.number_input(
+                "Ordonnée Y (0–80)", min_value=0.0, max_value=80.0, step=0.5, key="whatif_shot_y"
+            )
             sim_header = sim_c3.checkbox("Tir de la tête", key="whatif_is_header")
             sim_penalty = sim_c4.checkbox("Penalty (108, 40)", key="whatif_is_penalty")
 
             if sim_uses_360:
                 st.caption("Contexte spatial StatsBomb 360 simulé (pression défensive et placement du gardien) :")
-                p360_1, p360_2, p360_3, p360_4, p360_5 = st.columns([1.0, 1.05, 1.0, 1.05, 1.1], vertical_alignment="bottom")
-                sim_def_cone = int(p360_1.number_input("Déf. dans cône", min_value=0, max_value=10, step=1, key="whatif_def_cone"))
-                sim_near_dist = float(p360_2.number_input("Plus proche déf. (u)", min_value=0.1, max_value=60.0, step=0.2, key="whatif_near_dist"))
-                sim_opp_3m = int(p360_3.number_input("Défenseurs ≤ 3 u", min_value=0, max_value=10, step=1, key="whatif_opp_3m"))
-                sim_gk_dist = float(p360_4.number_input("Dist. gardien (u)", min_value=0.0, max_value=40.0, step=0.2, key="whatif_gk_dist"))
+                p360_1, p360_2, p360_3, p360_4, p360_5 = st.columns(
+                    [1.0, 1.05, 1.0, 1.05, 1.1], vertical_alignment="bottom"
+                )
+                sim_def_cone = int(
+                    p360_1.number_input("Déf. dans cône", min_value=0, max_value=10, step=1, key="whatif_def_cone")
+                )
+                sim_near_dist = float(
+                    p360_2.number_input(
+                        "Plus proche déf. (u)", min_value=0.1, max_value=60.0, step=0.2, key="whatif_near_dist"
+                    )
+                )
+                sim_opp_3m = int(
+                    p360_3.number_input("Défenseurs ≤ 3 u", min_value=0, max_value=10, step=1, key="whatif_opp_3m")
+                )
+                sim_gk_dist = float(
+                    p360_4.number_input(
+                        "Dist. gardien (u)", min_value=0.0, max_value=40.0, step=0.2, key="whatif_gk_dist"
+                    )
+                )
                 sim_gk_cone = bool(p360_5.checkbox("Gardien au cône", key="whatif_gk_cone"))
             else:
                 sim_def_cone, sim_near_dist, sim_opp_3m, sim_gk_cone, sim_gk_dist = None, None, None, None, None
-                st.caption("Ce modèle évalue les 4 variables géométriques ; sélectionnez « Mondial 2022 · Logistique + 360 » ci-dessus pour inclure la pression défensive 360.")
+                st.caption(
+                    "Ce modèle évalue les 4 variables géométriques ; sélectionnez « Mondial 2022 · Logistique + 360 » ci-dessus pour inclure la pression défensive 360."
+                )
 
             shot_payload = {
                 "x": float(sim_x),
@@ -1605,10 +1949,16 @@ with tab_xg:
             try:
                 if use_fastapi_client:
                     try:
-                        resp = requests.post("http://127.0.0.1:8000/predict/xg", json=shot_payload, timeout=2.5)
+                        resp = requests.post(
+                            "http://127.0.0.1:8000/predict/xg", json=shot_payload, headers=api_headers, timeout=2.5
+                        )
                         if resp.status_code == 200:
                             sim_shot_result = resp.json()
-                            sim_api_trace = {"endpoint": "POST http://127.0.0.1:8000/predict/xg", "status_code": 200, "request": shot_payload}
+                            sim_api_trace = {
+                                "endpoint": "POST http://127.0.0.1:8000/predict/xg",
+                                "status_code": 200,
+                                "request": shot_payload,
+                            }
                         else:
                             detail = resp.json().get("detail", resp.text)
                             st.warning(f"Réponse HTTP {resp.status_code} de l'API FastAPI : {detail}")
@@ -1638,7 +1988,9 @@ with tab_xg:
                     wk4.metric("Référence train (SHAP)", f"{sim_shot_result['baseline_probability']:.1%}")
 
                 if sim_api_trace is not None:
-                    st.success(f"Réponse reçue en direct via `{sim_api_trace['endpoint']}` (HTTP `{sim_api_trace['status_code']} OK`).")
+                    st.success(
+                        f"Réponse reçue en direct via `{sim_api_trace['endpoint']}` (HTTP `{sim_api_trace['status_code']} OK`)."
+                    )
 
                 for m_note in sim_shot_result.get("methodological_notes") or []:
                     st.info(m_note)
@@ -1666,25 +2018,46 @@ with tab_xg:
                     neg_txt = ", ".join(sim_shot_result["negative_factors"]) or "aucun facteur négatif"
                     st.caption(f"**Facteurs favorables :** {pos_txt}  \n**Facteurs pénalisants :** {neg_txt}")
 
-                if st.checkbox("Afficher le cône de tir simulé sur demi-terrain (120×80)", value=False, key="whatif_show_pitch"):
+                if st.checkbox(
+                    "Afficher le cône de tir simulé sur demi-terrain (120×80)", value=False, key="whatif_show_pitch"
+                ):
                     from matplotlib.patches import Polygon as MplPolygon
-                    p_sim = Pitch(pitch_type="statsbomb", pitch_color=DARK_PITCH_BG, line_color="#94A3B8", goal_type="box", half=True)
+
+                    p_sim = Pitch(
+                        pitch_type="statsbomb",
+                        pitch_color=DARK_PITCH_BG,
+                        line_color="#94A3B8",
+                        goal_type="box",
+                        half=True,
+                    )
                     f_sim, ax_sim = p_sim.draw(figsize=(6.5, 4.5))
                     f_sim.patch.set_facecolor(DARK_PITCH_BG)
                     ax_sim.add_patch(
                         MplPolygon(
                             [(sim_x, sim_y), (120.0, 36.0), (120.0, 44.0)],
-                            closed=True, facecolor="#eab308", edgecolor="#eab308", alpha=0.18, linewidth=1.2, zorder=2,
+                            closed=True,
+                            facecolor="#eab308",
+                            edgecolor="#eab308",
+                            alpha=0.18,
+                            linewidth=1.2,
+                            zorder=2,
                         )
                     )
                     p_sim.scatter(
-                        [sim_x], [sim_y],
+                        [sim_x],
+                        [sim_y],
                         s=sim_shot_result["xg_probability"] * 850 + 140,
-                        c="#f97316", marker="*", edgecolors="white", linewidth=1.4, ax=ax_sim, zorder=4,
+                        c="#f97316",
+                        marker="*",
+                        edgecolors="white",
+                        linewidth=1.4,
+                        ax=ax_sim,
+                        zorder=4,
                     )
                     ax_sim.set_title(
                         f"Tir simulé ({sim_x:.1f}, {sim_y:.1f}) → xG = {sim_shot_result['xg_probability']:.1%}",
-                        color="white", fontsize=10.5,
+                        color="white",
+                        fontsize=10.5,
                     )
                     st.pyplot(f_sim)
                     plt.close(f_sim)
@@ -1695,10 +2068,20 @@ with tab_xg:
         else:
             mx1, mx2, mx3, mx4, mx5 = st.columns(5)
             move_kind = mx1.selectbox("Action :", ["Pass", "Carry"], key="whatif_move_type")
-            m_sx = float(mx2.number_input("Départ X :", min_value=0.0, max_value=120.0, value=72.0, step=1.0, key="whatif_m_sx"))
-            m_sy = float(mx3.number_input("Départ Y :", min_value=0.0, max_value=80.0, value=24.0, step=1.0, key="whatif_m_sy"))
-            m_ex = float(mx4.number_input("Arrivée X :", min_value=0.0, max_value=120.0, value=104.0, step=1.0, key="whatif_m_ex"))
-            m_ey = float(mx5.number_input("Arrivée Y :", min_value=0.0, max_value=80.0, value=38.0, step=1.0, key="whatif_m_ey"))
+            m_sx = float(
+                mx2.number_input("Départ X :", min_value=0.0, max_value=120.0, value=72.0, step=1.0, key="whatif_m_sx")
+            )
+            m_sy = float(
+                mx3.number_input("Départ Y :", min_value=0.0, max_value=80.0, value=24.0, step=1.0, key="whatif_m_sy")
+            )
+            m_ex = float(
+                mx4.number_input(
+                    "Arrivée X :", min_value=0.0, max_value=120.0, value=104.0, step=1.0, key="whatif_m_ex"
+                )
+            )
+            m_ey = float(
+                mx5.number_input("Arrivée Y :", min_value=0.0, max_value=80.0, value=38.0, step=1.0, key="whatif_m_ey")
+            )
 
             move_payload = {
                 "start_x": m_sx,
@@ -1712,11 +2095,15 @@ with tab_xg:
             try:
                 if use_fastapi_client:
                     try:
-                        resp_xt = requests.post("http://127.0.0.1:8000/predict/xt", json=move_payload, timeout=2.5)
+                        resp_xt = requests.post(
+                            "http://127.0.0.1:8000/predict/xt", json=move_payload, headers=api_headers, timeout=2.5
+                        )
                         if resp_xt.status_code == 200:
                             sim_xt_result = resp_xt.json()
                         else:
-                            st.warning(f"API FastAPI (/predict/xt) HTTP {resp_xt.status_code} : {resp_xt.json().get('detail', resp_xt.text)}")
+                            st.warning(
+                                f"API FastAPI (/predict/xt) HTTP {resp_xt.status_code} : {resp_xt.json().get('detail', resp_xt.text)}"
+                            )
                     except requests.RequestException:
                         sim_xt_result = simulate_move_xt(**move_payload)
                 else:
@@ -1732,30 +2119,48 @@ with tab_xg:
                 xk4.metric("Gain vers le but", f"{sim_xt_result['goal_progression']:+.1f} u")
                 st.caption(f"**Lecture tactique :** {sim_xt_result['interpretation']}")
 
-    with st.expander("🔗 Pont Inter-Bases (Entity Resolution) — Joueurs de ce match reliés au Scouting Wyscout Per-90", expanded=False):
+    with st.expander(
+        "🔗 Pont Inter-Bases (Entity Resolution) — Joueurs de ce match reliés au Scouting Wyscout Per-90",
+        expanded=False,
+    ):
         st.caption(
             "Résolution multi-sources (normalisation NFKD sans accents + patronymes composés + dictionnaire canonique) "
             "reliant automatiquement les acteurs du match StatsBomb sélectionné à leur fiche saisonnière Wyscout (Minutes Officielles, Per-90 & 7 Rôles Tactiques)."
         )
-        match_actors = events_df["player.name"].dropna().astype(str).unique().tolist() if "player.name" in events_df.columns else []
+        match_actors = (
+            events_df["player.name"].dropna().astype(str).unique().tolist()
+            if "player.name" in events_df.columns
+            else []
+        )
         bridged_players = resolve_statsbomb_players_to_wyscout(match_actors)
         if bridged_players:
             bridge_df = pd.DataFrame(bridged_players)
             dataframe_full_width(
-                bridge_df[[
-                    "statsbomb_name", "wyscout_name", "competition", "clubs_2017_18",
-                    "tactical_role", "official_minutes", "passes_per90", "progressive_passes_per90", "shots_per90",
-                ]].rename(columns={
-                    "statsbomb_name": "Acteur StatsBomb (match)",
-                    "wyscout_name": "Profil Wyscout",
-                    "competition": "Ligue 17/18",
-                    "clubs_2017_18": "Club(s)",
-                    "tactical_role": "Rôle Tactique (7 archétypes)",
-                    "official_minutes": "Min. officielles",
-                    "passes_per90": "Passes / 90",
-                    "progressive_passes_per90": "Passes prog. / 90",
-                    "shots_per90": "Tirs / 90",
-                }),
+                bridge_df[
+                    [
+                        "statsbomb_name",
+                        "wyscout_name",
+                        "competition",
+                        "clubs_2017_18",
+                        "tactical_role",
+                        "official_minutes",
+                        "passes_per90",
+                        "progressive_passes_per90",
+                        "shots_per90",
+                    ]
+                ].rename(
+                    columns={
+                        "statsbomb_name": "Acteur StatsBomb (match)",
+                        "wyscout_name": "Profil Wyscout",
+                        "competition": "Ligue 17/18",
+                        "clubs_2017_18": "Club(s)",
+                        "tactical_role": "Rôle Tactique (7 archétypes)",
+                        "official_minutes": "Min. officielles",
+                        "passes_per90": "Passes / 90",
+                        "progressive_passes_per90": "Passes prog. / 90",
+                        "shots_per90": "Tirs / 90",
+                    }
+                ),
                 hide_index=True,
                 width="stretch",
             )
@@ -1769,7 +2174,11 @@ with tab_xg:
                 list(bridge_map.keys()),
                 key=f"entity_bridge_sel_{selected_corpus}_{int(match_id)}",
             )
-            if br_c2.button("🎯 Charger dans 04 · Joueurs", key=f"entity_bridge_jump_{selected_corpus}_{int(match_id)}", width="stretch"):
+            if br_c2.button(
+                "🎯 Charger dans 04 · Joueurs",
+                key=f"entity_bridge_jump_{selected_corpus}_{int(match_id)}",
+                width="stretch",
+            ):
                 b_sel = bridge_map[chosen_bridge_lbl]
                 st.session_state["profile_league"] = b_sel["competition"]
                 st.session_state["profile_target"] = b_sel["profile_id"]
@@ -1777,7 +2186,9 @@ with tab_xg:
                     f"Profil **{b_sel['wyscout_name']}** ({b_sel['tactical_role']}) présélectionné — ouvrez l'onglet **04 · Joueurs** pour consulter son Radar Centiles Per-90."
                 )
         else:
-            st.info("Aucun acteur de ce match n'a disputé ≥ 450 minutes officielles dans les 5 grands championnats européens Wyscout 2017/18.")
+            st.info(
+                "Aucun acteur de ce match n'a disputé ≥ 450 minutes officielles dans les 5 grands championnats européens Wyscout 2017/18."
+            )
 
 # ==============================================================================
 # TAB 3 : MODULE 3 - ANALYSE SPATIALE & TRACKING METRICA
@@ -1785,17 +2196,23 @@ with tab_xg:
 with tab_spatial:
     st.subheader("Module 3 : Analyse Spatiale, Formations & Autopsie Tactique")
     render_match_center_scoreboard(fixture, extra_pills=sb_pills)
-    
-    subtab1, subtab2 = st.tabs(["🕸️ Réseau de Passes (Pass Network)", "📍 Tracking & Pitch Control (Metrica 25 FPS & SkillCorner 10 FPS)"])
-    
+
+    subtab1, subtab2 = st.tabs(
+        ["🕸️ Réseau de Passes (Pass Network)", "📍 Tracking & Pitch Control (Metrica 25 FPS & SkillCorner 10 FPS)"]
+    )
+
     with subtab1:
-        network_weight = st.selectbox("Pondération du réseau :", ["Volume de passes", "xT positif cumulé"], key="network_weight")
+        network_weight = st.selectbox(
+            "Pondération du réseau :", ["Volume de passes", "xT positif cumulé"], key="network_weight"
+        )
         st.markdown("#### Réseau de passes réussies")
         team_options = sorted([t for t in events_df["team.name"].dropna().unique()])
         chosen_team = st.selectbox("Choisir une équipe :", team_options)
-        
+
         passes = events_df[(events_df["type.name"] == "Pass") & (events_df["team.name"] == chosen_team)]
-        valid_passes = passes[passes.get("pass.outcome.name", pd.Series(index=passes.index, dtype=object)).isna()].copy()
+        valid_passes = passes[
+            passes.get("pass.outcome.name", pd.Series(index=passes.index, dtype=object)).isna()
+        ].copy()
         valid_passes["positive_xt"] = 0.0
         if xt_model is not None:
             xt_passes = score_xt_moves(prepare_xt_actions(events_df, xt_model["nx"], xt_model["ny"]), xt_model)
@@ -1803,35 +2220,56 @@ with tab_spatial:
             valid_passes["positive_xt"] = valid_passes["id"].map(gains).fillna(0)
         elif network_weight == "xT positif cumulé":
             st.info("xT indisponible : le réseau reste affiché par volume.")
-        
+
         if len(valid_passes) > 20 and "pass.recipient.name" in valid_passes.columns:
             player_locs = valid_passes.groupby("player.name")[["x", "y"]].mean().reset_index()
             player_counts = valid_passes["player.name"].value_counts().to_dict()
             player_locs["count"] = player_locs["player.name"].map(player_counts)
-            
-            pair_passes = valid_passes.groupby(["player.name", "pass.recipient.name"]).agg(
-                pass_count=("id", "size"), positive_xt=("positive_xt", "sum")
-            ).reset_index()
-            weight_column = "positive_xt" if network_weight == "xT positif cumulé" and xt_model is not None else "pass_count"
+
+            pair_passes = (
+                valid_passes.groupby(["player.name", "pass.recipient.name"])
+                .agg(pass_count=("id", "size"), positive_xt=("positive_xt", "sum"))
+                .reset_index()
+            )
+            weight_column = (
+                "positive_xt" if network_weight == "xT positif cumulé" and xt_model is not None else "pass_count"
+            )
             pair_passes = pair_passes[pair_passes["pass_count"] >= 3]
-            
+
             pair_passes = pair_passes.merge(player_locs[["player.name", "x", "y"]], on="player.name")
-            pair_passes = pair_passes.merge(player_locs[["player.name", "x", "y"]], left_on="pass.recipient.name", right_on="player.name", suffixes=("_start", "_end"))
-            
+            pair_passes = pair_passes.merge(
+                player_locs[["player.name", "x", "y"]],
+                left_on="pass.recipient.name",
+                right_on="player.name",
+                suffixes=("_start", "_end"),
+            )
+
             pitch = Pitch(pitch_type="statsbomb", pitch_color=DARK_PITCH_BG, line_color="#94A3B8")
             fig, ax = pitch.draw(figsize=(10, 6.5))
             fig.patch.set_facecolor(DARK_PITCH_BG)
-            
+
             for _, row in pair_passes.iterrows():
                 if row[weight_column] <= 0:
                     continue
                 pitch.lines(
-                    row["x_start"], row["y_start"], row["x_end"], row["y_end"],
-                    lw=(0.5 + 7 * row[weight_column] / max(pair_passes[weight_column].max(), 1e-9)), color="#38bdf8", alpha=0.6, ax=ax
+                    row["x_start"],
+                    row["y_start"],
+                    row["x_end"],
+                    row["y_end"],
+                    lw=(0.5 + 7 * row[weight_column] / max(pair_passes[weight_column].max(), 1e-9)),
+                    color="#38bdf8",
+                    alpha=0.6,
+                    ax=ax,
                 )
             pitch.scatter(
-                player_locs["x"], player_locs["y"],
-                s=player_locs["count"] * 10 + 80, c="#f97316", edgecolors="#ffffff", lw=1.5, ax=ax, zorder=4
+                player_locs["x"],
+                player_locs["y"],
+                s=player_locs["count"] * 10 + 80,
+                c="#f97316",
+                edgecolors="#ffffff",
+                lw=1.5,
+                ax=ax,
+                zorder=4,
             )
             pn_boxes: list[tuple[float, float, float, float]] = [
                 (float(r["x"]) - 2.0, float(r["y"]) - 2.0, float(r["x"]) + 2.0, float(r["y"]) + 2.0)
@@ -1840,36 +2278,61 @@ with tab_spatial:
             for _, row in player_locs.sort_values("count", ascending=False).iterrows():
                 name_short = player_label(row["player.name"])
                 lx, ly = _place_pitch_label(
-                    float(row["x"]), float(row["y"]), name_short, pn_boxes,
+                    float(row["x"]),
+                    float(row["y"]),
+                    name_short,
+                    pn_boxes,
                     candidate_offsets=[
-                        (0.0, -3.6), (0.0, 3.6), (4.8, -2.6), (-4.8, -2.6),
-                        (4.8, 2.6), (-4.8, 2.6), (0.0, -6.6), (0.0, 6.6),
-                        (7.5, 0.0), (-7.5, 0.0),
+                        (0.0, -3.6),
+                        (0.0, 3.6),
+                        (4.8, -2.6),
+                        (-4.8, -2.6),
+                        (4.8, 2.6),
+                        (-4.8, 2.6),
+                        (0.0, -6.6),
+                        (0.0, 6.6),
+                        (7.5, 0.0),
+                        (-7.5, 0.0),
                     ],
-                    char_width=1.02, line_height=3.0,
+                    char_width=1.02,
+                    line_height=3.0,
                 )
                 ax.text(
-                    lx, ly, name_short,
-                    color="white", fontsize=7.8, ha="center", va="center", weight="bold",
+                    lx,
+                    ly,
+                    name_short,
+                    color="white",
+                    fontsize=7.8,
+                    ha="center",
+                    va="center",
+                    weight="bold",
                     bbox=dict(boxstyle="round,pad=0.14", facecolor="#0f172a", alpha=0.76, edgecolor="none"),
                     zorder=5,
                 )
-                
+
             ax.set_title(f"Pass Network : {chosen_team}", fontsize=13, color="white", pad=12)
             st.pyplot(fig)
             plt.close(fig)
-            st.caption(f"Pondération : {network_weight if xt_model is not None else 'Volume de passes'}. "
-                       "Liens avec au moins trois passes. En mode xT, seule la somme des gains positifs détermine l'épaisseur ; "
-                       "le tableau des joueurs conserve les contributions signées.")
-            st.caption("Lecture : un point représente un joueur. Sa position est la moyenne des départs de ses passes réussies. "
-                       "Un point plus grand indique davantage de passes réussies. Ce dessin n'est pas une formation fixe.")
-            with st.expander('Voir les noms complets des joueurs du réseau'):
-                names = player_locs[['player.name', 'count']].copy()
-                names.insert(0, 'Nom sur le terrain', names['player.name'].map(player_label))
-                dataframe_full_width(names.rename(columns={'player.name':'Nom complet','count':'Passes réussies'}), hide_index=True, width='stretch')
+            st.caption(
+                f"Pondération : {network_weight if xt_model is not None else 'Volume de passes'}. "
+                "Liens avec au moins trois passes. En mode xT, seule la somme des gains positifs détermine l'épaisseur ; "
+                "le tableau des joueurs conserve les contributions signées."
+            )
+            st.caption(
+                "Lecture : un point représente un joueur. Sa position est la moyenne des départs de ses passes réussies. "
+                "Un point plus grand indique davantage de passes réussies. Ce dessin n'est pas une formation fixe."
+            )
+            with st.expander("Voir les noms complets des joueurs du réseau"):
+                names = player_locs[["player.name", "count"]].copy()
+                names.insert(0, "Nom sur le terrain", names["player.name"].map(player_label))
+                dataframe_full_width(
+                    names.rename(columns={"player.name": "Nom complet", "count": "Passes réussies"}),
+                    hide_index=True,
+                    width="stretch",
+                )
         else:
             st.info("Nombre de passes insuffisant pour tracer le réseau.")
-            
+
     with subtab2:
         st.markdown("#### Tracking Multi-Sources (120 × 80), Pitch Control Dynamique & Menace Off-Ball (EPV)")
         st.caption(
@@ -1906,19 +2369,36 @@ with tab_spatial:
         try:
             if not is_skillcorner_src:
                 tracking_games = available_metrica_games()
-                tracking_game = st.selectbox("Match Metrica (indépendant du match StatsBomb) :", tracking_games) if tracking_games else None
-                frame_slider = st.slider("Sélectionner la Frame temporelle (1 frame = 0.04s) :", min_value=1, max_value=300, value=50, step=5)
+                if not tracking_games:
+                    raise FileNotFoundError("Aucun match Metrica local disponible")
+                tracking_game = st.selectbox("Match Metrica (indépendant du match StatsBomb) :", tracking_games)
+                frame_slider = st.slider(
+                    "Sélectionner la Frame temporelle (1 frame = 0.04s) :", min_value=1, max_value=300, value=50, step=5
+                )
                 if spatial_model_mode == "Voronoï Géométrique Statique":
                     home_df, away_df, ball_coord = load_metrica_frame(game_id=tracking_game, frame_idx=frame_slider)
                 else:
-                    home_df, away_df, ball_coord = load_metrica_frame_with_velocities(game_id=tracking_game, frame_idx=frame_slider)
+                    home_df, away_df, ball_coord = load_metrica_frame_with_velocities(
+                        game_id=tracking_game, frame_idx=frame_slider
+                    )
                 track_title_str = f"Metrica Tracking Sample Game {tracking_game} — Frame {frame_slider} (t = {frame_slider*0.04:.2f}s)"
             else:
                 sc_map = {str(r.label): int(r.match_id) for r in sc_catalog.itertuples(index=False)}
                 sc_c1, sc_c2, sc_c3 = st.columns([1.8, 0.7, 1.0])
-                sc_lbl = sc_c1.selectbox("Match SkillCorner A-League (10 FPS Broadcast) :", list(sc_map.keys()), key="sc_unified_match")
+                sc_lbl = sc_c1.selectbox(
+                    "Match SkillCorner A-League (10 FPS Broadcast) :", list(sc_map.keys()), key="sc_unified_match"
+                )
                 sc_period = int(sc_c2.selectbox("Période :", [1, 2], key="sc_unified_period"))
-                sc_req_frame = int(sc_c3.number_input("Frame SkillCorner (10 FPS) :", min_value=1, max_value=65000, value=1800, step=25, key="sc_unified_frame"))
+                sc_req_frame = int(
+                    sc_c3.number_input(
+                        "Frame SkillCorner (10 FPS) :",
+                        min_value=1,
+                        max_value=65000,
+                        value=1800,
+                        step=25,
+                        key="sc_unified_frame",
+                    )
+                )
                 sc_bundle = load_skillcorner_120x80_frame(
                     match_id=sc_map[sc_lbl],
                     requested_frame=sc_req_frame,
@@ -1929,9 +2409,7 @@ with tab_spatial:
                 ball_coord = sc_bundle["ball_xy"]
                 home_team_lbl = sc_bundle["home_name"]
                 away_team_lbl = sc_bundle["away_name"]
-                track_title_str = (
-                    f"SkillCorner 10 FPS · {home_team_lbl} vs {away_team_lbl} — Frame #{sc_bundle['actual_frame']} ({sc_bundle['timestamp']})"
-                )
+                track_title_str = f"SkillCorner 10 FPS · {home_team_lbl} vs {away_team_lbl} — Frame #{sc_bundle['actual_frame']} ({sc_bundle['timestamp']})"
 
             show_voronoi = st.checkbox("Afficher le contrôle géométrique (Voronoï)", value=True, key="show_voronoi")
             p_track = Pitch(pitch_type="statsbomb", pitch_color=DARK_PITCH_BG, line_color="#94A3B8")
@@ -1941,6 +2419,7 @@ with tab_spatial:
             if spatial_model_mode == "Voronoï Géométrique Statique":
                 if show_voronoi and not home_df.empty and not away_df.empty:
                     from matplotlib.patches import Polygon
+
                     tracking_players = pd.concat([home_df, away_df], ignore_index=True)
                     cells = bounded_voronoi(tracking_players[["x", "y"]].to_numpy())
                     areas = {"Home": 0.0, "Away": 0.0}
@@ -1948,13 +2427,24 @@ with tab_spatial:
                         areas[player["team"]] += cell["area"]
                         if cell["polygon"]:
                             color = "#3b82f6" if player["team"] == "Home" else "#ef4444"
-                            ax_track.add_patch(Polygon(cell["polygon"], closed=True, facecolor=color,
-                                                      edgecolor="white", linewidth=0.5, alpha=0.23, zorder=0.5))
+                            ax_track.add_patch(
+                                Polygon(
+                                    cell["polygon"],
+                                    closed=True,
+                                    facecolor=color,
+                                    edgecolor="white",
+                                    linewidth=0.5,
+                                    alpha=0.23,
+                                    zorder=0.5,
+                                )
+                            )
                     area_home, area_away = st.columns(2)
                     area_home.metric("Espace géométrique domicile", f"{100 * areas['Home'] / 9600:.1f} %")
                     area_away.metric("Espace géométrique extérieur", f"{100 * areas['Away'] / 9600:.1f} %")
-                    st.caption("Chaque zone appartient au joueur le plus proche dans ce référentiel. "
-                               "Il s'agit d'une occupation géométrique instantanée, sans vitesse ni probabilité d'interception.")
+                    st.caption(
+                        "Chaque zone appartient au joueur le plus proche dans ce référentiel. "
+                        "Il s'agit d'une occupation géométrique instantanée, sans vitesse ni probabilité d'interception."
+                    )
             elif not home_df.empty and not away_df.empty:
                 pc_res = dynamic_pitch_control(
                     home_df[["x", "y"]].to_numpy(),
@@ -1964,11 +2454,22 @@ with tab_spatial:
                 )
                 if spatial_model_mode.startswith("Pitch Control"):
                     mesh_pc = ax_track.pcolormesh(
-                        pc_res["x_edges"], pc_res["y_edges"], 1.0 - pc_res["home_prob_grid"],
-                        cmap="coolwarm", vmin=0.0, vmax=1.0, alpha=0.40, shading="flat", zorder=0.8,
+                        pc_res["x_edges"],
+                        pc_res["y_edges"],
+                        1.0 - pc_res["home_prob_grid"],
+                        cmap="coolwarm",
+                        vmin=0.0,
+                        vmax=1.0,
+                        alpha=0.40,
+                        shading="flat",
+                        zorder=0.8,
                     )
                     cb_pc = fig_track.colorbar(mesh_pc, ax=ax_track, fraction=0.03, pad=0.02)
-                    cb_pc.set_label(f"Probabilité de contrôle (0 = {home_team_lbl} · 1 = {away_team_lbl})", color="#F8FAFC", fontsize=8.5)
+                    cb_pc.set_label(
+                        f"Probabilité de contrôle (0 = {home_team_lbl} · 1 = {away_team_lbl})",
+                        color="#F8FAFC",
+                        fontsize=8.5,
+                    )
                     cb_pc.ax.yaxis.set_tick_params(color="#CBD5E1")
                     plt.setp(cb_pc.ax.get_yticklabels(), color="#CBD5E1", fontsize=8)
                     pc_k1, pc_k2, pc_k3 = st.columns(3)
@@ -1991,24 +2492,43 @@ with tab_spatial:
                         key="epv_attacking_team_side",
                     )
                     home_attacks = att_side.startswith(home_team_lbl)
-                    xt_grid_for_epv = np.asarray(xt_model["values"], dtype=float) if xt_model is not None else np.linspace(0.005, 0.25, 12)[None, :].repeat(8, axis=0)
+                    xt_grid_for_epv = (
+                        np.asarray(xt_model["values"], dtype=float)
+                        if xt_model is not None
+                        else np.linspace(0.005, 0.25, 12)[None, :].repeat(8, axis=0)
+                    )
                     epv_res = compute_contextual_epv(
                         xt_grid_for_epv,
                         pc_res["home_prob_grid"] if home_attacks else pc_res["away_prob_grid"],
                         attack_right=home_attacks,
                     )
                     mesh_epv = ax_track.pcolormesh(
-                        pc_res["x_edges"], pc_res["y_edges"], epv_res["epv_grid"],
-                        cmap="inferno", alpha=0.68, shading="flat", zorder=0.8,
+                        pc_res["x_edges"],
+                        pc_res["y_edges"],
+                        epv_res["epv_grid"],
+                        cmap="inferno",
+                        alpha=0.68,
+                        shading="flat",
+                        zorder=0.8,
                     )
                     cb_epv = fig_track.colorbar(mesh_epv, ax=ax_track, fraction=0.03, pad=0.02)
-                    cb_epv.set_label("Menace Contextuelle Off-Ball EPV (xT × P_contrôle)", color="#F8FAFC", fontsize=8.5)
+                    cb_epv.set_label(
+                        "Menace Contextuelle Off-Ball EPV (xT × P_contrôle)", color="#F8FAFC", fontsize=8.5
+                    )
                     cb_epv.ax.yaxis.set_tick_params(color="#CBD5E1")
                     plt.setp(cb_epv.ax.get_yticklabels(), color="#CBD5E1", fontsize=8)
                     opt_x, opt_y = epv_res["optimal_pocket_xy"]
                     p_track.scatter(
-                        [opt_x], [opt_y], s=320, c="#00E59B", marker="*", edgecolors="#FFFFFF", lw=1.6,
-                        ax=ax_track, zorder=8, label=f"Poche EPV optimale ({opt_x:.1f}, {opt_y:.1f})",
+                        [opt_x],
+                        [opt_y],
+                        s=320,
+                        c="#00E59B",
+                        marker="*",
+                        edgecolors="#FFFFFF",
+                        lw=1.6,
+                        ax=ax_track,
+                        zorder=8,
+                        label=f"Poche EPV optimale ({opt_x:.1f}, {opt_y:.1f})",
                     )
                     ek1, ek2, ek3 = st.columns(3)
                     ek1.metric("Pic EPV Off-Ball", f"{epv_res['peak_epv']:.4f}")
@@ -2025,56 +2545,150 @@ with tab_spatial:
                         moving = df_v.loc[df_v["speed_kmh"] >= 3.5]
                         if not moving.empty:
                             ax_track.quiver(
-                                moving["x"].to_numpy(), moving["y"].to_numpy(),
-                                moving["vx"].to_numpy() * 0.65, moving["vy"].to_numpy() * 0.65,
-                                angles="xy", scale_units="xy", scale=1.0,
-                                color=q_color, width=0.0042, zorder=4.4,
+                                moving["x"].to_numpy(),
+                                moving["y"].to_numpy(),
+                                moving["vx"].to_numpy() * 0.65,
+                                moving["vy"].to_numpy() * 0.65,
+                                angles="xy",
+                                scale_units="xy",
+                                scale=1.0,
+                                color=q_color,
+                                width=0.0042,
+                                zorder=4.4,
                             )
 
             mt_boxes: list[tuple[float, float, float, float]] = [(0.0, 0.0, 32.0, 20.0)]
             if np.isfinite(ball_coord).all():
-                mt_boxes.append((float(ball_coord[0]) - 2.2, float(ball_coord[1]) - 2.2, float(ball_coord[0]) + 2.2, float(ball_coord[1]) + 2.2))
+                mt_boxes.append(
+                    (
+                        float(ball_coord[0]) - 2.2,
+                        float(ball_coord[1]) - 2.2,
+                        float(ball_coord[0]) + 2.2,
+                        float(ball_coord[1]) + 2.2,
+                    )
+                )
             for _, r in pd.concat([home_df, away_df], ignore_index=True).iterrows():
                 mt_boxes.append((float(r["x"]) - 1.6, float(r["y"]) - 1.6, float(r["x"]) + 1.6, float(r["y"]) + 1.6))
 
             # Équipe Home (Bleu)
             if not home_df.empty:
-                p_track.scatter(home_df["x"], home_df["y"], s=180, c="#3b82f6", edgecolors="#ffffff", lw=1.5, ax=ax_track, zorder=5, label=home_team_lbl)
+                p_track.scatter(
+                    home_df["x"],
+                    home_df["y"],
+                    s=180,
+                    c="#3b82f6",
+                    edgecolors="#ffffff",
+                    lw=1.5,
+                    ax=ax_track,
+                    zorder=5,
+                    label=home_team_lbl,
+                )
                 for _, r in home_df.iterrows():
                     raw_p = str(r["player"])
                     num_txt = raw_p.replace("Player", "") if raw_p.startswith("Player") else player_label(raw_p)[:10]
                     lx, ly = _place_pitch_label(
-                        float(r["x"]), float(r["y"]), num_txt, mt_boxes,
-                        candidate_offsets=[(0.0, -3.1), (0.0, 3.1), (3.2, -1.8), (-3.2, -1.8), (3.2, 1.8), (-3.2, 1.8), (0.0, -5.6), (0.0, 5.6)],
-                        char_width=0.92, line_height=2.7,
+                        float(r["x"]),
+                        float(r["y"]),
+                        num_txt,
+                        mt_boxes,
+                        candidate_offsets=[
+                            (0.0, -3.1),
+                            (0.0, 3.1),
+                            (3.2, -1.8),
+                            (-3.2, -1.8),
+                            (3.2, 1.8),
+                            (-3.2, 1.8),
+                            (0.0, -5.6),
+                            (0.0, 5.6),
+                        ],
+                        char_width=0.92,
+                        line_height=2.7,
                     )
-                    ax_track.text(lx, ly, num_txt, color="#e0f2fe", fontsize=7.6, weight="bold", ha="center", va="center", zorder=6,
-                                  bbox=dict(boxstyle="round,pad=0.12", facecolor="#0f172a", alpha=0.72, edgecolor="none"))
+                    ax_track.text(
+                        lx,
+                        ly,
+                        num_txt,
+                        color="#e0f2fe",
+                        fontsize=7.6,
+                        weight="bold",
+                        ha="center",
+                        va="center",
+                        zorder=6,
+                        bbox=dict(boxstyle="round,pad=0.12", facecolor="#0f172a", alpha=0.72, edgecolor="none"),
+                    )
 
             # Équipe Away (Rouge)
             if not away_df.empty:
-                p_track.scatter(away_df["x"], away_df["y"], s=180, c="#ef4444", edgecolors="#ffffff", lw=1.5, ax=ax_track, zorder=5, label=away_team_lbl)
+                p_track.scatter(
+                    away_df["x"],
+                    away_df["y"],
+                    s=180,
+                    c="#ef4444",
+                    edgecolors="#ffffff",
+                    lw=1.5,
+                    ax=ax_track,
+                    zorder=5,
+                    label=away_team_lbl,
+                )
                 for _, r in away_df.iterrows():
                     raw_p = str(r["player"])
                     num_txt = raw_p.replace("Player", "") if raw_p.startswith("Player") else player_label(raw_p)[:10]
                     lx, ly = _place_pitch_label(
-                        float(r["x"]), float(r["y"]), num_txt, mt_boxes,
-                        candidate_offsets=[(0.0, 3.1), (0.0, -3.1), (3.2, 1.8), (-3.2, 1.8), (3.2, -1.8), (-3.2, -1.8), (0.0, 5.6), (0.0, -5.6)],
-                        char_width=0.92, line_height=2.7,
+                        float(r["x"]),
+                        float(r["y"]),
+                        num_txt,
+                        mt_boxes,
+                        candidate_offsets=[
+                            (0.0, 3.1),
+                            (0.0, -3.1),
+                            (3.2, 1.8),
+                            (-3.2, 1.8),
+                            (3.2, -1.8),
+                            (-3.2, -1.8),
+                            (0.0, 5.6),
+                            (0.0, -5.6),
+                        ],
+                        char_width=0.92,
+                        line_height=2.7,
                     )
-                    ax_track.text(lx, ly, num_txt, color="#fee2e2", fontsize=7.6, weight="bold", ha="center", va="center", zorder=6,
-                                  bbox=dict(boxstyle="round,pad=0.12", facecolor="#0f172a", alpha=0.72, edgecolor="none"))
+                    ax_track.text(
+                        lx,
+                        ly,
+                        num_txt,
+                        color="#fee2e2",
+                        fontsize=7.6,
+                        weight="bold",
+                        ha="center",
+                        va="center",
+                        zorder=6,
+                        bbox=dict(boxstyle="round,pad=0.12", facecolor="#0f172a", alpha=0.72, edgecolor="none"),
+                    )
 
             # Ballon
             if np.isfinite(ball_coord).all():
-                p_track.scatter([ball_coord[0]], [ball_coord[1]], s=130, c="#facc15", marker="o", edgecolors="#000000", lw=1.5, ax=ax_track, zorder=7, label="Ballon")
+                p_track.scatter(
+                    [ball_coord[0]],
+                    [ball_coord[1]],
+                    s=130,
+                    c="#facc15",
+                    marker="o",
+                    edgecolors="#000000",
+                    lw=1.5,
+                    ax=ax_track,
+                    zorder=7,
+                    label="Ballon",
+                )
             else:
                 st.caption("Position du ballon non disponible pour cette frame.")
 
-            ax_track.legend(facecolor="#0F172A", edgecolor="#334155", labelcolor="#F8FAFC", loc="upper left", fontsize=8.5)
+            ax_track.legend(
+                facecolor="#0F172A", edgecolor="#334155", labelcolor="#F8FAFC", loc="upper left", fontsize=8.5
+            )
             ax_track.set_title(track_title_str, fontsize=12.5, color="#F8FAFC", pad=12)
             st.pyplot(fig_track)
             plt.close(fig_track)
+        except FileNotFoundError as e:
+            st.info(f"Tracking optionnel indisponible : {e}")
         except Exception as e:
             st.error(f"Erreur de lecture du tracking : {e}")
 
@@ -2111,25 +2725,33 @@ with tab_spatial:
                 key=f"formation_snap_{selected_corpus}_{int(match_id)}",
             )
             chosen_snap = tactical_formations["snapshots"][snap_options[chosen_snap_lbl]]
-            team_idx = tactical_formations["teams"].index(chosen_snap["team"]) if chosen_snap["team"] in tactical_formations["teams"] else 0
+            team_idx = (
+                tactical_formations["teams"].index(chosen_snap["team"])
+                if chosen_snap["team"] in tactical_formations["teams"]
+                else 0
+            )
             accent = "#38bdf8" if team_idx == 0 else "#10b981"
             fig_form = plot_formation_pitch(chosen_snap, accent_color=accent)
             st.pyplot(fig_form)
             plt.close(fig_form)
         with form_right:
             st.markdown("#### Chronologie des formations du match")
-            shifts_df = pd.DataFrame([
-                {
-                    "Chrono": s["clock"],
-                    "Équipe": s["team"],
-                    "Système": s["formation"],
-                    "Évolution": s["change_summary"],
-                }
-                for s in tactical_formations["snapshots"]
-            ])
+            shifts_df = pd.DataFrame(
+                [
+                    {
+                        "Chrono": s["clock"],
+                        "Équipe": s["team"],
+                        "Système": s["formation"],
+                        "Évolution": s["change_summary"],
+                    }
+                    for s in tactical_formations["snapshots"]
+                ]
+            )
             dataframe_full_width(shifts_df, hide_index=True, width="stretch")
             n_shifts = sum(1 for s in tactical_formations["snapshots"] if s["event_type"] == "Tactical Shift")
-            n_shape_changes = sum(1 for s in tactical_formations["snapshots"] if s["change_kind"] == "Changement de système")
+            n_shape_changes = sum(
+                1 for s in tactical_formations["snapshots"] if s["change_kind"] == "Changement de système"
+            )
             st.caption(
                 f"**{n_shifts}** réorganisation(s) tactique(s) enregistrée(s) en cours de match, "
                 f"dont **{n_shape_changes}** changement(s) explicite(s) de système."
@@ -2158,8 +2780,12 @@ with tab_spatial:
             plt.close(fig_aut)
         with aut_right:
             with st.container(border=True):
-                st.markdown(f"#### ⚽ But #{sel_autopsy['goal_number']} · {sel_autopsy['clock']} — {sel_autopsy['scorer']}")
-                st.caption(f"Équipe buteuse : **{sel_autopsy['scoring_team']}** · Diagnostic : **{sel_autopsy['headline']}**")
+                st.markdown(
+                    f"#### ⚽ But #{sel_autopsy['goal_number']} · {sel_autopsy['clock']} — {sel_autopsy['scorer']}"
+                )
+                st.caption(
+                    f"Équipe buteuse : **{sel_autopsy['scoring_team']}** · Diagnostic : **{sel_autopsy['headline']}**"
+                )
                 ak1, ak2 = st.columns(2)
                 ak1.metric("Distance tir", f"{sel_autopsy['shot_distance']:.1f} u")
                 if sel_autopsy["is_own_goal"]:
@@ -2182,16 +2808,18 @@ with tab_spatial:
 
                 if sel_autopsy["defensive_faults"]:
                     with st.expander("📋 Détail des alertes défensives détectées (15s)"):
-                        fault_df = pd.DataFrame([
-                            {
-                                "Chrono": f["clock"],
-                                "Écart": f"-{f['dt']}s",
-                                "Type": f["label"],
-                                "Joueur": f["player"],
-                                "Équipe": f["team"],
-                            }
-                            for f in sel_autopsy["defensive_faults"]
-                        ])
+                        fault_df = pd.DataFrame(
+                            [
+                                {
+                                    "Chrono": f["clock"],
+                                    "Écart": f"-{f['dt']}s",
+                                    "Type": f["label"],
+                                    "Joueur": f["player"],
+                                    "Équipe": f["team"],
+                                }
+                                for f in sel_autopsy["defensive_faults"]
+                            ]
+                        )
                         dataframe_full_width(fault_df, hide_index=True, width="stretch")
 
                 st.caption(
@@ -2213,15 +2841,19 @@ with tab_scouting:
         profile_count.metric("Joueurs avec statistiques de saison", f"{scouting_metadata['unique_players']:,}")
         eligible_count.metric("Profils éligibles (joueurs de champ)", f"{len(profiles):,}")
         cluster_count.metric("Groupes de style exploratoires", scouting_metadata["selected_k"])
-        st.caption("Les gardiens sont exclus du clustering ; seuils de 300 événements et 5 matchs observés. "
-                   "Les groupes décrivent des styles statistiques, pas des rôles tactiques validés. "
-                   "Les fréquences ne sont pas des statistiques par 90 minutes et ne corrigent pas le niveau des championnats.")
+        st.caption(
+            "Les gardiens sont exclus du clustering ; seuils de 300 événements et 5 matchs observés. "
+            "Les groupes décrivent des styles statistiques, pas des rôles tactiques validés. "
+            "Les fréquences ne sont pas des statistiques par 90 minutes et ne corrigent pas le niveau des championnats."
+        )
         st.markdown("#### Groupes de style")
         centers = pd.DataFrame(scouting_metadata["cluster_centers_standardized"], columns=scouting_metadata["features"])
         centers.index.name = "cluster"
         dataframe_full_width(centers.round(2), width="stretch")
-        st.caption(f"Moyennes standardisées : une valeur positive signifie au-dessus de la moyenne du corpus. "
-                   f"Silhouette interne : {scouting_metadata['silhouette']:.3f} ; les groupes ne sont pas des niveaux de performance.")
+        st.caption(
+            f"Moyennes standardisées : une valeur positive signifie au-dessus de la moyenne du corpus. "
+            f"Silhouette interne : {scouting_metadata['silhouette']:.3f} ; les groupes ne sont pas des niveaux de performance."
+        )
         available_leagues = sorted(profiles.competition.unique())
         if st.session_state.get("profile_league") not in available_leagues:
             st.session_state["profile_league"] = available_leagues[0]
@@ -2237,18 +2869,24 @@ with tab_scouting:
         only_cluster = st.checkbox("Chercher dans le même groupe de style", value=False, key="same_style")
         matches = similar_players(profiles, scouting_metadata, target_id, same_cluster=only_cluster)
         target = profiles.loc[profiles.profile_id.eq(target_id)]
-        target_disp = target[["short_name", "competition", "observed_matches", "events", "cluster"] + scouting_metadata["features"]].copy()
+        target_disp = target[
+            ["short_name", "competition", "observed_matches", "events", "cluster"] + scouting_metadata["features"]
+        ].copy()
         target_disp["short_name"] = target_disp["short_name"].map(decode_wyscout_text)
-        matches_disp = matches[["short_name", "competition", "observed_teams", "cluster", "cosine_similarity", "observed_matches"]].copy()
+        matches_disp = matches[
+            ["short_name", "competition", "observed_teams", "cluster", "cosine_similarity", "observed_matches"]
+        ].copy()
         for col in ("short_name", "observed_teams"):
             matches_disp[col] = matches_disp[col].map(decode_wyscout_text)
         st.markdown("#### Profil statistique du joueur cible")
         dataframe_full_width(target_disp.round(3), width="stretch")
         st.markdown("#### Joueurs similaires — similarité cosinus")
         dataframe_full_width(matches_disp.round(3), width="stretch")
-        st.caption("Comparaison de 12 caractéristiques de style standardisées. Le joueur cible est exclu, y compris "
-                   "ses éventuels profils dans un autre championnat. Les similarités négatives restent négatives. "
-                   "Ce classement aide à explorer des profils ; ce n'est pas une recommandation de recrutement validée.")
+        st.caption(
+            "Comparaison de 12 caractéristiques de style standardisées. Le joueur cible est exclu, y compris "
+            "ses éventuels profils dans un autre championnat. Les similarités négatives restent négatives. "
+            "Ce classement aide à explorer des profils ; ce n'est pas une recommandation de recrutement validée."
+        )
 
         def _export_current_player_pdf() -> bytes:
             _target_row = target.iloc[0].copy()
@@ -2307,7 +2945,10 @@ with tab_scouting:
             per90_json_p.stat().st_mtime_ns if per90_json_p.is_file() else None,
         )
         if per90_df is not None and per90_meta is not None:
-            with st.expander("🎯 Scouting Avancé : Normalisation Per-90 Minutes, Z-Scores Intra-Championnat & Radar 7 Rôles Tactiques", expanded=True):
+            with st.expander(
+                "🎯 Scouting Avancé : Normalisation Per-90 Minutes, Z-Scores Intra-Championnat & Radar 7 Rôles Tactiques",
+                expanded=True,
+            ):
                 st.caption(
                     "Reconstruction exacte des **minutes officielles jouées** sur les `1 826` feuilles de match Wyscout (titularisations, minutes de remplacement, cartons rouges), "
                     "standardisation **Z-Score Intra-Championnat** (neutralisant le tempo propre à chaque ligue) et partition hiérarchique en **7 Rôles Tactiques Nommés**."
@@ -2317,10 +2958,22 @@ with tab_scouting:
                     p90_row = p90_hit.iloc[0]
                     clean_target_name = decode_wyscout_text(p90_row["short_name"])
                     pk1, pk2, pk3, pk4 = st.columns(4)
-                    pk1.metric("Minutes officielles 17/18", f"{int(round(float(p90_row['official_minutes']))):,} min", f"{float(p90_row['nineties']):.1f} × 90 min")
+                    pk1.metric(
+                        "Minutes officielles 17/18",
+                        f"{int(round(float(p90_row['official_minutes']))):,} min",
+                        f"{float(p90_row['nineties']):.1f} × 90 min",
+                    )
                     pk2.metric("Rôle Tactique (7 archétypes)", str(p90_row["tactical_role"]))
-                    pk3.metric("Passes progressives / 90", f"{float(p90_row['progressive_passes_per90']):.2f}", f"Passes / 90 : {float(p90_row['passes_per90']):.1f}")
-                    pk4.metric("Tirs / 90 & Duels déf. / 90", f"{float(p90_row['shots_per90']):.2f} tirs", f"{float(p90_row['defensive_duels_per90']):.2f} duels déf.")
+                    pk3.metric(
+                        "Passes progressives / 90",
+                        f"{float(p90_row['progressive_passes_per90']):.2f}",
+                        f"Passes / 90 : {float(p90_row['passes_per90']):.1f}",
+                    )
+                    pk4.metric(
+                        "Tirs / 90 & Duels déf. / 90",
+                        f"{float(p90_row['shots_per90']):.2f} tirs",
+                        f"{float(p90_row['defensive_duels_per90']):.2f} duels déf.",
+                    )
 
                     opt_c1, opt_c2 = st.columns(2)
                     use_intra_league_z = opt_c1.checkbox(
@@ -2341,17 +2994,19 @@ with tab_scouting:
                         league_adjusted=use_intra_league_z,
                         same_tactical_role=only_same_tactical_role,
                     )
-                    sim_p90_disp = pd.DataFrame({
-                        "Joueur": sim_p90["short_name"].map(decode_wyscout_text),
-                        "Ligue": sim_p90["competition"],
-                        "Clubs": sim_p90["observed_teams"].map(decode_wyscout_text),
-                        "Rôle Tactique": sim_p90["tactical_role"],
-                        "Min. Officielles": sim_p90["official_minutes"].round(0).astype(int),
-                        "Cosinus Per-90": sim_p90["cosine_per90"].round(3),
-                        "Passes prog. / 90": sim_p90["progressive_passes_per90"].round(2),
-                        "Tirs / 90": sim_p90["shots_per90"].round(2),
-                        "Duels déf. / 90": sim_p90["defensive_duels_per90"].round(2),
-                    })
+                    sim_p90_disp = pd.DataFrame(
+                        {
+                            "Joueur": sim_p90["short_name"].map(decode_wyscout_text),
+                            "Ligue": sim_p90["competition"],
+                            "Clubs": sim_p90["observed_teams"].map(decode_wyscout_text),
+                            "Rôle Tactique": sim_p90["tactical_role"],
+                            "Min. Officielles": sim_p90["official_minutes"].round(0).astype(int),
+                            "Cosinus Per-90": sim_p90["cosine_per90"].round(3),
+                            "Passes prog. / 90": sim_p90["progressive_passes_per90"].round(2),
+                            "Tirs / 90": sim_p90["shots_per90"].round(2),
+                            "Duels déf. / 90": sim_p90["defensive_duels_per90"].round(2),
+                        }
+                    )
 
                     rad_left, rad_right = st.columns([1.05, 1.25])
                     with rad_left:
@@ -2366,7 +3021,9 @@ with tab_scouting:
                                 key=f"per90_radar_cmp_{target_id}_{int(use_intra_league_z)}_{int(only_same_tactical_role)}",
                             )
                             cmp_p90_row = per90_df.loc[per90_df["profile_id"].eq(cand_p90_map[chosen_p90_lbl])].iloc[0]
-                            cmp_clean_name = f"{decode_wyscout_text(cmp_p90_row['short_name'])} ({cmp_p90_row['competition']})"
+                            cmp_clean_name = (
+                                f"{decode_wyscout_text(cmp_p90_row['short_name'])} ({cmp_p90_row['competition']})"
+                            )
                         else:
                             cmp_p90_row, cmp_clean_name = None, None
                         fig_radar = plot_player_comparison_radar(
@@ -2380,19 +3037,23 @@ with tab_scouting:
                     with rad_right:
                         st.markdown("##### Top 10 Profils Similaires (Per-90 & Z-Score ajusté)")
                         dataframe_full_width(sim_p90_disp, hide_index=True, width="stretch")
-                        roles_summary_df = pd.DataFrame([
-                            {
-                                "Ligne": r["positional_line"],
-                                "Rôle Tactique Nommé": r["tactical_role"],
-                                "Effectif": r["count"],
-                                "Traits dominants (/90)": ", ".join(r["signature_traits"]),
-                            }
-                            for r in per90_meta.get("roles", [])
-                        ])
+                        roles_summary_df = pd.DataFrame(
+                            [
+                                {
+                                    "Ligne": r["positional_line"],
+                                    "Rôle Tactique Nommé": r["tactical_role"],
+                                    "Effectif": r["count"],
+                                    "Traits dominants (/90)": ", ".join(r["signature_traits"]),
+                                }
+                                for r in per90_meta.get("roles", [])
+                            ]
+                        )
                         st.markdown("##### Référentiel des 7 Rôles Tactiques (1 806 joueurs ≥ 450 min)")
                         dataframe_full_width(roles_summary_df, hide_index=True, width="stretch")
                 else:
-                    st.info("Ce joueur totalise moins de 450 minutes officielles sur les feuilles de match 2017/18 (seuil requis pour stabiliser les ratios Per-90).")
+                    st.info(
+                        "Ce joueur totalise moins de 450 minutes officielles sur les feuilles de match 2017/18 (seuil requis pour stabiliser les ratios Per-90)."
+                    )
         with st.expander("🧭 Explications du profil — score SHAP et similarité cosinus"):
             scouting_model_path = ROOT / "models/scouting_style.joblib"
             try:
@@ -2468,12 +3129,12 @@ with tab_scouting:
                     height=min(480, max(240, 36 * len(cluster_plot))),
                     alt="Contributions SHAP positives et négatives au score relatif du groupe de style choisi.",
                 )
-                cluster_up = cluster_table.loc[
-                    cluster_table[cluster_contribution_col] > 0
-                ].nlargest(3, cluster_contribution_col)
-                cluster_down = cluster_table.loc[
-                    cluster_table[cluster_contribution_col] < 0
-                ].nsmallest(3, cluster_contribution_col)
+                cluster_up = cluster_table.loc[cluster_table[cluster_contribution_col] > 0].nlargest(
+                    3, cluster_contribution_col
+                )
+                cluster_down = cluster_table.loc[cluster_table[cluster_contribution_col] < 0].nsmallest(
+                    3, cluster_contribution_col
+                )
                 cluster_up_text = ", ".join(cluster_up["Variable"].tolist()) or "aucune caractéristique"
                 cluster_down_text = ", ".join(cluster_down["Variable"].tolist()) or "aucune caractéristique"
                 st.markdown("**Lecture simple — SHAP :**")
@@ -2506,23 +3167,21 @@ with tab_scouting:
                     cos_df = explain_cosine_pair(scouting_model, target[style_features], cand_row, style_features)
                     cos_df["Variable"] = cos_df["feature"].map(style_names_fr).fillna(cos_df["feature"])
                     dataframe_full_width(
-                        cos_df[["Variable", "z_target", "z_candidate", "cosine_contribution"]].rename(
+                        cos_df[["Variable", "z_target", "z_candidate", "cosine_contribution"]]
+                        .rename(
                             columns={
                                 "z_target": "z (cible)",
                                 "z_candidate": "z (similaire)",
                                 "cosine_contribution": "Contribution cosinus",
                             }
-                        ).round(4),
+                        )
+                        .round(4),
                         hide_index=True,
                         width="stretch",
                     )
                     cosine_score = float(cos_df["cosine_contribution"].sum())
-                    cosine_up = cos_df.loc[cos_df["cosine_contribution"] > 0].nlargest(
-                        3, "cosine_contribution"
-                    )
-                    cosine_down = cos_df.loc[cos_df["cosine_contribution"] < 0].nsmallest(
-                        3, "cosine_contribution"
-                    )
+                    cosine_up = cos_df.loc[cos_df["cosine_contribution"] > 0].nlargest(3, "cosine_contribution")
+                    cosine_down = cos_df.loc[cos_df["cosine_contribution"] < 0].nsmallest(3, "cosine_contribution")
                     cosine_up_text = ", ".join(cosine_up["Variable"].tolist()) or "aucune caractéristique"
                     cosine_down_text = ", ".join(cosine_down["Variable"].tolist()) or "aucune caractéristique"
                     st.markdown("**Lecture simple — similarité :**")
@@ -2540,7 +3199,9 @@ with tab_scouting:
                         profiles[style_features],
                         feature_names=style_features,
                     )
-                    global_scout["Variable"] = global_scout["feature"].map(style_names_fr).fillna(global_scout["feature"])
+                    global_scout["Variable"] = (
+                        global_scout["feature"].map(style_names_fr).fillna(global_scout["feature"])
+                    )
                     render_sorted_shap_bar(
                         global_scout,
                         "mean_abs_shap_affinity",
@@ -2548,9 +3209,9 @@ with tab_scouting:
                         "Importance globale SHAP — Groupes de style Scouting",
                     )
                     dataframe_full_width(
-                        global_scout[["Variable", "mean_abs_shap_affinity"]].rename(
-                            columns={"mean_abs_shap_affinity": "SHAP moyen absolu (affinité cluster)"}
-                        ).round(4),
+                        global_scout[["Variable", "mean_abs_shap_affinity"]]
+                        .rename(columns={"mean_abs_shap_affinity": "SHAP moyen absolu (affinité cluster)"})
+                        .round(4),
                         hide_index=True,
                         width="stretch",
                     )
@@ -2563,27 +3224,40 @@ with tab_scouting:
                 st.warning(f"Explication SHAP Scouting indisponible : {exc}")
         st.markdown("#### Fiches biographiques et recherche libre")
     else:
-        st.info("Les profils de performance n'ont pas encore été préparés ou ne correspondent plus aux données locales.")
-    
+        st.info(
+            "Les profils de performance n'ont pas encore été préparés ou ne correspondent plus aux données locales."
+        )
+
     if wyscout_players is not None:
         col_s1, col_s2, col_s3 = st.columns(3)
-        role_filter = col_s1.selectbox("Filtrer par poste :", ["Tous les postes"] + sorted(list(wyscout_players["role"].dropna().unique())))
-        country_filter = col_s2.selectbox("Filtrer par pays :", ["Tous les pays"] + sorted(list(wyscout_players["passport_country"].dropna().unique())))
+        role_filter = col_s1.selectbox(
+            "Filtrer par poste :", ["Tous les postes"] + sorted(list(wyscout_players["role"].dropna().unique()))
+        )
+        country_filter = col_s2.selectbox(
+            "Filtrer par pays :",
+            ["Tous les pays"] + sorted(list(wyscout_players["passport_country"].dropna().unique())),
+        )
         name_search = col_s3.text_input("Recherche par nom de joueur :", "")
-        
+
         filtered_players = wyscout_players.copy()
         if role_filter != "Tous les postes":
             filtered_players = filtered_players[filtered_players["role"] == role_filter]
         if country_filter != "Tous les pays":
             filtered_players = filtered_players[filtered_players["passport_country"] == country_filter]
         if name_search:
-            filtered_players = filtered_players[filtered_players["short_name"].str.contains(name_search, case=False, na=False, regex=False)]
-            
+            filtered_players = filtered_players[
+                filtered_players["short_name"].str.contains(name_search, case=False, na=False, regex=False)
+            ]
+
         dataframe_full_width(
-            filtered_players[["short_name", "role", "passport_country", "birth_date", "height", "weight", "foot"]].head(100),
-            width="stretch"
+            filtered_players[["short_name", "role", "passport_country", "birth_date", "height", "weight", "foot"]].head(
+                100
+            ),
+            width="stretch",
         )
-        st.caption(f"{len(filtered_players):,} joueurs correspondent aux filtres ; {min(len(filtered_players), 100)} lignes affichées.")
+        st.caption(
+            f"{len(filtered_players):,} joueurs correspondent aux filtres ; {min(len(filtered_players), 100)} lignes affichées."
+        )
     else:
         st.info("Données Wyscout en cours de chargement.")
 
@@ -2606,13 +3280,13 @@ with tab_report:
     """)
 
     gbdt_bench_path = (
-        SEASON_REPORTS / "xg_gbdt_benchmark.json"
-        if is_season
-        else WC2022_REPORTS / "xg_gbdt_benchmark.json"
+        SEASON_REPORTS / "xg_gbdt_benchmark.json" if is_season else WC2022_REPORTS / "xg_gbdt_benchmark.json"
     )
     if gbdt_bench_path.is_file():
         gbdt_bench = json.loads(gbdt_bench_path.read_text(encoding="utf-8"))
-        st.markdown("#### Benchmark Non-Linéaire : Régression Logistique vs Gradient Boosting Monotone (`HistGBDT` + Shapley Exact)")
+        st.markdown(
+            "#### Benchmark Non-Linéaire : Régression Logistique vs Gradient Boosting Monotone (`HistGBDT` + Shapley Exact)"
+        )
         st.caption(
             "Confrontation scientifique sur le **même test chronologique réservé** entre le modèle linéaire calibré (`LogisticRegression + Sigmoid`) "
             "et un arbre de Gradient Boosting non-linéaire sous **contraintes de monotonie métier** (`monotonic_cst`) avec traitement natif des valeurs `360` absentes."
@@ -2641,10 +3315,22 @@ with tab_report:
         dataframe_full_width(pd.DataFrame(bench_rows), hide_index=True, width="stretch")
         da = gbdt_bench["domain_monotonicity_audit"]
         bk1, bk2, bk3, bk4 = st.columns(4)
-        bk1.metric("Score de Brier Test (HistGBDT)", f"{gm['reserved_final_test_gbdt_monotone']['brier_score']:.4f}", f"{gm['reserved_final_test_gbdt_monotone']['brier_score'] - gm['reserved_final_test_logistic_calibrated']['brier_score']:+.4f} vs Logistique")
+        bk1.metric(
+            "Score de Brier Test (HistGBDT)",
+            f"{gm['reserved_final_test_gbdt_monotone']['brier_score']:.4f}",
+            f"{gm['reserved_final_test_gbdt_monotone']['brier_score'] - gm['reserved_final_test_logistic_calibrated']['brier_score']:+.4f} vs Logistique",
+        )
         bk2.metric("xG Penalty (108, 40)", f"{da['penalty_spot_xg']:.1%}", "Interaction non-linéaire")
-        bk3.metric("Monotonie Gardien (cône)", "Vérifiée ✓" if da["gk_removal_increases_xg"] else "Non monotone", "xG(sans GK) ≥ xG(avec GK)")
-        bk4.metric("Erreur Shapley Exact (2^M)", f"{da['exact_shapley_reconstruction_error']:.1e}", "Additivité log-odds exacte")
+        bk3.metric(
+            "Monotonie Gardien (cône)",
+            "Vérifiée ✓" if da["gk_removal_increases_xg"] else "Non monotone",
+            "xG(sans GK) ≥ xG(avec GK)",
+        )
+        bk4.metric(
+            "Erreur Shapley Exact (2^M)",
+            f"{da['exact_shapley_reconstruction_error']:.1e}",
+            "Additivité log-odds exacte",
+        )
         st.caption(
             "Les contraintes monotones imposent $\\partial \\text{xG}/\\partial \\text{distance} \\le 0$, $\\partial \\text{xG}/\\partial \\text{angle} \\ge 0$, "
             "$\\partial \\text{xG}/\\partial \\text{defenders\\_in\\_cone} \\le 0$ et $\\partial \\text{xG}/\\partial \\text{gk\\_in\\_cone} \\le 0$, "
@@ -2683,9 +3369,7 @@ with tab_report:
                     if value is None:
                         row[metric_label] = "N/D"
                     elif interval:
-                        row[metric_label] = (
-                            f"{value:.3f} [{interval['lower']:.3f}–{interval['upper']:.3f}]"
-                        )
+                        row[metric_label] = f"{value:.3f} [{interval['lower']:.3f}–{interval['upper']:.3f}]"
                     else:
                         row[metric_label] = f"{value:.3f}"
                 transfer_rows.append(row)
@@ -2704,7 +3388,10 @@ with tab_report:
                 f"Les modèles reproduisent exactement leurs prédictions enregistrées sur leurs tests d'origine avant transfert. "
                 f"Scikit-learn vérifié : {transfer_report['runtime_versions']['scikit_learn']}."
             )
-            st.write("Cadre d'interprétation : " + " ".join(translate_transfer_text(item) for item in transfer_report["limitations"]))
+            st.write(
+                "Cadre d'interprétation : "
+                + " ".join(translate_transfer_text(item) for item in transfer_report["limitations"])
+            )
             st.download_button(
                 "Télécharger le rapport de transfert (JSON)",
                 CROSS_COMPETITION_REPORT_PATH.read_bytes(),
@@ -2745,8 +3432,10 @@ with tab_report:
                 "logistic_360_sigmoid": "Modèle déployé : logistique + 360 + sigmoid",
                 "constant_train_prevalence": "Référence constante (taux de buts train)",
             }
-            st.caption("Protocole chronologique strict : 40 matchs d'entraînement, 11 matchs de calibration sigmoid, "
-                       "et 13 matchs de test final strictement exclus de l'apprentissage et de la calibration.")
+            st.caption(
+                "Protocole chronologique strict : 40 matchs d'entraînement, 11 matchs de calibration sigmoid, "
+                "et 13 matchs de test final strictement exclus de l'apprentissage et de la calibration."
+            )
         elif is_season:
             st.markdown("#### Résultats sur le test chronologique réservé (76 matchs)")
             labels = {
@@ -2754,8 +3443,10 @@ with tab_report:
                 "logistic_sigmoid": "Modèle déployé : logistique + calibration sigmoid",
                 "constant_train_prevalence": "Référence constante (taux de buts train)",
             }
-            st.caption("Protocole chronologique strict : 243 matchs d'entraînement, 61 matchs de calibration, "
-                       "et 76 matchs finaux réservés (2 053 tirs).")
+            st.caption(
+                "Protocole chronologique strict : 243 matchs d'entraînement, 61 matchs de calibration, "
+                "et 76 matchs finaux réservés (2 053 tirs)."
+            )
         else:
             st.markdown("#### Résultats en validation croisée hors match (Leave-One-Match-Out, 10 plis)")
             labels = {
@@ -2771,10 +3462,12 @@ with tab_report:
 
         if is_wc360:
             st.markdown("##### Validation croisée (5-fold GroupKFold) sur la partition d'entraînement (40 matchs)")
-            cv_comp = pd.DataFrame({
-                "Sans 360 (CV entraînement)": evaluation["train_cv"]["metrics_without_360"],
-                "Avec 360 (CV entraînement)": evaluation["train_cv"]["metrics_with_360"],
-            }).T.rename(columns=_metric_cols_fr)
+            cv_comp = pd.DataFrame(
+                {
+                    "Sans 360 (CV entraînement)": evaluation["train_cv"]["metrics_without_360"],
+                    "Avec 360 (CV entraînement)": evaluation["train_cv"]["metrics_with_360"],
+                }
+            ).T.rename(columns=_metric_cols_fr)
             cv_comp.index.name = "Configuration"
             dataframe_full_width(cv_comp.round(4), width="stretch")
 
@@ -2821,7 +3514,9 @@ with tab_report:
                 ref_df = pd.DataFrame(ref_cols).T.rename(columns=_metric_cols_fr).round(4)
                 ref_df.index.name = "Source"
                 dataframe_full_width(ref_df, width="stretch")
-                st.caption("Le modèle StatsBomb est entraîné sur une base propriétaire multi-saisons non publique ; il sert ici de repère de performance sur les mêmes tirs.")
+                st.caption(
+                    "Le modèle StatsBomb est entraîné sur une base propriétaire multi-saisons non publique ; il sert ici de repère de performance sur les mêmes tirs."
+                )
 
         inv = evaluation.get("inventory", {})
         inv_c1, inv_c2, inv_c3, inv_c4 = st.columns(4)
@@ -2871,15 +3566,25 @@ with tab_report:
                 sp.set_color("#334155")
                 if sp_name in ("top", "right"):
                     sp.set_visible(False)
-            ax_cal.legend(facecolor="#0B1220", edgecolor="#334155", labelcolor="#F8FAFC", fontsize=8.5, loc="upper left")
+            ax_cal.legend(
+                facecolor="#0B1220", edgecolor="#334155", labelcolor="#F8FAFC", fontsize=8.5, loc="upper left"
+            )
             fig_cal.tight_layout()
             st.pyplot(fig_cal, clear_figure=True)
             plt.close(fig_cal)
 
-        st.download_button("Télécharger le protocole et les métriques vérifiées (JSON)", METRICS_PATH.read_bytes(),
-                           file_name="xg_evaluation.json", mime="application/json")
+        st.download_button(
+            "Télécharger le protocole et les métriques vérifiées (JSON)",
+            METRICS_PATH.read_bytes(),
+            file_name="xg_evaluation.json",
+            mime="application/json",
+        )
     else:
-        cmd_eval = 'python -m scripts.evaluate_wc2022' if is_wc360 else ('python -m scripts.evaluate_season' if is_season else 'python -m scripts.evaluate_xg')
+        cmd_eval = (
+            "python -m scripts.evaluate_wc2022"
+            if is_wc360
+            else ("python -m scripts.evaluate_season" if is_season else "python -m scripts.evaluate_xg")
+        )
         st.info(f"Évaluation absente ou différente du modèle / corpus courant. Exécutez : `{cmd_eval}`")
     if xg_model is not None:
         with st.expander("🌍 Importance globale SHAP — tirs d'entraînement"):
@@ -2896,7 +3601,9 @@ with tab_report:
                         global_background,
                         feature_names=background_cols,
                     )
-                    global_importance["Variable"] = global_importance["feature"].map(_feature_names_fr).fillna(global_importance["feature"])
+                    global_importance["Variable"] = (
+                        global_importance["feature"].map(_feature_names_fr).fillna(global_importance["feature"])
+                    )
                     render_sorted_shap_bar(
                         global_importance,
                         "mean_abs_shap_log_odds",
@@ -2904,14 +3611,16 @@ with tab_report:
                         "Importance globale SHAP — Modèle xG (tirs train)",
                     )
                     dataframe_full_width(
-                        global_importance[["Variable", "mean_abs_shap_log_odds"]].rename(
-                            columns={"mean_abs_shap_log_odds": "SHAP moyen absolu (log-odds)"}
-                        ).round(4),
+                        global_importance[["Variable", "mean_abs_shap_log_odds"]]
+                        .rename(columns={"mean_abs_shap_log_odds": "SHAP moyen absolu (log-odds)"})
+                        .round(4),
                         hide_index=True,
                         width="stretch",
                     )
                     if not is_chronological:
-                        st.info("Sur l'échantillon de 10 matchs, l'importance globale porte sur les 221 tirs du corpus local.")
+                        st.info(
+                            "Sur l'échantillon de 10 matchs, l'importance globale porte sur les 221 tirs du corpus local."
+                        )
                 except (ValueError, TypeError, KeyError, OSError) as exc:
                     st.warning(f"Importance globale SHAP indisponible : {exc}")
     st.caption(

@@ -19,7 +19,6 @@ import sklearn
 from src.models_xg import FEATURE_COLUMNS
 from src.season_evaluation import bootstrap_matches, metrics
 
-
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "models"
 REPORTS = ROOT / "reports"
@@ -132,11 +131,13 @@ def _load_verified_corpus(key: str):
 
 
 def _score_variant(frame: pd.DataFrame, probabilities, column: str, iterations: int = 1000):
-    scored = pd.DataFrame({
-        "match_id": frame["match_id"].astype(int).to_numpy(),
-        "is_goal": frame["is_goal"].astype(int).to_numpy(),
-        column: np.asarray(probabilities, dtype=float),
-    })
+    scored = pd.DataFrame(
+        {
+            "match_id": frame["match_id"].astype(int).to_numpy(),
+            "is_goal": frame["is_goal"].astype(int).to_numpy(),
+            column: np.asarray(probabilities, dtype=float),
+        }
+    )
     return {
         "metrics": metrics(scored["is_goal"], scored[column]),
         "whole_match_bootstrap_95pct": bootstrap_matches(scored, column=column, iterations=iterations),
@@ -157,9 +158,7 @@ def _transfer(source_key: str, target_key: str, source_assets, target_assets, it
         raise ValueError("The two final test partitions contain overlapping match IDs.")
 
     target = target_frame.loc[target_frame["partition"].eq("test")].copy()
-    numeric = target[FEATURE_COLUMNS + ["x", "y", "is_goal", "shot.statsbomb_xg"]].apply(
-        pd.to_numeric, errors="coerce"
-    )
+    numeric = target[FEATURE_COLUMNS + ["x", "y", "is_goal", "shot.statsbomb_xg"]].apply(pd.to_numeric, errors="coerce")
     valid = np.isfinite(numeric[FEATURE_COLUMNS + ["x", "y", "is_goal"]].to_numpy(dtype=float)).all(axis=1)
     valid &= numeric["x"].between(0, 120).to_numpy() & numeric["y"].between(0, 80).to_numpy()
     valid &= numeric["is_goal"].isin([0, 1]).to_numpy()
@@ -176,9 +175,7 @@ def _transfer(source_key: str, target_key: str, source_assets, target_assets, it
     source_prevalence = float(source_train["is_goal"].mean())
     transferred_probability = model.predict_proba(target[FEATURE_COLUMNS])[:, 1]
     results = {
-        "transferred_source_model": _score_variant(
-            target, transferred_probability, "probability", iterations
-        ),
+        "transferred_source_model": _score_variant(target, transferred_probability, "probability", iterations),
         "source_train_prevalence_constant": _score_variant(
             target, np.full(len(target), source_prevalence), "probability", iterations
         ),
@@ -208,7 +205,9 @@ def _transfer(source_key: str, target_key: str, source_assets, target_assets, it
         "target_heldout_test_matches": len(target_test_ids),
         "target_clean_test_shots": int(len(target)),
         "target_test_goals": int(target["is_goal"].sum()),
-        "target_shots_excluded_for_invalid_geometry_or_label": int(len(target_frame.loc[target_frame["partition"].eq("test")]) - len(target)),
+        "target_shots_excluded_for_invalid_geometry_or_label": int(
+            len(target_frame.loc[target_frame["partition"].eq("test")]) - len(target)
+        ),
         "source_model_native_test_metrics_reference": native_source_test,
         "source_train_goal_prevalence": source_prevalence,
         "variants": results,
@@ -300,33 +299,41 @@ def main():
                 f"{_format_metric(value, 'roc_auc')} | {_format_metric(value, 'brier_score')} | "
                 f"{_format_metric(value, 'log_loss')} |"
             )
-    lines.extend([
-        "",
-        "## Reading this result",
-        "",
-        "The transferred model is evaluated without adapting it to the target competition. The source-train prevalence is a simple probability baseline. StatsBomb xG is provided only as a same-shot provider reference; it is not an independent benchmark because its training data are unknown.",
-        "",
-        "These two seasons provide an initial transfer check, not proof that xG generalizes to all leagues, seasons, or providers. Do not use the target-test scores to select or tune the model.",
-        "Understat was not used in this report.",
-        "",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Reading this result",
+            "",
+            "The transferred model is evaluated without adapting it to the target competition. The source-train prevalence is a simple probability baseline. StatsBomb xG is provided only as a same-shot provider reference; it is not an independent benchmark because its training data are unknown.",
+            "",
+            "These two seasons provide an initial transfer check, not proof that xG generalizes to all leagues, seasons, or providers. Do not use the target-test scores to select or tune the model.",
+            "Understat was not used in this report.",
+            "",
+        ]
+    )
     md_path.write_text("\n".join(lines), encoding="utf-8")
-    print(json.dumps({
-        "status": report["status"],
-        "report": str(json_path.relative_to(ROOT)),
-        "markdown": str(md_path.relative_to(ROOT)),
-        "transfers": [
+    print(
+        json.dumps(
             {
-                "source": item["source_competition"],
-                "target": item["target_competition"],
-                "matches": item["target_heldout_test_matches"],
-                "shots": item["target_clean_test_shots"],
-                "transferred_metrics": item["variants"]["transferred_source_model"]["metrics"],
-                "provider_metrics": item["variants"]["statsbomb_provider_reference_same_rows"]["metrics"],
-            }
-            for item in transfers
-        ],
-    }, ensure_ascii=False, indent=2))
+                "status": report["status"],
+                "report": str(json_path.relative_to(ROOT)),
+                "markdown": str(md_path.relative_to(ROOT)),
+                "transfers": [
+                    {
+                        "source": item["source_competition"],
+                        "target": item["target_competition"],
+                        "matches": item["target_heldout_test_matches"],
+                        "shots": item["target_clean_test_shots"],
+                        "transferred_metrics": item["variants"]["transferred_source_model"]["metrics"],
+                        "provider_metrics": item["variants"]["statsbomb_provider_reference_same_rows"]["metrics"],
+                    }
+                    for item in transfers
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":

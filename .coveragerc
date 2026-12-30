@@ -1,0 +1,16 @@
+[run]
+branch = True
+source = .
+relative_files = True
+omit =
+    .venv/*
+    venv/*
+    tests/*
+    tmp/*
+    data/*
+    open-data/*
+    sample-data/*
+    wyscout_data/*
+    output/*
+    notebooks/*
+    .git/*

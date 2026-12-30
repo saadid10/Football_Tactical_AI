@@ -5,6 +5,7 @@ Tables:
 - watchlist: observations tactiques CRUD (GET / POST / DELETE /watchlist).
 - prediction_logs: historique automatique des inférences IA (POST /predict/xg & /predict/xt).
 """
+
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -16,9 +17,14 @@ import os
 from pathlib import Path
 import secrets
 import sqlite3
+import threading
 from typing import Any, Iterator
 
+from api.config import demo_accounts_enabled, environment
+
 ROOT = Path(__file__).resolve().parents[1]
+_INIT_LOCK = threading.Lock()
+_INITIALIZED_DATABASES: dict[tuple[str, str, bool], int] = {}
 
 
 def get_db_path() -> Path:
@@ -68,16 +74,18 @@ def get_connection() -> Iterator[sqlite3.Connection]:
 
 
 def init_db() -> None:
-    """Create SQLite tables if missing and seed default demo users (admin & analyst)."""
+    """Create SQLite tables; seed demo accounts only in an explicit isolated environment."""
     with get_connection() as conn:
-        conn.executescript(
-            """
+        if os.getenv("FOOTBALL_AI_SQLITE_WAL") == "1":
+            conn.execute("PRAGMA journal_mode=WAL")
+        conn.executescript("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 username TEXT UNIQUE NOT NULL,
                 full_name TEXT NOT NULL,
                 role TEXT NOT NULL CHECK (role IN ('admin', 'analyst')),
                 password_hash TEXT NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1,
                 created_at_utc TEXT NOT NULL
             );
 
@@ -102,10 +110,20 @@ def init_db() -> None:
                 summary TEXT NOT NULL,
                 created_at_utc TEXT NOT NULL
             );
-            """
-        )
+            """)
 
-        # Seed default accounts if not present (idempotent)
+        columns = {row[1] for row in conn.execute("PRAGMA table_info(users)")}
+        if "is_active" not in columns:
+            conn.execute("ALTER TABLE users ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1")
+        if environment() == "production":
+            for username, password in (("admin", "admin123"), ("analyst", "analyst123")):
+                row = conn.execute("SELECT password_hash FROM users WHERE username = ?", (username,)).fetchone()
+                if row and verify_password(password, row[0]):
+                    raise ValueError("Production database contains a known demo account")
+        if not demo_accounts_enabled():
+            return
+
+        # Seed explicit test accounts only (idempotent).
         now_iso = datetime.now(timezone.utc).isoformat()
         default_users = [
             ("admin", "Saad-Eddine ID HAISSOUN (Admin)", "admin", "admin123"),
@@ -116,18 +134,33 @@ def init_db() -> None:
             if not exists:
                 conn.execute(
                     """
-                    INSERT INTO users (username, full_name, role, password_hash, created_at_utc)
+                    INSERT OR IGNORE INTO users (username, full_name, role, password_hash, created_at_utc)
                     VALUES (?, ?, ?, ?, ?)
                     """,
                     (username, full_name, role, hash_password(raw_pwd), now_iso),
                 )
 
 
+def _ensure_db_initialized() -> None:
+    """Initialize a database once per process and file, including test DB switches."""
+    path = get_db_path().resolve()
+    key = (str(path), environment(), demo_accounts_enabled())
+    inode = path.stat().st_ino if path.is_file() else None
+    if inode is not None and _INITIALIZED_DATABASES.get(key) == inode:
+        return
+    with _INIT_LOCK:
+        inode = path.stat().st_ino if path.is_file() else None
+        if inode is not None and _INITIALIZED_DATABASES.get(key) == inode:
+            return
+        init_db()
+        _INITIALIZED_DATABASES[key] = path.stat().st_ino
+
+
 # ==============================================================================
 # USERS QUERIES
 # ==============================================================================
 def get_user_by_username(username: str) -> dict[str, Any] | None:
-    init_db()
+    _ensure_db_initialized()
     with get_connection() as conn:
         row = conn.execute("SELECT * FROM users WHERE username = ?", (username.strip(),)).fetchone()
         return dict(row) if row else None
@@ -163,15 +196,17 @@ def create_user(username: str, full_name: str, password: str, role: str = "analy
 # ==============================================================================
 # WATCHLIST CRUD QUERIES
 # ==============================================================================
-def db_list_watchlist() -> list[dict[str, Any]]:
+def db_list_watchlist(username: str | None = None) -> list[dict[str, Any]]:
     init_db()
     with get_connection() as conn:
         rows = conn.execute(
             """
             SELECT id, item_type, title, reference, note, metric_value, created_by, created_at_utc
             FROM watchlist
+            WHERE (? IS NULL OR created_by = ?)
             ORDER BY created_at_utc DESC
-            """
+            """,
+            (username, username),
         ).fetchall()
         return [dict(r) for r in rows]
 
@@ -198,10 +233,12 @@ def db_add_watchlist_item(item: dict[str, Any]) -> dict[str, Any]:
     return item
 
 
-def db_delete_watchlist_item(item_id: str) -> bool:
+def db_delete_watchlist_item(item_id: str, username: str | None = None) -> bool:
     init_db()
     with get_connection() as conn:
-        cur = conn.execute("DELETE FROM watchlist WHERE id = ?", (item_id,))
+        cur = conn.execute(
+            "DELETE FROM watchlist WHERE id = ? AND (? IS NULL OR created_by = ?)", (item_id, username, username)
+        )
         return cur.rowcount > 0
 
 
@@ -216,7 +253,7 @@ def db_log_prediction(
     summary: str,
     username: str | None = None,
 ) -> int:
-    init_db()
+    _ensure_db_initialized()
     now_iso = datetime.now(timezone.utc).isoformat()
     with get_connection() as conn:
         cur = conn.execute(
@@ -237,7 +274,9 @@ def db_log_prediction(
         return int(cur.lastrowid)
 
 
-def db_list_prediction_logs(limit: int = 50, endpoint: str | None = None) -> list[dict[str, Any]]:
+def db_list_prediction_logs(
+    limit: int = 50, endpoint: str | None = None, username: str | None = None
+) -> list[dict[str, Any]]:
     init_db()
     with get_connection() as conn:
         if endpoint:
@@ -245,21 +284,22 @@ def db_list_prediction_logs(limit: int = 50, endpoint: str | None = None) -> lis
                 """
                 SELECT id, endpoint, model_key, username, input_json, primary_metric, summary, created_at_utc
                 FROM prediction_logs
-                WHERE endpoint = ?
+                WHERE endpoint = ? AND (? IS NULL OR username = ?)
                 ORDER BY id DESC
                 LIMIT ?
                 """,
-                (endpoint, limit),
+                (endpoint, username, username, limit),
             ).fetchall()
         else:
             rows = conn.execute(
                 """
                 SELECT id, endpoint, model_key, username, input_json, primary_metric, summary, created_at_utc
                 FROM prediction_logs
+                WHERE (? IS NULL OR username = ?)
                 ORDER BY id DESC
                 LIMIT ?
                 """,
-                (limit,),
+                (username, username, limit),
             ).fetchall()
         results: list[dict[str, Any]] = []
         for r in rows:

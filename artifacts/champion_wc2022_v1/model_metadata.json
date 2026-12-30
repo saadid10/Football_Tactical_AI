@@ -1,0 +1,61 @@
+{
+  "candidate": "gbdt_s9_monotone",
+  "architecture": "HistGradientBoostingClassifier",
+  "features": [
+    "distance_to_goal",
+    "shot_angle_deg",
+    "is_header",
+    "is_penalty",
+    "defenders_in_cone",
+    "nearest_defender_dist",
+    "opponents_within_3m",
+    "gk_in_cone",
+    "gk_dist_to_goal"
+  ],
+  "feature_count": 9,
+  "feature_types": {
+    "distance_to_goal": "float64 (binary 0/1 for indicators)",
+    "shot_angle_deg": "float64 (binary 0/1 for indicators)",
+    "is_header": "float64 (binary 0/1 for indicators)",
+    "is_penalty": "float64 (binary 0/1 for indicators)",
+    "defenders_in_cone": "float64 (binary 0/1 for indicators)",
+    "nearest_defender_dist": "float64 (binary 0/1 for indicators)",
+    "opponents_within_3m": "float64 (binary 0/1 for indicators)",
+    "gk_in_cone": "float64 (binary 0/1 for indicators)",
+    "gk_dist_to_goal": "float64 (binary 0/1 for indicators)"
+  },
+  "preprocessing": "embedded StandardScaler or SimpleImputer+StandardScaler for logistic; native NaN for GBDT",
+  "calibration": "none",
+  "training_seed": 42,
+  "cv": "GroupKFold(5) by match_id; sigmoid fitted on inner GroupShuffleSplit(20% of outer-fit matches, seed=42+fold)",
+  "dataset_sha256": "ca158ec00879829d8b0f087cb294b9e8c71f98a991ab01650e624b69354f260c",
+  "split_sha256": "4417d354ca0a1996da75c805cefda9fb21ab99c1c25f31e6403669771f5fbf32",
+  "model_sha256": "1787d51e89ec0164a3224e7a79b1704c8c26e2e52933cbc65b5435afe029c870",
+  "model_size_bytes": 119744,
+  "partitions": {
+    "train": {
+      "shots": 871,
+      "matches": 40
+    },
+    "calibration": {
+      "shots": 271,
+      "matches": 11
+    },
+    "test": {
+      "shots": 311,
+      "matches": 13
+    }
+  },
+  "versions": {
+    "python": "3.11.9",
+    "scikit_learn": "1.9.1",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "joblib": "1.6.0",
+    "mlflow": "3.8.3"
+  },
+  "git_commit": "18cd301d8d08ca6352064eaa87a604bba8a03561",
+  "git_dirty": "true",
+  "run_id": "71ce8d5d115149f3b0e79e29c708c94c",
+  "quality_gate": "PASS"
+}

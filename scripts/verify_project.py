@@ -2,10 +2,12 @@
 Verification complete du projet Football Tactical AI.
 Execute depuis la racine du projet : python -m scripts.verify_project
 """
+
 import sys
 import json
 import hashlib
 import traceback
+import subprocess
 from pathlib import Path
 
 if sys.stdout and hasattr(sys.stdout, "reconfigure"):
@@ -18,25 +20,30 @@ PASS = 0
 FAIL = 0
 WARN = 0
 
+
 def ok(msg):
     global PASS
     PASS += 1
     print(f"  [PASS] {msg}")
+
 
 def fail(msg):
     global FAIL
     FAIL += 1
     print(f"  [FAIL] {msg}")
 
+
 def warn(msg):
     global WARN
     WARN += 1
     print(f"  [WARN] {msg}")
 
+
 def section(title):
     print(f"\n{'='*60}")
     print(f"  {title}")
     print(f"{'='*60}")
+
 
 # ===================================================================
 # 1. STRUCTURE DU PROJET
@@ -44,13 +51,23 @@ def section(title):
 section("1. STRUCTURE DU PROJET")
 
 required_files = [
-    "app.py", "README.md", "requirements.txt", ".gitignore",
-    "src/__init__.py", "src/data_loader.py", "src/features.py",
-    "src/models_xg.py", "src/wyscout_loader.py", "src/tracking_loader.py",
+    "app.py",
+    "README.md",
+    "requirements.txt",
+    ".gitignore",
+    "src/__init__.py",
+    "src/data_loader.py",
+    "src/features.py",
+    "src/models_xg.py",
+    "src/wyscout_loader.py",
+    "src/tracking_loader.py",
     "models/xg_baseline.joblib",
-    "reports/metrics_xg.json", "reports/xg_evaluation.json",
-    "reports/xg_calibration.png", "reports/xg_oof_predictions.csv",
-    "scripts/evaluate_xg.py", "scripts/download_statsbomb_starter.py",
+    "reports/metrics_xg.json",
+    "reports/xg_evaluation.json",
+    "reports/xg_calibration.png",
+    "reports/xg_oof_predictions.csv",
+    "scripts/evaluate_xg.py",
+    "scripts/download_statsbomb_starter.py",
     "tests/test_validation.py",
 ]
 for f in required_files:
@@ -75,8 +92,7 @@ if matches_file.is_file():
 else:
     fail("matches/43/106.json introuvable")
 
-expected_match_ids = [3857276, 3869151, 3869152, 3869220, 3869321,
-                      3869354, 3869486, 3869519, 3869552, 3869685]
+expected_match_ids = [3857276, 3869151, 3869152, 3869220, 3869321, 3869354, 3869486, 3869519, 3869552, 3869685]
 
 for mid in expected_match_ids:
     epath = events_dir / f"{mid}.json"
@@ -94,6 +110,7 @@ section("3. CHARGEMENT DES DONNEES (data_loader + features)")
 
 try:
     from src.data_loader import load_match_catalog, load_events
+
     catalog = load_match_catalog()
     ok(f"Catalogue charge : {len(catalog)} matchs")
 
@@ -229,8 +246,10 @@ try:
     eval_path = ROOT / "reports" / "xg_evaluation.json"
     if eval_path.is_file():
         evaluation = json.loads(eval_path.read_text(encoding="utf-8"))
-        ok(f"xg_evaluation.json : {evaluation['inventory']['matches']} matchs, "
-           f"{evaluation['inventory']['shots_evaluated']} tirs evalues")
+        ok(
+            f"xg_evaluation.json : {evaluation['inventory']['matches']} matchs, "
+            f"{evaluation['inventory']['shots_evaluated']} tirs evalues"
+        )
 
         # Verifier que le hash du modele correspond
         model_hash = hashlib.sha256((ROOT / "models" / "xg_baseline.joblib").read_bytes()).hexdigest()
@@ -238,9 +257,11 @@ try:
         if model_hash == saved_hash:
             ok("SHA256 du modele correspond a xg_evaluation.json")
         else:
-            fail(f"SHA256 du modele NE CORRESPOND PAS :\n"
-                 f"  modele actuel : {model_hash[:16]}...\n"
-                 f"  xg_evaluation : {saved_hash[:16]}...")
+            fail(
+                f"SHA256 du modele NE CORRESPOND PAS :\n"
+                f"  modele actuel : {model_hash[:16]}...\n"
+                f"  xg_evaluation : {saved_hash[:16]}..."
+            )
 
         # Verifier OOF predictions
         oof_path = ROOT / "reports" / "xg_oof_predictions.csv"
@@ -265,6 +286,7 @@ section("6. DONNEES WYSCOUT")
 
 try:
     from src.wyscout_loader import load_wyscout_players, load_wyscout_teams
+
     players = load_wyscout_players()
     teams = load_wyscout_teams()
     ok(f"Wyscout joueurs : {len(players)}")
@@ -298,6 +320,7 @@ section("7. DONNEES METRICA TRACKING")
 
 try:
     from src.tracking_loader import load_metrica_frame, available_metrica_games
+
     games = available_metrica_games()
     ok(f"Matchs Metrica disponibles : {games}")
 
@@ -330,21 +353,20 @@ except Exception as e:
 # ===================================================================
 section("8. GIT STATUS")
 
-import subprocess
 try:
     result = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, cwd=str(ROOT))
-    lines = [l for l in result.stdout.strip().split("\n") if l.strip()]
+    lines = [line for line in result.stdout.strip().split("\n") if line.strip()]
     if len(lines) == 0:
         ok("Working directory clean (pas de changements non commites)")
     else:
         warn(f"{len(lines)} fichier(s) modifie(s) ou non suivi(s) :")
-        for l in lines[:10]:
-            print(f"    {l}")
+        for line in lines[:10]:
+            print(f"    {line}")
         if len(lines) > 10:
             print(f"    ... et {len(lines) - 10} de plus")
 
     result2 = subprocess.run(["git", "log", "--oneline", "-5"], capture_output=True, text=True, cwd=str(ROOT))
-    print(f"\n  Derniers commits :")
+    print("\n  Derniers commits :")
     for line in result2.stdout.strip().split("\n"):
         print(f"    {line}")
 
@@ -365,13 +387,14 @@ section("9. VERIFICATION IMPORTS app.py")
 try:
     # Verifier que tous les imports fonctionnent
     import importlib
-    for mod_name in ["src.data_loader", "src.features", "src.models_xg",
-                     "src.wyscout_loader", "src.tracking_loader"]:
+
+    for mod_name in ["src.data_loader", "src.features", "src.models_xg", "src.wyscout_loader", "src.tracking_loader"]:
         importlib.import_module(mod_name)
         ok(f"Import {mod_name} OK")
 
     # Tester import de app.py en entier (sans lancer Streamlit)
     import ast
+
     app_source = (ROOT / "app.py").read_text(encoding="utf-8")
     tree = ast.parse(app_source)
     ok("app.py parse (syntaxe Python valide)")
@@ -409,6 +432,7 @@ section("11. EXPECTED THREAT (prototype descriptif)")
 try:
     import numpy as np
     from src.artifacts import load_verified_report
+
     xt = load_verified_report(ROOT / "reports/xt_model.json", events_dir, catalog.match_id)
     if xt is None:
         fail("Modele xT absent ou different du corpus courant")
@@ -440,6 +464,7 @@ section("12. PROFILS SAISONNIERS ET VORONOI")
 try:
     from src.scouting import load_scouting_bundle
     from src.spatial import bounded_voronoi
+
     bundle = load_scouting_bundle(ROOT)
     if bundle is None:
         fail("Profils de scouting absents ou differents des sources actuelles")
@@ -466,7 +491,7 @@ except Exception as e:
     fail(f"Erreur profils/Voronoi : {e}")
 
 print(f"\n{'='*60}")
-print(f"  RESULTAT FINAL")
+print("  RESULTAT FINAL")
 print(f"{'='*60}")
 print(f"  PASS : {PASS}")
 print(f"  FAIL : {FAIL}")

@@ -47,7 +47,7 @@ def test_slugify_and_team_clustering():
         11: np.array([118.0, 118.0, 74.0]),
         12: np.array([115.0, 120.0, 78.0]),
         99: np.array([205.0, 118.0, 195.0]),  # Yellow GK
-        77: np.array([185.0, 68.0, 108.0]),   # Cyan referee outlier
+        77: np.array([185.0, 68.0, 108.0]),  # Cyan referee outlier
     }
     xs = {1: 92.0, 2: 96.0, 3: 101.0, 10: 103.0, 11: 105.0, 12: 100.0, 99: 117.5, 77: 85.0}
     ys = {1: 30.0, 2: 45.0, 3: 38.0, 10: 36.0, 11: 42.0, 12: 50.0, 99: 40.0, 77: 35.0}
@@ -132,10 +132,7 @@ def test_viterbi_ball_tracker_rejects_penalty_spot_and_interpolates_gaps():
 
 def test_viterbi_ball_tracker_penalizes_stationary_center_spot_mark():
     # Static high-confidence false mark at (60.0, 40.0) on every frame vs real moving ball (80 -> 92)
-    raw = [
-        [(0.95, 60.0, 40.0), (0.65, 80.0 + i * 1.5, 45.0)]
-        for i in range(9)
-    ]
+    raw = [[(0.95, 60.0, 40.0), (0.65, 80.0 + i * 1.5, 45.0)] for i in range(9)]
     track = extract_clean_ball_track(raw, fps=25.0)
     assert all(pt is not None for pt in track)
     assert all(pt[0] >= 79.0 for pt in track if pt is not None)

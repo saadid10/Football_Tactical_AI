@@ -7,6 +7,7 @@ exporting companion non-linear monotonic models and reserved-test benchmark repo
   - reports/wc_2022/xg_gbdt_benchmark.json
   - reports/epl_2015_16/xg_gbdt_benchmark.json
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -14,7 +15,6 @@ import json
 from pathlib import Path
 
 import joblib
-import numpy as np
 import pandas as pd
 
 from src.data_loader import ROOT
@@ -71,28 +71,36 @@ def run_corpus_benchmark(
     raw_log_metrics = log_eval["metrics"][raw_log_key]
 
     # Tactical counterfactual sanity audit (Penalty & Open-Goal Monotonicity)
-    pen_row = pd.DataFrame([{
-        "distance_to_goal": 12.0,
-        "shot_angle_deg": 36.87,
-        "is_header": 0.0,
-        "is_penalty": 1.0,
-        "defenders_in_cone": 0.0,
-        "nearest_defender_dist": 9.5,
-        "opponents_within_3m": 0.0,
-        "gk_in_cone": 1.0,
-        "gk_dist_to_goal": 0.4,
-    }])[feat_cols]
-    open_play_gk_in = pd.DataFrame([{
-        "distance_to_goal": 12.0,
-        "shot_angle_deg": 36.87,
-        "is_header": 0.0,
-        "is_penalty": 0.0,
-        "defenders_in_cone": 1.0,
-        "nearest_defender_dist": 2.4,
-        "opponents_within_3m": 1.0,
-        "gk_in_cone": 1.0,
-        "gk_dist_to_goal": 2.2,
-    }])[feat_cols]
+    pen_row = pd.DataFrame(
+        [
+            {
+                "distance_to_goal": 12.0,
+                "shot_angle_deg": 36.87,
+                "is_header": 0.0,
+                "is_penalty": 1.0,
+                "defenders_in_cone": 0.0,
+                "nearest_defender_dist": 9.5,
+                "opponents_within_3m": 0.0,
+                "gk_in_cone": 1.0,
+                "gk_dist_to_goal": 0.4,
+            }
+        ]
+    )[feat_cols]
+    open_play_gk_in = pd.DataFrame(
+        [
+            {
+                "distance_to_goal": 12.0,
+                "shot_angle_deg": 36.87,
+                "is_header": 0.0,
+                "is_penalty": 0.0,
+                "defenders_in_cone": 1.0,
+                "nearest_defender_dist": 2.4,
+                "opponents_within_3m": 1.0,
+                "gk_in_cone": 1.0,
+                "gk_dist_to_goal": 2.2,
+            }
+        ]
+    )[feat_cols]
     open_play_gk_out = open_play_gk_in.copy()
     if uses_360:
         open_play_gk_out["gk_in_cone"] = 0.0

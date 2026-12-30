@@ -1,20 +1,17 @@
 """Functional checks of the World Cup 2022 (+ StatsBomb 360) dashboard integration."""
+
 import json
 from pathlib import Path
 import sys
 import tempfile
 
 import matplotlib
+
 matplotlib.use("Agg")
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
-
-from mplsoccer import Pitch
-from streamlit.testing.v1 import AppTest
-from src.data_loader import load_match_catalog
-from src.season_corpus import sha256
 
 WC_CORPUS = ROOT / "data/corpora/wc_2022"
 WC_REPORTS = ROOT / "reports/wc_2022"
@@ -30,6 +27,10 @@ def widget(app, label):
 
 
 def main():
+    from streamlit.testing.v1 import AppTest
+    from src.data_loader import load_match_catalog
+    from src.season_corpus import sha256
+
     app_sig = sha256(ROOT / "app.py")
     app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60).run()
     healthy(app)
@@ -80,8 +81,9 @@ def main():
             shot_sel.select(no_360_opts[0]).run()
             healthy(app)
             assert any("Aucune capture StatsBomb 360 disponible" in info.value for info in app.info)
-            no_360_shot = next(option for option in widget(app, "Choisir le tir à expliquer :").options
-                               if "Tajon Buchanan" in option)
+            no_360_shot = next(
+                option for option in widget(app, "Choisir le tir à expliquer :").options if "Tajon Buchanan" in option
+            )
             widget(app, "Choisir le tir à expliquer :").select(no_360_shot).run()
             healthy(app)
             assert any(item.label == "xG du tir expliqué" for item in app.metric)
@@ -90,8 +92,7 @@ def main():
     global_checkbox = next(item for item in app.checkbox if item.key.startswith("global_shap_"))
     global_checkbox.set_value(True).run()
     healthy(app)
-    assert any(table.value.columns.tolist() == ["Variable", "SHAP moyen absolu (log-odds)"]
-               for table in app.dataframe)
+    assert any(table.value.columns.tolist() == ["Variable", "SHAP moyen absolu (log-odds)"] for table in app.dataframe)
     print("OK: local and global SHAP explanations use the WC training partition", flush=True)
 
     # Switch to all 3 corpora and verify clean isolation
@@ -105,15 +106,19 @@ def main():
     print("OK: switching cleanly between Demo (10), WC 2022 + 360 (64), and EPL (380)", flush=True)
 
     # Stale WC 2022 report fallback check
-    source = (ROOT / "app.py").read_text(encoding="utf-8").replace(
-        "ROOT = Path(__file__).resolve().parent", f"ROOT = Path({str(ROOT)!r})"
+    source = (
+        (ROOT / "app.py")
+        .read_text(encoding="utf-8")
+        .replace("ROOT = Path(__file__).resolve().parent", f"ROOT = Path({str(ROOT)!r})")
     )
     with tempfile.TemporaryDirectory(prefix="wc360-stale-") as tmpdir:
         rep = json.loads((WC_REPORTS / "xg_evaluation.json").read_text(encoding="utf-8"))
         rep["deployment_model"]["sha256"] = "tampered"
         stale_path = Path(tmpdir) / "stale_wc.json"
         stale_path.write_text(json.dumps(rep), encoding="utf-8")
-        stale_src = source.replace("METRICS_PATH = WC2022_REPORTS / 'xg_evaluation.json'", f"METRICS_PATH = Path({str(stale_path)!r})")
+        stale_src = source.replace(
+            "METRICS_PATH = WC2022_REPORTS / 'xg_evaluation.json'", f"METRICS_PATH = Path({str(stale_path)!r})"
+        )
         stale_app = AppTest.from_string(stale_src, default_timeout=60).run()
         next(r for r in stale_app.radio if r.key == "active_corpus").set_value(wc_opt).run()
         healthy(stale_app)

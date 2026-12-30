@@ -71,9 +71,7 @@ def test_xg_shap_summary_labels_binary_values_and_separates_imputed_context():
 
     summary = summarize_xg_contributions(names, values, contributions, labels)
 
-    assert summary["increase"] == (
-        "Tir de la tête [0 — pied / autre] (+0.210 log-odds)",
-    )
+    assert summary["increase"] == ("Tir de la tête [0 — pied / autre] (+0.210 log-odds)",)
     assert summary["decrease"] == (
         "Distance au but [14.000] (-0.120 log-odds)",
         "Penalty [0 — hors penalty] (-0.080 log-odds)",
@@ -151,10 +149,14 @@ def test_scouting_cluster_shap_and_cosine_decomposition_are_exact():
         profiles, metadata = bundle
         real_model = joblib.load(root / "models/scouting_style.joblib")
         target = profiles.iloc[[0]]
-        real_expl = explain_scouting_cluster(real_model, profiles[STYLE_FEATURES], target[STYLE_FEATURES], STYLE_FEATURES)
+        real_expl = explain_scouting_cluster(
+            real_model, profiles[STYLE_FEATURES], target[STYLE_FEATURES], STYLE_FEATURES
+        )
         assert real_expl.assigned_cluster == int(target["cluster"].iloc[0])
         assert real_expl.reconstructed_score == pytest.approx(real_expl.predicted_score, abs=1e-9)
         matches = similar_players(profiles, metadata, target["profile_id"].iloc[0], top_n=1)
         cand = profiles.loc[profiles["profile_id"].eq(matches["profile_id"].iloc[0]), STYLE_FEATURES]
         real_cos = explain_cosine_pair(real_model, target[STYLE_FEATURES], cand, STYLE_FEATURES)
-        assert float(real_cos["cosine_contribution"].sum()) == pytest.approx(float(matches["cosine_similarity"].iloc[0]), abs=1e-9)
+        assert float(real_cos["cosine_contribution"].sum()) == pytest.approx(
+            float(matches["cosine_similarity"].iloc[0]), abs=1e-9
+        )

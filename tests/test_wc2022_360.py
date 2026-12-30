@@ -8,7 +8,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.artifacts import load_verified_report
+from src.artifacts import load_verified_report, resolve_report_path
 from src.data_loader import ROOT
 from src.features_360 import (
     FEATURE_COLUMNS_360,
@@ -38,17 +38,29 @@ class ThreeSixtyFeatureTests(unittest.TestCase):
                     "freeze_frame": [
                         {"teammate": True, "actor": True, "keeper": False, "location": [108.0, 40.0]},
                         {"teammate": True, "actor": False, "keeper": False, "location": [110.0, 30.0]},
-                        {"teammate": False, "actor": False, "keeper": False, "location": [114.0, 40.0]},  # inside cone, d=6
-                        {"teammate": False, "actor": False, "keeper": False, "location": [109.0, 41.0]},  # d=sqrt(2) <= 3
+                        {
+                            "teammate": False,
+                            "actor": False,
+                            "keeper": False,
+                            "location": [114.0, 40.0],
+                        },  # inside cone, d=6
+                        {
+                            "teammate": False,
+                            "actor": False,
+                            "keeper": False,
+                            "location": [109.0, 41.0],
+                        },  # d=sqrt(2) <= 3
                         {"teammate": False, "actor": False, "keeper": True, "location": [119.0, 40.0]},
                     ],
                 }
             ]
             (root / "three-sixty" / "10.json").write_text(json.dumps(frames), encoding="utf-8")
-            shots = pd.DataFrame([
-                {"id": "s1", "match_id": 10, "x": 108.0, "y": 40.0},
-                {"id": "s_missing", "match_id": 10, "x": 105.0, "y": 35.0},
-            ])
+            shots = pd.DataFrame(
+                [
+                    {"id": "s1", "match_id": 10, "x": 108.0, "y": 40.0},
+                    {"id": "s_missing", "match_id": 10, "x": 105.0, "y": 35.0},
+                ]
+            )
             enriched = extract_360_shot_context(shots, statsbomb_root=root)
             self.assertEqual(enriched["has_360"].tolist(), [1, 0])
             self.assertEqual(enriched.loc[0, "defenders_in_cone"], 1.0)
@@ -64,19 +76,21 @@ class ThreeSixtyFeatureTests(unittest.TestCase):
         rows = []
         for match_id in [1, 2, 3, 4]:
             for i in range(15):
-                rows.append({
-                    "match_id": match_id,
-                    "distance_to_goal": 10.0 + i,
-                    "shot_angle_deg": 45.0 - i,
-                    "is_header": i % 2,
-                    "is_penalty": 0,
-                    "defenders_in_cone": np.nan if i == 0 else float(i % 3),
-                    "nearest_defender_dist": np.nan if i == 0 else float(1.5 + i * 0.4),
-                    "opponents_within_3m": np.nan if i == 0 else float(i % 2),
-                    "gk_in_cone": np.nan if i == 1 else 1.0,
-                    "gk_dist_to_goal": np.nan if i == 1 else float(rng.uniform(0.5, 4.0)),
-                    "is_goal": int(i < 3),
-                })
+                rows.append(
+                    {
+                        "match_id": match_id,
+                        "distance_to_goal": 10.0 + i,
+                        "shot_angle_deg": 45.0 - i,
+                        "is_header": i % 2,
+                        "is_penalty": 0,
+                        "defenders_in_cone": np.nan if i == 0 else float(i % 3),
+                        "nearest_defender_dist": np.nan if i == 0 else float(1.5 + i * 0.4),
+                        "opponents_within_3m": np.nan if i == 0 else float(i % 2),
+                        "gk_in_cone": np.nan if i == 1 else 1.0,
+                        "gk_dist_to_goal": np.nan if i == 1 else float(rng.uniform(0.5, 4.0)),
+                        "is_goal": int(i < 3),
+                    }
+                )
         df = pd.DataFrame(rows)
         train = df[df.match_id.isin([1, 2])]
         cal = df[df.match_id.isin([3, 4])]
@@ -101,9 +115,13 @@ class ThreeSixtyFeatureTests(unittest.TestCase):
             }
             rpath = root / "report.json"
             rpath.write_text(json.dumps(report), encoding="utf-8")
-            self.assertIsNotNone(load_verified_report(rpath, root / "events", [1], three_sixty_directory=root / "three-sixty"))
+            self.assertIsNotNone(
+                load_verified_report(rpath, root / "events", [1], three_sixty_directory=root / "three-sixty")
+            )
             (root / "three-sixty/1.json").write_bytes(b"[{}]")
-            self.assertIsNone(load_verified_report(rpath, root / "events", [1], three_sixty_directory=root / "three-sixty"))
+            self.assertIsNone(
+                load_verified_report(rpath, root / "events", [1], three_sixty_directory=root / "three-sixty")
+            )
 
     def test_exported_wc2022_360_artifacts_reproduce_metrics(self):
         reports_dir = ROOT / "reports/wc_2022"
@@ -115,10 +133,15 @@ class ThreeSixtyFeatureTests(unittest.TestCase):
         features = pd.read_csv(reports_dir / "shots_features_360.csv")
         self.assertEqual(len(features), report["inventory"]["shots_evaluated"])
         self.assertEqual(len(preds), report["inventory"]["partitions"]["test"]["shots"])
-        model = joblib.load(ROOT / report["deployment_model"]["path"])
+        model = joblib.load(resolve_report_path(ROOT, report["deployment_model"]["path"]))
         held = preds[["id"]].merge(features, on="id", validate="one_to_one")
-        np.testing.assert_allclose(model.predict_proba(held[FEATURE_COLUMNS_360])[:, 1], preds["logistic_360_sigmoid"], atol=1e-12)
-        self.assertEqual(sha256(ROOT / report["deployment_model"]["path"]), report["deployment_model"]["sha256"])
+        np.testing.assert_allclose(
+            model.predict_proba(held[FEATURE_COLUMNS_360])[:, 1], preds["logistic_360_sigmoid"], atol=1e-12
+        )
+        self.assertEqual(
+            sha256(resolve_report_path(ROOT, report["deployment_model"]["path"])),
+            report["deployment_model"]["sha256"],
+        )
         for variant, expected in report["metrics"].items():
             reproduced = metrics(preds["is_goal"], preds[variant])
             for k, v in expected.items():

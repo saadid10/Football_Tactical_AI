@@ -4,6 +4,7 @@ Run from the project root: python -m scripts.evaluate_xg
 Every held-out shot is predicted by a model trained on other matches only.
 The exported deployment model is subsequently refit on all available shots.
 """
+
 import hashlib
 import json
 from datetime import datetime, timezone
@@ -52,12 +53,17 @@ def evaluate_grouped(shots):
             model = train_baseline_xg(X.iloc[train], y.iloc[train], class_weight=weight)
             predictions[name][test] = model.predict_proba(X.iloc[test])[:, 1]
         predictions["constant_train_prevalence"][test] = float(y.iloc[train].mean())
-        folds.append({
-            "train_match_ids": train_matches, "test_match_ids": test_matches,
-            "train_shots": len(train), "test_shots": len(test),
-            "train_goals": int(y.iloc[train].sum()), "test_goals": int(y.iloc[test].sum()),
-            "metrics": {name: probability_metrics(y.iloc[test], p[test]) for name, p in predictions.items()},
-        })
+        folds.append(
+            {
+                "train_match_ids": train_matches,
+                "test_match_ids": test_matches,
+                "train_shots": len(train),
+                "test_shots": len(test),
+                "train_goals": int(y.iloc[train].sum()),
+                "test_goals": int(y.iloc[test].sum()),
+                "metrics": {name: probability_metrics(y.iloc[test], p[test]) for name, p in predictions.items()},
+            }
+        )
     if not all(np.isfinite(p).all() for p in predictions.values()):
         raise AssertionError("Incomplete out-of-fold predictions.")
     result = {
@@ -85,9 +91,14 @@ def run_pipeline():
     result, predictions, X, y = evaluate_grouped(shots)
     result["created_at_utc"] = datetime.now(timezone.utc).isoformat()
     result["inventory"] = {
-        "matches": len(catalog), "events": sum(len(e) for e in events),
-        "shots_extracted": len(shots), "shots_evaluated": len(y), "shots_dropped": len(shots) - len(y),
-        "goals": int(y.sum()), "players": len(load_wyscout_players()), "teams": len(load_wyscout_teams()),
+        "matches": len(catalog),
+        "events": sum(len(e) for e in events),
+        "shots_extracted": len(shots),
+        "shots_evaluated": len(y),
+        "shots_dropped": len(shots) - len(y),
+        "goals": int(y.sum()),
+        "players": len(load_wyscout_players()),
+        "teams": len(load_wyscout_teams()),
         "statsbomb_360_files": len(list((ROOT / "open-data/data/three-sixty").glob("*.json"))),
     }
     result["matches"] = json.loads(catalog[["match_id", "label"]].to_json(orient="records"))
@@ -96,39 +107,60 @@ def run_pipeline():
     }
     model = train_baseline_xg(X, y)
     model_path = save_model(model)
-    result["deployment_model"] = {"path": str(model_path.relative_to(ROOT)), "sha256": file_sha256(model_path),
-                                  "training_shots": len(y), "evaluation_is_out_of_fold": True}
+    result["deployment_model"] = {
+        "path": str(model_path.relative_to(ROOT)),
+        "sha256": file_sha256(model_path),
+        "training_shots": len(y),
+        "evaluation_is_out_of_fold": True,
+    }
     predictions.to_csv(reports / "xg_oof_predictions.csv", index=False)
 
     # Calibration is examined descriptively; no calibrator is fit on held-out labels.
     import matplotlib
+
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+
     fig, ax = plt.subplots(figsize=(7, 5))
     ax.plot([0, 1], [0, 1], "k--", label="Ideal")
     result["calibration_bins"] = {}
     for name in ["logistic", "logistic_balanced"]:
         observed, predicted = calibration_curve(y, predictions[name], n_bins=4, strategy="quantile")
         ax.plot(predicted, observed, "o-", label=name)
-        result["calibration_bins"][name] = {"mean_predicted": predicted.tolist(), "fraction_positive": observed.tolist()}
-    ax.set(xlabel="Mean predicted probability (held-out matches)", ylabel="Observed goal fraction",
-           title=f"xG calibration: exploratory, {len(y)} shots", xlim=(0, 1), ylim=(0, 1))
+        result["calibration_bins"][name] = {
+            "mean_predicted": predicted.tolist(),
+            "fraction_positive": observed.tolist(),
+        }
+    ax.set(
+        xlabel="Mean predicted probability (held-out matches)",
+        ylabel="Observed goal fraction",
+        title=f"xG calibration: exploratory, {len(y)} shots",
+        xlim=(0, 1),
+        ylim=(0, 1),
+    )
     ax.legend()
     fig.tight_layout()
     fig.savefig(reports / "xg_calibration.png", dpi=160)
     plt.close(fig)
-    (reports / "xg_evaluation.json").write_text(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+    (reports / "xg_evaluation.json").write_text(
+        json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8"
+    )
     # Keep the earlier filename usable, with the same protocol and no stale scores.
     in_sample, _ = evaluate_xg_model(model, X, y)
     primary = result["metrics"]["logistic"]
     constant = result["metrics"]["constant_train_prevalence"]
-    compatible = {**{f"in_sample_{k}": v for k, v in in_sample.items()},
-                  **{f"cv_{k}": v for k, v in primary.items()},
-                  "constant_baseline_brier": constant["brier_score"],
-                  "constant_baseline_log_loss": constant["log_loss"],
-                  "protocol": result["protocol"], "n_samples": len(y), "n_goals": int(y.sum()),
-                  "goal_rate": float(y.mean()), "source": "xg_evaluation.json",
-                  "model_sha256": result["deployment_model"]["sha256"]}
+    compatible = {
+        **{f"in_sample_{k}": v for k, v in in_sample.items()},
+        **{f"cv_{k}": v for k, v in primary.items()},
+        "constant_baseline_brier": constant["brier_score"],
+        "constant_baseline_log_loss": constant["log_loss"],
+        "protocol": result["protocol"],
+        "n_samples": len(y),
+        "n_goals": int(y.sum()),
+        "goal_rate": float(y.mean()),
+        "source": "xg_evaluation.json",
+        "model_sha256": result["deployment_model"]["sha256"],
+    }
     (reports / "metrics_xg.json").write_text(json.dumps(compatible, indent=2, allow_nan=False), encoding="utf-8")
     return result
 

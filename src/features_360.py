@@ -1,4 +1,5 @@
 """StatsBomb 360 spatial context extraction for shots and freeze-frame inspection."""
+
 import json
 import math
 from pathlib import Path
@@ -96,9 +97,7 @@ def _summarize_shot_frame(sx: float, sy: float, frame: dict | None) -> dict:
             continue
 
         visible_opponents += 1
-        in_cone = point_in_triangle(
-            px, py, sx, sy, GOAL_X, GOAL_POST_LEFT, GOAL_X, GOAL_POST_RIGHT
-        )
+        in_cone = point_in_triangle(px, py, sx, sy, GOAL_X, GOAL_POST_LEFT, GOAL_X, GOAL_POST_RIGHT)
         if player.get("keeper"):
             gk_dist_to_goal = math.hypot(GOAL_X - px, GOAL_Y_CENTER - py)
             gk_in_cone = 1.0 if in_cone else 0.0

@@ -2,6 +2,7 @@
 
 No new document is opened. Compile the saved .tex with the desktop editor.
 """
+
 import json
 import re
 from pathlib import Path
@@ -15,9 +16,23 @@ def french(value, digits=4):
 
 
 def escape(text):
-    mapping = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#",
-               "_": r"\_", "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}", "^": r"\textasciicircum{}",
-               "→": r"\ensuremath{\rightarrow}", "×": r"\ensuremath{\times}", "’": "'", "–": "--", "—": "---"}
+    mapping = {
+        "\\": r"\textbackslash{}",
+        "&": r"\&",
+        "%": r"\%",
+        "$": r"\$",
+        "#": r"\#",
+        "_": r"\_",
+        "{": r"\{",
+        "}": r"\}",
+        "~": r"\textasciitilde{}",
+        "^": r"\textasciicircum{}",
+        "→": r"\ensuremath{\rightarrow}",
+        "×": r"\ensuremath{\times}",
+        "’": "'",
+        "–": "--",
+        "—": "---",
+    }
     return "".join(mapping.get(c, c) for c in text)
 
 
@@ -56,10 +71,19 @@ def latex_body(markdown):
             widths = [0.22, 0.34, 0.34] if count == 3 else [0.90 / count] * count
             columns = "".join(r">{\raggedright\arraybackslash}p{" + str(w) + r"\textwidth}" for w in widths)
             header = " & ".join(r"\textbf{" + inline(c) + "}" for c in rows[0]) + r" \\"
-            output.extend([r"\begin{longtable}{" + columns + "}", r"\toprule", header,
-                           r"\midrule\endfirsthead", r"\toprule", header, r"\midrule\endhead",
-                           r"\midrule\multicolumn{" + str(count) + r"}{r}{\small Suite à la page suivante}\endfoot",
-                           r"\bottomrule\endlastfoot"])
+            output.extend(
+                [
+                    r"\begin{longtable}{" + columns + "}",
+                    r"\toprule",
+                    header,
+                    r"\midrule\endfirsthead",
+                    r"\toprule",
+                    header,
+                    r"\midrule\endhead",
+                    r"\midrule\multicolumn{" + str(count) + r"}{r}{\small Suite à la page suivante}\endfoot",
+                    r"\bottomrule\endlastfoot",
+                ]
+            )
             output.extend(" & ".join(inline(c) for c in row) + r" \\" for row in rows[1:])
             output.append(r"\end{longtable}")
             continue
@@ -90,8 +114,9 @@ def generate():
     xt = json.loads(xt_path.read_text(encoding="utf-8")) if xt_path.is_file() else None
     audit_path = ROOT / "reports/progress_audit_2026_11_23.json"
     audit = json.loads(audit_path.read_text(encoding="utf-8")) if audit_path.is_file() else None
-    lr, balanced, constant = (report["metrics"][name] for name in
-                              ["logistic", "logistic_balanced", "constant_train_prevalence"])
+    lr, balanced, constant = (
+        report["metrics"][name] for name in ["logistic", "logistic_balanced", "constant_train_prevalence"]
+    )
     match_rows = "\n".join(f"| {m['match_id']} | {m['label'].replace('|', ':')} |" for m in report["matches"])
     body = f"""## Présentation et problématique
 
@@ -282,7 +307,9 @@ Le corpus fournit **{xt['actions_used']} actions**, dont **{xt['move_attempts']}
 Le dashboard affiche la carte xT, les contributions nettes par joueur sur le match sélectionné et un réseau de passes pondéré par les gains xT positifs. Les exports sont `reports/xt_model.json`, `reports/xt_scored_moves.csv` et `reports/xt_player_totals.csv`. La méthode de référence est le tutoriel officiel mplsoccer « Expected threat » ; son URL est conservée dans le modèle exporté et dans `src/models_xt.py`.
 
 """
-        body = body.replace("## Protocole d'évaluation reproductible", xt_section + "## Protocole d'évaluation reproductible")
+        body = body.replace(
+            "## Protocole d'évaluation reproductible", xt_section + "## Protocole d'évaluation reproductible"
+        )
     if scouting is not None:
         scouting_section = f"""## Profils de saison, clustering et similarité ajoutés
 
@@ -307,7 +334,9 @@ Ce modèle représente une occupation géométrique instantanée dans les unité
 """
         body = body.replace("## Limites et risques maîtrisés", scouting_section + "## Limites et risques maîtrisés")
     if audit is not None:
-        rows = "\n".join(f"| Module {m['module']} : {m['name']} | {french(m['completion_percent'], 0)} % |" for m in audit['modules'])
+        rows = "\n".join(
+            f"| Module {m['module']} : {m['name']} | {french(m['completion_percent'], 0)} % |" for m in audit["modules"]
+        )
         audit_section = f"""## Confrontation au cahier des charges et avancement estimé
 
 Source : `Cahier_des_charges_Projet_Football_IADATA.pdf`, six pages, fourni le 23 novembre. Les exigences fonctionnelles figurent aux pages 3 et 4, la validation à la page 5 et le planning à la page 6.
@@ -340,16 +369,21 @@ Le planning prévoit dix semaines, dont S1–2 pour la collecte, S3–5 pour les
     # French number grouping inside prose and cells.
     for number in [inventory["events"], inventory["players"]]:
         body = body.replace(f"{number:,}", f"{number:,}".replace(",", " "))
-    REPORT.with_suffix(".md").write_text("# Rapport d'avancement — Football Tactical AI\n\n"
-                                         "**Capstone · Version consolidée du 23 novembre 2026**\n\n" + body, encoding="utf-8")
+    REPORT.with_suffix(".md").write_text(
+        "# Rapport d'avancement — Football Tactical AI\n\n"
+        "**Capstone · Version consolidée du 23 novembre 2026**\n\n" + body,
+        encoding="utf-8",
+    )
     # Retain the open document's existing packages, layout, title and author block.
     existing = REPORT.with_suffix(".tex").read_text(encoding="utf-8")
     preamble = existing.split(r"\begin{document}")[0]
     preamble = preamble.replace("11 novembre 2026", "23 novembre 2026")
-    abstract = ("Ce rapport présente un prototype d'analyse du football associant données, modèle xG et dashboard. "
-                f"Le corpus contient {inventory['matches']} matchs et {inventory['shots_evaluated']} tirs. "
-                "L'évaluation retire un match entier de l'entraînement à chaque pli. "
-                "Les réalisations, résultats exploratoires et fonctionnalités futures sont distingués.")
+    abstract = (
+        "Ce rapport présente un prototype d'analyse du football associant données, modèle xG et dashboard. "
+        f"Le corpus contient {inventory['matches']} matchs et {inventory['shots_evaluated']} tirs. "
+        "L'évaluation retire un match entier de l'entraînement à chaque pli. "
+        "Les réalisations, résultats exploratoires et fonctionnalités futures sont distingués."
+    )
     rendered = preamble + "\\begin{document}\n\\maketitle\n\\begin{abstract}\n" + escape(abstract)
     rendered += "\n\\end{abstract}\n\\tableofcontents\n\\newpage\n" + latex_body(body) + "\n\\end{document}\n"
     REPORT.with_suffix(".tex").write_text(rendered, encoding="utf-8")
