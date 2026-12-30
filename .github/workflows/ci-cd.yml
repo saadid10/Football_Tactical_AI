@@ -396,4 +396,4 @@ jobs:
             --parameters "$GITHUB_SHA" "$IMAGE_REF" "$MODEL_SHA" \
             --output json > "$RUNNER_TEMP/football-deploy-result.json"
           python3 deployment/azure/check_run_command.py \
-            "$RUNNER_TEMP/football-deploy-result.json" "$GITHUB_SHA" "$IMAGE_REF" "$MODEL_SHA"
+            "$GITHUB_SHA" "$IMAGE_REF" "$MODEL_SHA" < "$RUNNER_TEMP/football-deploy-result.json"

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import sys
 
 
@@ -18,10 +17,10 @@ def validate_result(payload: dict, commit: str, image_ref: str, model_sha: str) 
 
 
 def main() -> int:
-    if len(sys.argv) != 5:
-        raise SystemExit("usage: check_run_command.py result.json commit image-ref model-sha")
-    result = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    validate_result(result, *sys.argv[2:])
+    if len(sys.argv) != 4:
+        raise SystemExit("usage: check_run_command.py commit image-ref model-sha < result.json")
+    result = json.load(sys.stdin)
+    validate_result(result, *sys.argv[1:])
     print("Azure Run Command confirmed the exact commit, image digest and model SHA-256")
     return 0
 
