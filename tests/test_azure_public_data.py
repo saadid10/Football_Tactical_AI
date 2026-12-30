@@ -20,7 +20,7 @@ def _sha(payload: bytes) -> str:
 
 
 @pytest.fixture
-def synthetic_manifests(tmp_path: Path) -> tuple[Path, dict[str, bytes]]:
+def synthetic_manifests(tmp_path: Path, monkeypatch) -> tuple[Path, dict[str, bytes]]:
     payloads = {
         "data/corpora/wc_2022/matches/43/106.json": b"[]",
         "data/corpora/wc_2022/events/1.json": b"[1]",
@@ -63,6 +63,7 @@ def synthetic_manifests(tmp_path: Path) -> tuple[Path, dict[str, bytes]]:
         ),
         encoding="utf-8",
     )
+    monkeypatch.setattr(public_data, "APPROVED_URLS", [item["url"] for item in public_data.expected_files(tmp_path)])
     return tmp_path, payloads
 
 
@@ -200,3 +201,41 @@ def test_inventory_cli_reports_missing_and_strict_failure(tmp_path, monkeypatch,
     assert result["missing_examples"] == ["data/missing.json"]
     monkeypatch.setattr("sys.argv", ["data_inventory", "--root", str(tmp_path)])
     assert data_inventory.main() == 0
+
+
+def test_production_url_allowlist_matches_historical_manifest():
+    expected = {item["url"] for item in public_data.expected_files()}
+    assert len(expected) == 530
+    assert set(public_data.APPROVED_URLS) == expected
+    for url in expected:
+        assert public_data.approved_url(url) == url
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://localhost/data.json",
+        "https://127.0.0.1/private",
+        "https://raw.githubusercontent.com/other/repo/main/data.json",
+        "https://example.test/unapproved.json",
+    ],
+)
+def test_unapproved_download_url_is_rejected(url):
+    with pytest.raises(ValueError, match="not approved"):
+        public_data.approved_url(url)
+
+
+def test_public_data_redirect_policy():
+    handler = public_data.PublicDataRedirectHandler()
+    source = public_data.Request("https://ndownloader.figshare.com/files/14464622")
+    approved = "https://" + public_data.FIGSHARE_STORAGE + "/figshare-com-storage/14464622/matches.zip?signature=test"
+    result = handler.redirect_request(source, None, 302, "Found", {}, approved)
+    assert result.full_url == approved
+
+    for url in (
+        "https://127.0.0.1/private",
+        "http://" + public_data.FIGSHARE_STORAGE + "/figshare-com-storage/14464622/matches.zip",
+        "https://" + public_data.FIGSHARE_STORAGE + "/unapproved.zip",
+    ):
+        with pytest.raises(ValueError, match="redirect is not approved"):
+            handler.redirect_request(source, None, 302, "Found", {}, url)
