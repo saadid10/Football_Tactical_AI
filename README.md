@@ -10,6 +10,8 @@
 
 > **🚀 Intégration MLOps & Reprise CI/CD :** Consulter [`HANDOVER_MLOPS.md`](HANDOVER_MLOPS.md), [`reports/mlops_readiness_audit.md`](reports/mlops_readiness_audit.md), [`reports/mlops_artifacts_manifest.json`](reports/mlops_artifacts_manifest.json), [`requirements-api.txt`](requirements-api.txt) et [`.env.example`](.env.example).
 
+> **Azure Streamlit (préparation locale) :** [guide de l'étape 7](docs/mlops_step07_streamlit_azure.md). Les corpus publics sont récupérés et vérifiés directement sur la VM avec `python3 -m deployment.azure.bootstrap_public_data --root /home/azureuser/football-deployment/corpora --fetch`. Les vidéos privées, SkillCorner et les poids vidéo sont traités séparément ; aucun corpus brut n'est publié dans Git ou GHCR.
+
 **Étape 2 MLOps locale :** voir [`docs/mlops_step02.md`](docs/mlops_step02.md) pour lancer MLflow, entraîner les candidats xG WC 2022, appliquer le Quality Gate et récupérer le champion expérimental. Les résultats vérifiés sont dans [`reports/mlops_step02_mlflow_report.md`](reports/mlops_step02_mlflow_report.md).
 
 **Étapes 4–5 validées localement :** le [Quality Gate SonarQube Cloud](reports/mlops_step05_final_audit.md) passe sur le code de l'étape 5 avec **80,8584 %** de couverture du nouveau code, zéro nouvelle anomalie et **191 tests réussis / 11 ignorés**. Le scénario JMeter inchangé donne **420/420 requêtes**, P95 xG **275,65 ms** et xT **137,0 ms** sur le run final. Ces résultats ne constituent pas un déploiement public.

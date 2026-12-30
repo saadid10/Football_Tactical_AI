@@ -274,6 +274,7 @@ jobs:
       packages: write
     outputs:
       image_ref: ${{ steps.publish.outputs.image_ref }}
+      frontend_ref: ${{ steps.publish.outputs.frontend_ref }}
     env:
       MODEL_SHA: ${{ needs.mlflow.outputs.model_sha }}
     steps:
@@ -286,6 +287,7 @@ jobs:
         run: |
           test "$(sha256sum ci-package/model.joblib | cut -d ' ' -f 1)" = "$MODEL_SHA"
           docker build --build-arg MODEL_SHA="$MODEL_SHA" -t football-tactical-ai:ci .
+          docker build -f Dockerfile.streamlit -t football-tactical-ai-streamlit:ci .
       - name: Check container startup, JWT inference and SQLite persistence
         run: |
           export FOOTBALL_AI_JWT_SECRET="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
@@ -321,6 +323,36 @@ jobs:
           assert isinstance(xt, dict) and xt
           PY
           docker exec football-tactical-ai-ci python -c "import sqlite3; c=sqlite3.connect('/var/lib/football-ai/football_ai.db'); assert c.execute('SELECT COUNT(*) FROM prediction_logs').fetchone()[0] == 2; assert c.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'; c.close()"
+      - name: Check Streamlit container and internal FastAPI connection
+        run: |
+          set -euo pipefail
+          export FOOTBALL_AI_JWT_SECRET="$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          docker network create football-ci
+          docker run -d --name football-api-streamlit-ci --network football-ci --network-alias football-tactical-ai \
+            -e FOOTBALL_AI_ENV=test -e FOOTBALL_AI_ENABLE_DEMO_ACCOUNTS=1 \
+            -e FOOTBALL_AI_JWT_SECRET \
+            --tmpfs /var/lib/football-ai:rw,uid=10001,gid=10001,mode=0700 \
+            football-tactical-ai:ci
+          docker run -d --name football-streamlit-ci --network football-ci \
+            -p 127.0.0.1:8501:8501 \
+            football-tactical-ai-streamlit:ci
+          cleanup() {
+            docker rm -f football-streamlit-ci football-api-streamlit-ci >/dev/null 2>&1 || true
+            docker network rm football-ci >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          for attempt in $(seq 1 90); do
+            if curl -fsS --max-time 2 http://127.0.0.1:8501/_stcore/health >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8501/_stcore/health >/dev/null
+          curl -fsS http://127.0.0.1:8501/ >/dev/null
+          docker exec football-streamlit-ci python -c "import urllib.request; from src.dashboard_api import api_base_url; assert api_base_url() == 'http://football-tactical-ai:8000'; assert urllib.request.urlopen(api_base_url() + '/health', timeout=8).status == 200"
+          for attempt in $(seq 1 30); do
+            if test "$(docker inspect football-streamlit-ci --format '{{.State.Health.Status}}')" = healthy; then break; fi
+            sleep 2
+          done
+          test "$(docker inspect football-streamlit-ci --format '{{.State.Health.Status}}')" = healthy
       - name: Publish the smoke-tested image by immutable commit tag
         id: publish
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -343,6 +375,7 @@ jobs:
             exit 1
           fi
           tested_id="$(docker image inspect football-tactical-ai:ci --format '{{.Id}}')"
+          tested_frontend_id="$(docker image inspect football-tactical-ai-streamlit:ci --format '{{.Id}}')"
           docker tag football-tactical-ai:ci "$image:$tag"
           test "$(docker image inspect "$image:$tag" --format '{{.Id}}')" = "$tested_id"
           docker push "$image:$tag"
@@ -350,8 +383,28 @@ jobs:
           [[ "$image_ref" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]
           docker pull "$image_ref"
           test "$(docker image inspect "$image_ref" --format '{{.Id}}')" = "$tested_id"
+          frontend_image="$image"
+          frontend_tag="streamlit-sha-$GITHUB_SHA"
+          if docker manifest inspect "$frontend_image:$frontend_tag" > "$RUNNER_TEMP/frontend-manifest.json" 2> "$RUNNER_TEMP/frontend-manifest.err"; then
+            echo 'Frontend commit tag already exists; refusing to overwrite it.' >&2
+            exit 1
+          fi
+          if ! grep -Eqi 'manifest unknown|name unknown|no such manifest|not found' "$RUNNER_TEMP/frontend-manifest.err"; then
+            echo 'Could not establish that the frontend commit tag is unused.' >&2
+            exit 1
+          fi
+          docker tag football-tactical-ai-streamlit:ci "$frontend_image:$frontend_tag"
+          test "$(docker image inspect "$frontend_image:$frontend_tag" --format '{{.Id}}')" = "$tested_frontend_id"
+          docker push "$frontend_image:$frontend_tag"
+          frontend_ref="$(docker image inspect "$frontend_image:$frontend_tag" --format '{{index .RepoDigests 0}}')"
+          [[ "$frontend_ref" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]
+          docker pull "$frontend_ref"
+          test "$(docker image inspect "$frontend_ref" --format '{{.Id}}')" = "$tested_frontend_id"
           printf 'image_ref=%s\n' "$image_ref" >> "$GITHUB_OUTPUT"
+          test "$image_ref" != "$frontend_ref"
+          printf 'frontend_ref=%s\n' "$frontend_ref" >> "$GITHUB_OUTPUT"
           printf 'Published tested image: %s\n' "$image_ref"
+          printf 'Published tested Streamlit image: %s\n' "$frontend_ref"
 
   deploy_azure:
     name: 7 Azure production deployment
@@ -368,10 +421,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGE_REF: ${{ needs.docker.outputs.image_ref }}
+          FRONTEND_REF: ${{ needs.docker.outputs.frontend_ref }}
         run: |
           set -euo pipefail
           test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$GITHUB_SHA"
           [[ "$IMAGE_REF" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]
+          [[ "$FRONTEND_REF" =~ ^ghcr\.io/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$ ]]
       - name: Azure login using the dedicated federated identity
         uses: azure/login@v2
         with:
@@ -381,19 +436,20 @@ jobs:
       - name: Deploy by digest through VM Run Command
         env:
           IMAGE_REF: ${{ needs.docker.outputs.image_ref }}
+          FRONTEND_REF: ${{ needs.docker.outputs.frontend_ref }}
           MODEL_SHA: ${{ needs.mlflow.outputs.model_sha }}
         run: |
           set -euo pipefail
           script="$RUNNER_TEMP/football-azure-deploy.sh"
           {
-            printf '%s\n' '#!/bin/sh' "python3 - \"\$1\" \"\$2\" \"\$3\" <<'PY_DEPLOY'"
+            printf '%s\n' '#!/bin/sh' "python3 - \"\$1\" \"\$2\" \"\$3\" \"\$4\" <<'PY_DEPLOY'"
             cat deployment/azure/remote_deploy.py
             printf '%s\n' 'PY_DEPLOY'
           } > "$script"
           az vm run-command invoke \
             --resource-group rg-football-tactical-ai --name vm-football-ai \
             --command-id RunShellScript --scripts "@$script" \
-            --parameters "$GITHUB_SHA" "$IMAGE_REF" "$MODEL_SHA" \
+            --parameters "$GITHUB_SHA" "$IMAGE_REF" "$MODEL_SHA" "$FRONTEND_REF" \
             --output json > "$RUNNER_TEMP/football-deploy-result.json"
           python3 deployment/azure/check_run_command.py \
-            "$GITHUB_SHA" "$IMAGE_REF" "$MODEL_SHA" < "$RUNNER_TEMP/football-deploy-result.json"
+            "$GITHUB_SHA" "$IMAGE_REF" "$MODEL_SHA" "$FRONTEND_REF" < "$RUNNER_TEMP/football-deploy-result.json"

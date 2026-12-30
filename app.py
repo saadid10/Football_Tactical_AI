@@ -93,9 +93,11 @@ from src.ui_theme import (
     render_sidebar_brand,
     render_video_studio_header,
 )
+from src.dashboard_api import api_base_url
 import requests
 
 ROOT = Path(__file__).resolve().parent
+API_BASE_URL = api_base_url()
 MODEL_PATH = ROOT / "models" / "xg_baseline.joblib"
 METRICS_PATH = ROOT / "reports" / "xg_evaluation.json"
 WC2022_CORPUS = ROOT / "data" / "corpora" / "wc_2022"
@@ -1814,7 +1816,7 @@ with tab_xg:
             "Mode d'exécution du simulateur :",
             [
                 "Moteur Python local direct",
-                "Client HTTP → API REST FastAPI (http://127.0.0.1:8000)",
+                "Client HTTP → API REST FastAPI",
             ],
             horizontal=True,
             key="whatif_backend_mode",
@@ -1950,12 +1952,12 @@ with tab_xg:
                 if use_fastapi_client:
                     try:
                         resp = requests.post(
-                            "http://127.0.0.1:8000/predict/xg", json=shot_payload, headers=api_headers, timeout=2.5
+                            f"{API_BASE_URL}/predict/xg", json=shot_payload, headers=api_headers, timeout=2.5
                         )
                         if resp.status_code == 200:
                             sim_shot_result = resp.json()
                             sim_api_trace = {
-                                "endpoint": "POST http://127.0.0.1:8000/predict/xg",
+                                "endpoint": "POST /predict/xg",
                                 "status_code": 200,
                                 "request": shot_payload,
                             }
@@ -1963,10 +1965,7 @@ with tab_xg:
                             detail = resp.json().get("detail", resp.text)
                             st.warning(f"Réponse HTTP {resp.status_code} de l'API FastAPI : {detail}")
                     except requests.RequestException:
-                        st.warning(
-                            "Service FastAPI non démarré sur `http://127.0.0.1:8000` (exécutez `Lancer_API_FastAPI.cmd` pour activer le mode Client–Serveur). "
-                            "Bascule automatique sur le moteur Python local."
-                        )
+                        st.warning("Service FastAPI indisponible. " "Bascule automatique sur le moteur Python local.")
                         sim_shot_result = simulate_shot_xg(**shot_payload)
                 else:
                     sim_shot_result = simulate_shot_xg(**shot_payload)
@@ -2096,7 +2095,7 @@ with tab_xg:
                 if use_fastapi_client:
                     try:
                         resp_xt = requests.post(
-                            "http://127.0.0.1:8000/predict/xt", json=move_payload, headers=api_headers, timeout=2.5
+                            f"{API_BASE_URL}/predict/xt", json=move_payload, headers=api_headers, timeout=2.5
                         )
                         if resp_xt.status_code == 200:
                             sim_xt_result = resp_xt.json()

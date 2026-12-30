@@ -1,0 +1,6 @@
+# CPU dashboard. Existing app.py and src/ are retained; raw corpora are mounted privately on the VM.
+-r requirements-prod.txt
+streamlit==1.66.1
+altair==6.4.0
+pydeck==0.9.4
+watchdog==6.0.0

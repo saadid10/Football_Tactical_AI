@@ -1,5 +1,18 @@
 # HANDOVER MLOps — Football Tactical AI
 
+## Reprise prioritaire — extension Streamlit de l'étape 7 (30 décembre 2026)
+
+**Statut PARTIAL : préparation locale sur `mlops/streamlit-cd`, aucun commit, push, merge ni déploiement distant dans cette intervention.** Le backend FastAPI Azure fonctionne déjà selon les validations antérieures de Mehdi ; il n'a pas été modifié sur la VM. Lire [le rapport Streamlit](reports/mlops_step07_streamlit_final_report.md) et [le guide opérationnel](docs/mlops_step07_streamlit_azure.md). La section d'archive ci-dessous décrit une préparation Azure antérieure à la validation réelle du backend et ne représente plus son état actuel.
+
+- `app.py` et son design sont conservés. Une image Streamlit CPU non-root, une URL FastAPI interne configurable, le routage Caddy protégé et les montages privés de corpus/clips sont préparés. Le workflow garde les sept jobs et tous les Quality Gates ; il doit construire, tester et publier les deux images par digest avant de déployer la paire avec sauvegarde SQLite et rollback.
+- Recherche locale en lecture seule : aucun corpus brut ni clip dans les anciens emplacements/ZIP demandés. Le script `deployment/azure/bootstrap_public_data.py` peut récupérer **530 fichiers publics** directement sur la VM avec contrôle SHA-256, de manière idempotente ; il est en mode vérification seule sans `--fetch`. L'inventaire local signale **531 chemins manquants** avant les fichiers détaillés SkillCorner. Prévoir environ **2,03 Go** pour les corpus publics, plus marge et SkillCorner. Aucun téléchargement volumineux n'a été lancé.
+- Ressources manuelles : SkillCorner Open Data avec vrais objets LFS sous `data/corpora/skillcorner_open_data/data/`, clips/JSON privés sous `sample-data/clips/` et poids CV sous `models/` si le traitement vidéo brut doit être activé. Le README local annonce 20 matchs SkillCorner, mais le dépôt officiel actuel en annonce 10 ; vérifier le catalogue original, sans en inventer. Aucun de ces contenus ne doit entrer dans Git/GHCR. Sur 4 Go de RAM, la pile Torch/Ultralytics et le traitement vidéo brut restent non validés ; l'image CPU légère conserve le code et les écrans mais n'installe pas cette pile.
+- Contrôles locaux : `pip check`, Ruff, Black PASS ; suite complète finale **252 passed, 11 skipped, 0 failed** avec rapports `tmp/step07/coverage.xml` et `tmp/step07/pytest-report.xml`, et **49 tests ciblés PASS**, couverture ciblée nouveaux modules **83 %**. YAML 7 jobs valide. Docker Engine local indisponible, donc aucun build/smoke conteneur local. **13/13 artefacts ML/données intacts** ; l'inventaire complet reste à **15/16** à cause du SHA du rapport historique d'étape 3 déjà discordant (`ff70157a…` actuel contre `9fcd6475…` archivé), sans modification du rapport.
+- Actions avant le premier CD UI : initialiser les corpus publics sur la VM avec le script et fournir SkillCorner manuellement ; créer le répertoire privé des clips pour UID 10001 ; sauvegarder et fusionner l'exemple Caddy avec le vrai fichier, stocker le hash Basic auth uniquement sur la VM et vérifier `401` sur `/` ainsi que `200` sur `/health` ; vérifier que le nouveau package GHCR privé est lisible par la VM. Le format OIDC numérique réel est documenté, l'identité Azure déjà fonctionnelle ne doit pas être recréée.
+- Après autorisation distincte de commit/PR/merge : exécuter les sept jobs sur `main`, relever les deux digests, les healthchecks API/UI, la sauvegarde SQLite, le champion, RAM/disque et les parcours navigateur ; démontrer un changement de texte de `app.py` mergé sur `main`. Ne déclarer l'étape 7 PASS qu'après ces preuves. Ne pas commencer Prometheus/Grafana.
+
+---
+
 ## Reprise prioritaire — étape 7 Azure Continuous Deployment (30 décembre 2026)
 
 **Statut PARTIAL : fichiers préparés localement, aucun commit/push ni premier déploiement automatique.** Lire [le rapport d'étape 7](reports/mlops_step07_azure_cd_report.md) et [le guide Azure/GitHub](docs/mlops_step07_azure_cd.md). Le déploiement manuel Azure décrit par Mehdi est opérationnel, mais il n'a pas été interrogé dans cette session. Le workspace est sur `mlops/ci-cd` à `a22d7e4`, avec des modifications documentaires d'étape 6 préexistantes conservées.
@@ -373,3 +386,13 @@ Voir [`.env.example`](.env.example) :
 - **SQLite en production multi-workers :** SQLite convient parfaitement pour 1 worker Uvicorn / conteneur unique ; pour un déploiement multi-réplicas cloud, migrer `api/database.py` vers PostgreSQL.
 - **Compatibilité `scikit-learn` :** Les `.joblib` versionnés ont été entraînés avec `scikit-learn 1.9.1`. Si Docker utilise une version mineure antérieure de `scikit-learn`, exécuter `python -m scripts.train_xg_gbdt_monotone` ou aligner `scikit-learn==1.9.1`.
 - **Archive historique :** `reports/progress_audit_2026_11_23.json` contient un ancien chemin local `C:\Users\saaad` (trace d'audit historique conservée volontairement sans impact fonctionnel).
+
+
+## Mise a jour GHCR
+
+Cette mise a jour remplace la strategie du nouveau package prive.
+Les deux images utilisent le package public existant :
+`ghcr.io/saadid10/football_tactical_ai`.
+Tags distincts : `sha-<commit>` et `streamlit-sha-<commit>`.
+Les digests doivent etre differents.
+Aucun secret ni corpus prive ne doit etre publie.
