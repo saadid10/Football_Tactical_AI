@@ -325,14 +325,14 @@ def test_deployment_preflight_fails_closed(fake_deployment, monkeypatch, invalid
     assert not any(args[:2] == ("docker", "stop") for args in calls)
 
 
-def test_run_command_cli_checks_actual_result_file(tmp_path, monkeypatch) -> None:
+def test_run_command_cli_checks_stdin(monkeypatch) -> None:
+    from io import StringIO
+
     from deployment.azure import check_run_command
 
-    result = tmp_path / "azure.json"
-    result.write_text(
-        json.dumps({"value": [{"message": f"FOOTBALL_DEPLOY_OK {COMMIT} {IMAGE} {MODEL}"}]}), encoding="utf-8"
-    )
-    monkeypatch.setattr(sys, "argv", ["check_run_command.py", str(result), COMMIT, IMAGE, MODEL])
+    payload = {"value": [{"message": f"FOOTBALL_DEPLOY_OK {COMMIT} {IMAGE} {MODEL}"}]}
+    monkeypatch.setattr(sys, "stdin", StringIO(json.dumps(payload)))
+    monkeypatch.setattr(sys, "argv", ["check_run_command.py", COMMIT, IMAGE, MODEL])
     assert check_run_command.main() == 0
     monkeypatch.setattr(sys, "argv", ["check_run_command.py"])
     with pytest.raises(SystemExit, match="usage"):
