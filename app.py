@@ -165,7 +165,7 @@ def normalize_search_text(value):
 
 
 st.set_page_config(
-    page_title="Football Tactical AI — Tactical Hub", page_icon="⚽", layout="wide", initial_sidebar_state="expanded"
+    page_title="Football Tactical AI - Version 2.7", page_icon="⚽", layout="wide", initial_sidebar_state="expanded"
 )
 inject_dark_stadium_css()
 render_sidebar_brand()
