@@ -1,0 +1,77 @@
+groups:
+  - name: football-availability
+    rules:
+      - alert: MonitoringTargetDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Monitoring target unavailable"
+
+      - alert: FootballServiceUnavailable
+        expr: probe_success == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Football application health check failed"
+
+  - name: azure-resources
+    rules:
+      - alert: HighMemoryUsage
+        expr: 100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Azure VM memory usage exceeds 85 percent"
+
+      - alert: HighCPUUsage
+        expr: 100 * (1 - avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Azure VM CPU usage exceeds 85 percent"
+
+      - alert: DiskSpaceLow
+        expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Azure VM root disk usage exceeds 85 percent"
+
+  - name: football-api-performance
+    rules:
+      - alert: FootballHighErrorRate
+        expr: |
+          (
+            sum(rate(football_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(football_http_requests_total[5m])), 0.000001)
+          ) > 0.05
+          and
+          sum(increase(football_http_requests_total[5m])) >= 20
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Football API error rate exceeds 5 percent"
+
+      - alert: FootballHighLatency
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (
+              rate(football_http_request_duration_seconds_bucket[5m])
+            )
+          ) > 1
+          and
+          sum(increase(football_http_requests_total[5m])) >= 20
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Football API P95 latency exceeds one second"
