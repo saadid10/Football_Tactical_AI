@@ -38,6 +38,7 @@ from api.database import (
     list_users,
     verify_password,
 )
+from api.metrics import install_metrics
 from api.schemas import (
     HealthResponse,
     HistoryClearResponse,
@@ -107,6 +108,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+install_metrics(app)
 
 init_db()
 if os.environ.get("FOOTBALL_AI_CHAMPION_PACKAGE"):

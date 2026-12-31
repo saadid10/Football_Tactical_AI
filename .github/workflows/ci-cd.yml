@@ -304,6 +304,9 @@ jobs:
           done
           curl -fsS http://127.0.0.1:8001/health >/dev/null
           curl -fsS http://127.0.0.1:8001/models >/dev/null
+          curl -fsS http://127.0.0.1:8001/metrics > "$RUNNER_TEMP/football-metrics.txt"
+          grep -q 'football_http_requests_total' "$RUNNER_TEMP/football-metrics.txt"
+          grep -q 'football_http_request_duration_seconds' "$RUNNER_TEMP/football-metrics.txt"
           python3 - <<'PY'
           import json
           from urllib.request import Request, urlopen
@@ -353,6 +356,15 @@ jobs:
             sleep 2
           done
           test "$(docker inspect football-streamlit-ci --format '{{.State.Health.Status}}')" = healthy
+      - name: Validate monitoring configuration
+        env:
+          GRAFANA_ADMIN_PASSWORD: validation-only-not-production
+        run: |
+          set -euo pipefail
+          bash -n monitoring/deploy.sh
+          python3 -m json.tool monitoring/grafana/dashboards/football-tactical-ai.json >/dev/null
+          docker compose -f monitoring/compose.yml config --quiet
+          docker compose -f monitoring/compose.yml run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml
       - name: Publish the smoke-tested image by immutable commit tag
         id: publish
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -453,3 +465,22 @@ jobs:
             --output json > "$RUNNER_TEMP/football-deploy-result.json"
           python3 deployment/azure/check_run_command.py \
             "$GITHUB_SHA" "$IMAGE_REF" "$MODEL_SHA" "$FRONTEND_REF" < "$RUNNER_TEMP/football-deploy-result.json"
+      - name: Deploy production monitoring
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GITHUB_REPOSITORY/commits/main --jq .sha)" = "$GITHUB_SHA"
+          az vm run-command invoke \
+            --resource-group rg-football-tactical-ai \
+            --name vm-football-ai \
+            --command-id RunShellScript \
+            --scripts "@monitoring/deploy.sh" \
+            --parameters "$GITHUB_SHA" \
+            --output json > "$RUNNER_TEMP/football-monitoring-result.json"
+          jq -e --arg marker "FOOTBALL_MONITORING_OK $GITHUB_SHA" '
+            any(.value[]?; ((.message // "") | gsub("\r"; "") | split("\n") | any(. == $marker)))
+            and
+            all(.value[]?; ((.message // "") | contains("FOOTBALL_MONITORING_FAILED") | not))
+          ' "$RUNNER_TEMP/football-monitoring-result.json" >/dev/null
+          echo "Monitoring deployment confirmed for $GITHUB_SHA"
